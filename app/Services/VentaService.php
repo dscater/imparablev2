@@ -221,6 +221,7 @@ class VentaService
             ];
         }, $venta_metodos);
         $venta->venta_metodos()->createMany($datos_movimientos);
+
         foreach ($datos["venta_detalles"] as $item) {
             $datos_venta_detalle = [
                 "venta_id" => $venta->id,

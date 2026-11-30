@@ -96,6 +96,7 @@ const enviarFormulario = () => {
 const emits = defineEmits(["envio-formulario"]);
 
 const agregarAlmacen = (detalle) => {
+    console.log(detalle);
     if (!detalle.ingreso_recepcions) detalle.ingreso_recepcions = [];
 
     detalle.ingreso_recepcions.push({
@@ -103,9 +104,9 @@ const agregarAlmacen = (detalle) => {
         ingreso_producto_id: form.id,
         ingreso_detalle_id: detalle.id,
         sucursal_id: "",
-        almacen_id: "",
         producto_id: detalle.producto_id,
         cantidad: 0,
+        fecha_vencimiento: detalle.fecha_vencimiento ?? "",
         tipo: "RECEPCION",
     });
 };
@@ -148,12 +149,12 @@ const listAlmacens = ref([]);
 
 const cargarAlmacens = async () => {
     try {
-        const res = await axios.get(route("almacens.listado"), {
+        const res = await axios.get(route("sucursals.listado"), {
             params: {
                 activo: 1,
             },
         });
-        listAlmacens.value = res.data.almacens;
+        listAlmacens.value = res.data.sucursals;
     } catch (e) {
         console.log(e);
     } finally {
@@ -207,15 +208,38 @@ onMounted(() => {
                     v-for="(detalle, index_detalle) in form.ingreso_detalles"
                 >
                     <div class="card-header bg2">
-                        <div class="row">
+                        <div class="row g-1 align-items-center">
                             <div class="col-3">
-                                <h4
-                                    class="fs-7 fw-bold text-white d-flex h-100 align-items-center"
-                                >
-                                    <i class="fa fa-box me-1"></i>
-                                    {{ detalle.producto.nombre }} <br />
-                                    {{ detalle.producto.codigo }}
-                                </h4>
+                                <div class="row">
+                                    <div class="col-12">
+                                        <h4
+                                            class="fs-6 fw-bold text-white d-flex h-100 align-items-center"
+                                        >
+                                            <i class="fa fa-box me-1 fa-2x"></i>
+                                            {{ detalle.producto.nombre }} <br />
+                                            {{ detalle.producto.codigo }}
+                                        </h4>
+                                    </div>
+                                    <div
+                                        class="col-12"
+                                        v-if="detalle.fecha_vencimiento"
+                                    >
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i
+                                                    class="fa fa-calendar-day"
+                                                ></i>
+                                            </span>
+                                            <input
+                                                type="date"
+                                                class="form-control"
+                                                v-model="
+                                                    detalle.fecha_vencimiento
+                                                "
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                             <div class="col-3">
                                 <div class="input-group">
@@ -268,7 +292,7 @@ onMounted(() => {
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="row">
+                        <div class="row g-2">
                             <template
                                 v-if="detalle.ingreso_recepcions.length > 0"
                             >
@@ -298,32 +322,33 @@ onMounted(() => {
                                                         ></i>
                                                     </button>
                                                 </div>
-                                                <div class="col-7">
+                                                <div class="col-6">
                                                     <span
-                                                        class="fs-8 text-muted"
-                                                        >Almacén</span
+                                                        class="fs-8 text-muted fw-normal"
+                                                        >Sucursal</span
                                                     >
                                                     <el-select
                                                         v-model="
-                                                            recepcion.almacen_id
+                                                            recepcion.sucursal_id
                                                         "
                                                         class="w-100"
+                                                        size="small"
                                                         no-data-text="Sin datos"
                                                         no-match-text="Sin resultados"
-                                                        placeholder="Almacén"
+                                                        placeholder="Sucursal"
                                                         filterable
                                                     >
                                                         <el-option
-                                                            v-for="almacen in listAlmacens"
-                                                            :key="almacen.id"
-                                                            :value="almacen.id"
-                                                            :label="`${almacen.nombre} - ${almacen.sucursal.nombre}`"
+                                                            v-for="sucursal in listAlmacens"
+                                                            :key="sucursal.id"
+                                                            :value="sucursal.id"
+                                                            :label="`${sucursal.nombre}`"
                                                         ></el-option
                                                     ></el-select>
                                                 </div>
-                                                <div class="col-5">
+                                                <div class="col-6">
                                                     <span
-                                                        class="fs-8 text-muted"
+                                                        class="fs-8 text-muted fw-normal"
                                                         >Cantidad</span
                                                     >
                                                     <input
@@ -331,7 +356,7 @@ onMounted(() => {
                                                         v-model="
                                                             recepcion.cantidad
                                                         "
-                                                        class="form-control"
+                                                        class="form-control form-control-sm"
                                                     />
                                                 </div>
                                             </div>
@@ -342,21 +367,24 @@ onMounted(() => {
                             <template v-else>
                                 <div
                                     class="col-sm-6 col-md-3 col-lg-3 d-flex align-items-center justify-content-center border-dashed"
+                                    style="border-color: var(--bg7)"
                                 >
-                                    <h4 class="text-muted fs-7 text-center p-2">
+                                    <h4
+                                        class="text7 fs-6 fw-normal text-center p-2"
+                                    >
                                         <i class="fa fa-warehouse"></i><br />
                                         No se agregó ningún almacén
                                     </h4>
                                 </div>
                             </template>
-                            <div class="col-sm-6 col-md-3 col-lg-3 mt-2">
+                            <div class="col-6 my-2">
                                 <button
                                     type="button"
-                                    class="agregar btn btn-light border h-100"
+                                    class="agregar btn btn-outline-primary border h-100 w-100"
                                     @click.prevent="agregarAlmacen(detalle)"
                                 >
                                     <i class="fa fa-plus"></i><br />
-                                    Agregar Almacén
+                                    Agregar Sucursal
                                 </button>
                             </div>
                         </div>

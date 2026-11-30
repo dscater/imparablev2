@@ -25,7 +25,6 @@ class IngresoProductoFaltantesRequest extends FormRequest
     {
         return [
             "sucursal_id" => "required",
-            "almacen_id" => "required",
             "descripcion" => "nullable",
             "total" => "required",
             // "total_cancelado" => "required",
@@ -37,7 +36,6 @@ class IngresoProductoFaltantesRequest extends FormRequest
     public function messages()
     {
         return [
-            "almacen_id.required" => "Debes indicar la sucursal",
             "sucursal_id.required" => "Debes indicar la sucursal",
             "tipo_ingreso_id.required" => "Debes seleccionar el tipo de ingreso",
             "proveedor_id.required" => "Debes seleccionar un proveedor",

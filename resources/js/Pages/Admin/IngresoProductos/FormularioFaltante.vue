@@ -97,7 +97,7 @@ const enviarFormulario = () => {
 
 const emits = defineEmits(["envio-formulario"]);
 
-const agregarAlmacen = (detalle) => {
+const agregarSucursal = (detalle) => {
     if (!detalle.ingreso_recepcions_faltantes)
         detalle.ingreso_recepcions_faltantes = [];
 
@@ -106,7 +106,7 @@ const agregarAlmacen = (detalle) => {
         ingreso_producto_id: form.id,
         ingreso_detalle_id: detalle.id,
         sucursal_id: "",
-        almacen_id: "",
+        sucursal_id: "",
         producto_id: detalle.producto_id,
         cantidad: 0,
         tipo: "FALTANTE",
@@ -161,7 +161,7 @@ const getFaltantesDetalle = (detalle, verificado, verificado_faltantes) => {
     ).toFixed(2);
 };
 
-const quitarAlmacen = (detalle, index_recepcion) => {
+const quitarSucursal = (detalle, index_recepcion) => {
     if (detalle.ingreso_recepcions_faltantes[index_recepcion].id != 0) {
         form.eliminados_recepcions.push(
             detalle.ingreso_recepcions_faltantes[index_recepcion].id,
@@ -170,16 +170,16 @@ const quitarAlmacen = (detalle, index_recepcion) => {
     detalle.ingreso_recepcions_faltantes.splice(index_recepcion, 1);
 };
 
-const listAlmacens = ref([]);
+const listSucursals = ref([]);
 
-const cargarAlmacens = async () => {
+const cargarSucursals = async () => {
     try {
-        const res = await axios.get(route("almacens.listado"), {
+        const res = await axios.get(route("sucursals.listado"), {
             params: {
                 activo: 1,
             },
         });
-        listAlmacens.value = res.data.almacens;
+        listSucursals.value = res.data.sucursals;
     } catch (e) {
         console.log(e);
     } finally {
@@ -187,7 +187,7 @@ const cargarAlmacens = async () => {
 };
 
 onMounted(() => {
-    cargarAlmacens();
+    cargarSucursals();
     form.ingreso_detalles = form.ingreso_detalles.map((item) => ({
         ...item,
         muestra_input: false,
@@ -248,13 +248,26 @@ onMounted(() => {
                     <div class="card-header bg2">
                         <div class="row">
                             <div class="col-3">
-                                <h4
-                                    class="fs-7 fw-bold text-white d-flex h-100 align-items-center"
-                                >
-                                    <i class="fa fa-box me-1"></i>
-                                    {{ detalle.producto.nombre }} <br />
-                                    {{ detalle.producto.codigo }}
-                                </h4>
+                                <div class="row">
+                                    <div class="col-12">
+                                        <h4
+                                            class="fs-6 fw-bold text-white d-flex h-100 align-items-center"
+                                        >
+                                            <i class="fa fa-box me-1 fa-2x"></i>
+                                            {{ detalle.producto.nombre }} <br />
+                                            {{ detalle.producto.codigo }}
+                                        </h4>
+                                    </div>
+                                    <div
+                                        class="col-12"
+                                        v-if="detalle.fecha_vencimiento"
+                                    >
+                                        <h4 class="fs-7 text4">
+                                            <i class="fa fa-calendar-day"></i>
+                                            {{ detalle.fecha_vencimiento }}
+                                        </h4>
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="col-3">
@@ -329,7 +342,7 @@ onMounted(() => {
                                                         type="button"
                                                         class="text-danger btn fs-8 border-0 p-0"
                                                         @click="
-                                                            quitarAlmacen(
+                                                            quitarSucursal(
                                                                 detalle,
                                                                 index_recepcion,
                                                             )
@@ -344,23 +357,23 @@ onMounted(() => {
                                                 <div class="col-7">
                                                     <span
                                                         class="fs-8 text-muted"
-                                                        >Almacén</span
+                                                        >Sucursal</span
                                                     >
                                                     <el-select
                                                         v-model="
-                                                            recepcion.almacen_id
+                                                            recepcion.sucursal_id
                                                         "
                                                         class="w-100"
                                                         no-data-text="Sin datos"
                                                         no-match-text="Sin resultados"
-                                                        placeholder="Almacén"
+                                                        placeholder="Sucursal"
                                                         filterable
                                                     >
                                                         <el-option
-                                                            v-for="almacen in listAlmacens"
-                                                            :key="almacen.id"
-                                                            :value="almacen.id"
-                                                            :label="`${almacen.nombre} - ${almacen.sucursal.nombre}`"
+                                                            v-for="sucursal in listSucursals"
+                                                            :key="sucursal.id"
+                                                            :value="sucursal.id"
+                                                            :label="`${sucursal.nombre}`"
                                                         ></el-option
                                                     ></el-select>
                                                 </div>
@@ -385,21 +398,24 @@ onMounted(() => {
                             <template v-else>
                                 <div
                                     class="col-sm-6 col-md-3 col-lg-3 d-flex align-items-center justify-content-center border-dashed"
+                                    style="border-color: var(--bg7)"
                                 >
-                                    <h4 class="text-muted fs-7 text-center p-2">
+                                    <h4
+                                        class="text7 fs-6 fw-normal text-center p-2"
+                                    >
                                         <i class="fa fa-warehouse"></i><br />
-                                        No se agregó ningún almacén
+                                        No se agregó ningún sucursal
                                     </h4>
                                 </div>
                             </template>
                             <div class="col-sm-6 col-md-3 col-lg-3 mt-2">
                                 <button
                                     type="button"
-                                    class="agregar btn btn-light border h-100"
-                                    @click.prevent="agregarAlmacen(detalle)"
+                                    class="agregar btn btn-outline-primary border h-100 w-100"
+                                    @click.prevent="agregarSucursal(detalle)"
                                 >
                                     <i class="fa fa-plus"></i><br />
-                                    Agregar Almacén
+                                    Agregar Sucursal
                                 </button>
                             </div>
                         </div>

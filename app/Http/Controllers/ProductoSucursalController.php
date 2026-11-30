@@ -74,6 +74,7 @@ class ProductoSucursalController extends Controller
         $search = (string)$request->input("search", "");
 
         $sucursal_id = $request->input("sucursal_id", "");
+        $tipo = $request->input("tipo", "");
         $categoria_id = $request->input("categoria_id", "");
         $marca_id = $request->input("marca_id", "");
         $nombreProducto = $request->input("nombreProducto", "");
@@ -99,6 +100,7 @@ class ProductoSucursalController extends Controller
             $search,
             $columnsSerachLike,
             $sucursal_id,
+            $tipo,
             $categoria_id,
             $marca_id,
             $nombreProducto,

@@ -150,6 +150,7 @@ const cargarProductos = async () => {
                 perPage: perPage.value,
                 page: currentPage.value,
                 sucursal_id: sucursal_id.value,
+                tipo: "PRODUCTO",
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
                 nombreProducto: nombreProducto.value,
@@ -283,10 +284,10 @@ const totalCancelado = computed(() => {
     }, 0);
 });
 const saldoCompra = computed(() => {
-    const cancelado =
-        (parseFloat(form.cancelado_efectivo) || 0) +
-        (parseFloat(form.cancelado_qr) || 0);
-    return (parseFloat(form.total) || 0) - cancelado;
+    const total = parseFloat(totalCompra.value) || 0;
+    const cancelado = parseFloat(totalCancelado.value) || 0;
+
+    return Math.max(total - cancelado, 0);
 });
 watch([totalCompra, totalCancelado, saldoCompra], () => {
     form.total = totalCompra.value.toFixed(2);
@@ -306,6 +307,12 @@ const cambiarTipoCompra = () => {
 const metodosPagoSeleccionados = computed(() => {
     return form.ingreso_metodos;
 });
+
+const obtenerNombreMetodoPago = (metodoPagoId) => {
+    const metodo = props.metodo_pagos.find((item) => item.id === metodoPagoId);
+
+    return metodo?.nombre || "Método de pago";
+};
 
 const totalMontoMetodosPago = computed(() => {
     return metodosPagoSeleccionados.value.reduce((total, metodo) => {
@@ -341,6 +348,37 @@ const actualizarMontoMetodo = (metodoPagoId, monto) => {
     }
 
     metodo.monto = Number(monto) || 0;
+};
+
+const sincronizarIngresoMetodos = () => {
+    const metodosActuales = new Map(
+        form.ingreso_metodos.map((item) => [item.metodo_pago_id, item]),
+    );
+
+    form.ingreso_metodos = form.ingreso_metodos_ids.map((metodoPagoId) => {
+        const metodoExistente = metodosActuales.get(metodoPagoId);
+
+        return (
+            metodoExistente || {
+                metodo_pago_id: metodoPagoId,
+                monto: 0,
+            }
+        );
+    });
+};
+
+watch(
+    () => [...form.ingreso_metodos_ids],
+    () => {
+        sincronizarIngresoMetodos();
+    },
+    {
+        immediate: true,
+    },
+);
+
+const limpiarFecha = (index) => {
+    form.ingreso_detalles[index].fecha_vencimiento = "";
 };
 
 watch([totalCompra, saldoCompra], () => {
@@ -627,9 +665,9 @@ onMounted(() => {
                                             </div>
                                         </div>
                                         <div class="col-6 col-sm-4 col-lg-auto">
-                                            <div class="text-muted small">
+                                            <label class="text-muted small">
                                                 Costo Bs.
-                                            </div>
+                                            </label>
                                             <input
                                                 type="number"
                                                 class="form-control form-control-sm text-center catalog-quantity"
@@ -639,7 +677,7 @@ onMounted(() => {
                                         </div>
                                         <div class="col-6 col-sm-4 col-lg-auto">
                                             <label
-                                                class="form-label text-muted small mb-1"
+                                                class="form-label text-muted small"
                                                 >Cant.</label
                                             >
                                             <input
@@ -708,7 +746,7 @@ onMounted(() => {
                                         Datos de la compra
                                     </h4>
                                     <div
-                                        class="float-end badge bg-success rounded-circle fs-6"
+                                        class="float-end badge section-summary-value rounded-circle fs-6"
                                     >
                                         {{ form.ingreso_detalles.length }}
                                     </div>
@@ -717,11 +755,11 @@ onMounted(() => {
                             <div class="row">
                                 <div class="col-12">
                                     <label class="required"
-                                        >Código de Ingreso</label
+                                        >Código de Compra</label
                                     >
                                     <input
                                         v-model="form.codigo"
-                                        placeholder="Código de Ingreso"
+                                        placeholder="Código de Compra"
                                         class="form-control"
                                     />
                                     <ul
@@ -982,6 +1020,84 @@ onMounted(() => {
                                             </button>
                                         </div>
                                     </div>
+                                    <!-- FECHA VENCIMIENTO: BLOQUE PLEGABLE VISUAL -->
+                                    <div
+                                        v-if="item.producto.tipo === 'PRODUCTO'"
+                                        class="mt-2"
+                                    >
+                                        <details class="plan-assignment">
+                                            <summary
+                                                class="d-flex align-items-center justify-content-between gap-2"
+                                            >
+                                                <span
+                                                    class="d-flex align-items-center gap-2 text-success small fw-semibold"
+                                                    ><i
+                                                        class="fas fa-calendar-day"
+                                                    ></i
+                                                    >Fecha de Vencimiento</span
+                                                >
+                                                <span
+                                                    class="d-flex align-items-center gap-2"
+                                                    ><span
+                                                        class="badge"
+                                                        :class="{
+                                                            'bg-success-subtle text-success':
+                                                                item.fecha_vencimiento,
+                                                            'bg-danger-subtle text-danger':
+                                                                !item.fecha_vencimiento,
+                                                        }"
+                                                    >
+                                                        {{
+                                                            item.fecha_vencimiento
+                                                                ? "SI"
+                                                                : "NO"
+                                                        }} </span
+                                                    ><i
+                                                        class="fas fa-chevron-down text-muted details-arrow"
+                                                    ></i
+                                                ></span>
+                                            </summary>
+                                            <div
+                                                class="plan-assignment-body mt-2 p-2 pt-0 rounded"
+                                            >
+                                                <!-- FUTURO: reemplazar por las asignaciones reales -->
+                                                <div
+                                                    class="row g-2 align-items-center"
+                                                >
+                                                    <div class="col-12 pt-2">
+                                                        <div
+                                                            class="input-group"
+                                                        >
+                                                            <input
+                                                                type="date"
+                                                                class="form-control form-control-sm text-center"
+                                                                v-model="
+                                                                    item.fecha_vencimiento
+                                                                "
+                                                            />
+                                                            <div
+                                                                class="input-group-append"
+                                                            >
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn btn-secondary btn-sm text-xs border-0 rounded-0"
+                                                                    @click="
+                                                                        limpiarFecha(
+                                                                            index,
+                                                                        )
+                                                                    "
+                                                                >
+                                                                    <i
+                                                                        class="fa fa-times"
+                                                                    ></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </details>
+                                    </div>
                                 </div>
                             </div>
                             <div v-else class="text-center text-muted py-4">
@@ -1123,7 +1239,11 @@ onMounted(() => {
                                                 class="payment-popover-item"
                                             >
                                                 <span class="text-truncate">
-                                                    {{ metodo.nombre }}
+                                                    {{
+                                                        obtenerNombreMetodoPago(
+                                                            metodo.metodo_pago_id,
+                                                        )
+                                                    }}
                                                 </span>
 
                                                 <strong>

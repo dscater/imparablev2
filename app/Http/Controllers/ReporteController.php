@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Almacen;
-use App\Models\Certificado;
-use App\Models\CertificadoDetalle;
+use App\Models\Sucursal;
 use App\Models\Cliente;
 use App\Models\Configuracion;
 use App\Models\HistorialAccion;
@@ -17,12 +15,10 @@ use App\Models\Producto;
 use App\Models\Proforma;
 use App\Models\Proveedor;
 use App\Models\SalidaDetalle;
-use App\Models\SalidaProducto;
-use App\Models\TipoCertificado;
 use App\Models\User;
 use App\Models\Venta;
 use App\Models\VentaCobro;
-use App\Services\AlmacenService;
+use App\Services\SucursalService;
 use App\Services\CategoriaService;
 use App\Services\KardexProductoService;
 use App\Services\MarcaService;
@@ -200,7 +196,7 @@ class ReporteController extends Controller
     public function __construct(
         private MovimientoCajaService $movimiento_caja_service,
         private KardexProductoService $kardex_producto_service,
-        private AlmacenService $almacen_service,
+        private SucursalService $sucursal_service,
         private ProveedorService $proveedor_service,
         private CategoriaService $categoria_service,
         private MarcaService $marca_service,
@@ -899,12 +895,12 @@ class ReporteController extends Controller
     public function stock_productos()
     {
 
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         $unidad_medidas = $this->unidad_medida_service->listado();
         return Inertia::render("Admin/Reportes/StockProductos", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
             "unidad_medidas" => $unidad_medidas,
@@ -918,17 +914,17 @@ class ReporteController extends Controller
         $categoria_id =  $request->categoria_id;
         $marca_id =  $request->marca_id;
         $unidad_medida_id =  $request->unidad_medida_id;
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $formato =  $request->formato;
         $productos = Producto::select(
             'productos.*',
             DB::raw('COALESCE(SUM(producto_sucursals.stock_actual),0) as stock_total')
 
         )->with(["categoria:id,nombre", "marca:id,nombre"])
-            ->leftJoin('producto_sucursals', function ($join) use ($almacen_id) {
+            ->leftJoin('producto_sucursals', function ($join) use ($sucursal_id) {
                 $join->on('productos.id', '=', 'producto_sucursals.producto_id');
-                if (!empty($almacen_id) && $almacen_id != 'todos') {
-                    $join->where('producto_sucursals.almacen_id', $almacen_id);
+                if (!empty($sucursal_id) && $sucursal_id != 'todos') {
+                    $join->where('producto_sucursals.sucursal_id', $sucursal_id);
                 }
 
                 if (Auth::user()->tipo != 'ADMINISTRACIÓN') {
@@ -965,9 +961,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre .  '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -1051,9 +1047,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':L' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":L" . $fila);  //COMBINAR CELDAS
@@ -1133,12 +1129,12 @@ class ReporteController extends Controller
     }
     public function kardex_productos()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         $unidad_medidas = $this->unidad_medida_service->listado();
         return Inertia::render("Admin/Reportes/KardexProductos", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
             "unidad_medidas" => $unidad_medidas,
@@ -1152,17 +1148,17 @@ class ReporteController extends Controller
         $categoria_id =  $request->categoria_id;
         $marca_id =  $request->marca_id;
         $unidad_medida_id =  $request->unidad_medida_id;
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $fecha_ini =  $request->fecha_ini;
         $fecha_fin =  $request->fecha_fin;
         $formato =  $request->formato;
 
-        $almacens = Almacen::select("almacens.id", "almacens.nombre", "almacens.sucursal_id")
+        $sucursals = Sucursal::select("sucursals.id", "sucursals.nombre", "sucursals.sucursal_id")
             ->with(["sucursal:id,nombre"]);
-        if ($almacen_id != 'todos') {
-            $almacens->where("id", $almacen_id);
+        if ($sucursal_id != 'todos') {
+            $sucursals->where("id", $sucursal_id);
         }
-        $almacens = $almacens->get();
+        $sucursals = $sucursals->get();
 
         $productos = Producto::select(
             'productos.id',
@@ -1177,10 +1173,10 @@ class ReporteController extends Controller
                 'marca:id,nombre',
                 'unidad_medida:id,nombre',
             ])
-            ->whereHas('kardex_productos', function ($query) use ($almacens) {
+            ->whereHas('kardex_productos', function ($query) use ($sucursals) {
                 $query->whereIn(
-                    'almacen_id',
-                    $almacens->pluck('id')
+                    'sucursal_id',
+                    $sucursals->pluck('id')
                 );
             });
 
@@ -1200,9 +1196,9 @@ class ReporteController extends Controller
 
 
 
-        $kardex_almacens = [];
-        foreach ($almacens as $almacen) {
-            $kardex_almacens[$almacen->id] = [
+        $kardex_sucursals = [];
+        foreach ($sucursals as $sucursal) {
+            $kardex_sucursals[$sucursal->id] = [
                 "array_kardex" => [],
                 "array_saldo_anterior" => [],
             ];
@@ -1210,18 +1206,18 @@ class ReporteController extends Controller
             $array_saldo_anterior = [];
             foreach ($productos as $registro) {
                 $kardex = KardexProducto::where('producto_id', $registro->id)
-                    ->where("almacen_id", $almacen->id)->get();
+                    ->where("sucursal_id", $sucursal->id)->get();
                 $array_saldo_anterior[$registro->id] = [
                     'sw' => false,
                     'saldo_anterior' => []
                 ];
                 if ($fecha_ini && $fecha_fin) {
                     $kardex = KardexProducto::where('producto_id', $registro->id)
-                        ->where("almacen_id", $almacen->id)
+                        ->where("sucursal_id", $sucursal->id)
                         ->whereBetween('fecha', [$fecha_ini, $fecha_fin])->get();
                     // buscar saldo anterior si existe
                     $saldo_anterior = KardexProducto::where('producto_id', $registro->id)
-                        ->where("almacen_id", $almacen->id)
+                        ->where("sucursal_id", $sucursal->id)
                         ->where('fecha', '<', $fecha_ini)
                         ->orderBy('created_at', 'asc')->get()->last();
                     if ($saldo_anterior) {
@@ -1239,8 +1235,8 @@ class ReporteController extends Controller
 
                 $array_kardex[$registro->id] = $kardex;
             }
-            $kardex_almacens[$almacen->id]["array_kardex"] = $array_kardex;
-            $kardex_almacens[$almacen->id]["array_saldo_anterior"] = $array_saldo_anterior;
+            $kardex_sucursals[$sucursal->id]["array_kardex"] = $array_kardex;
+            $kardex_sucursals[$sucursal->id]["array_saldo_anterior"] = $array_saldo_anterior;
         }
 
         $array_dias = [
@@ -1272,14 +1268,14 @@ class ReporteController extends Controller
             $pdf->SetTitle('Kardex de Productos');
             $pdf->setMargins(10, 5, 5);
 
-            foreach ($almacens as $almacen) {
+            foreach ($sucursals as $sucursal) {
                 $pdf->AddPage();
                 $pdf->setPrintHeader(false);
                 $pdf->setY(13);
                 $pdf->SetFont('helvetica', 'B', 12);
                 $pdf->Cell(0, 6, "KARDEX DE PRODUCTOS", 0, 1, 'C', 0, '', 0, false);
                 $pdf->SetFont('helvetica', 'B', 10);
-                $pdf->Cell(0, 5, $almacen->nombre . ' - ' . $almacen->sucursal->nombre, 0, 1, 'C', 0, '', 0, false);
+                $pdf->Cell(0, 5, $sucursal->nombre, 0, 1, 'C', 0, '', 0, false);
                 $pdf->SetFont('helvetica', 'B', 8);
                 $pdf->Cell(0, 5, $array_dias[date('w')] . ', ' . date('d') . ' de ' . $array_meses[date('m')] . ' de ' . date('Y'), 0, 1, 'C', 0, '', 0, false);
                 $pdf->Cell(0, 5, "(Expresado en bolivianos)", 0, 1, 'C', 0, '', 0, false);
@@ -1309,22 +1305,22 @@ class ReporteController extends Controller
                     $pdf->cellAutoFontSize($pdf, 20, $alto, 'SALDO', $font_size, 5, "B");
                     $pdf->Ln();
 
-                    if (count($kardex_almacens[$almacen->id]['array_kardex'][$registro->id]) > 0 || $kardex_almacens[$almacen->id]['array_saldo_anterior'][$registro->id]['sw']) {
+                    if (count($kardex_sucursals[$sucursal->id]['array_kardex'][$registro->id]) > 0 || $kardex_sucursals[$sucursal->id]['array_saldo_anterior'][$registro->id]['sw']) {
 
                         $total = 0;
-                        if ($kardex_almacens[$almacen->id]['array_saldo_anterior'][$registro->id]['sw']) {
+                        if ($kardex_sucursals[$sucursal->id]['array_saldo_anterior'][$registro->id]['sw']) {
                             $pdf->cellAutoFontSize($pdf, 15, $alto, "",);
                             $pdf->cellAutoFontSize($pdf, 35, $alto, "SALDO ANTERIOR",);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, "",);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, "",);
-                            $pdf->cellAutoFontSize($pdf, 20, $alto, $kardex_almacens[$almacen->id]['array_saldo_anterior'][$registro->id]['saldo_anterior']['cantidad_saldo'],);
+                            $pdf->cellAutoFontSize($pdf, 20, $alto, $kardex_sucursals[$sucursal->id]['array_saldo_anterior'][$registro->id]['saldo_anterior']['cantidad_saldo'],);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, $registro->precio,);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, "",);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, "",);
-                            $pdf->cellAutoFontSize($pdf, 20, $alto, number_format($kardex_almacens[$almacen->id]['array_saldo_anterior'][$registro->id]['saldo_anterior']['monto_saldo'], 2, '.', ','),);
+                            $pdf->cellAutoFontSize($pdf, 20, $alto, number_format($kardex_sucursals[$sucursal->id]['array_saldo_anterior'][$registro->id]['saldo_anterior']['monto_saldo'], 2, '.', ','),);
                             $pdf->Ln();
                         }
-                        foreach ($kardex_almacens[$almacen->id]['array_kardex'][$registro->id] as $value) {
+                        foreach ($kardex_sucursals[$sucursal->id]['array_kardex'][$registro->id] as $value) {
                             $pdf->cellAutoFontSize($pdf, 15, $alto, date("d/m/Y", strtotime($value["fecha"])));
                             $pdf->cellAutoFontSize($pdf, 35, $alto, $value["detalle"]);
                             $pdf->cellAutoFontSize($pdf, 20, $alto, $value["cantidad_ingreso"]);
@@ -1355,7 +1351,7 @@ class ReporteController extends Controller
                 ->setTitle('Kardex de Productos')
                 ->setSubject('Kardex de Productos')
                 ->setDescription('Reporte de movimientos de productos por almacén')
-                ->setKeywords('Kardex, Productos, Almacenes')
+                ->setKeywords('Kardex, Productos, Sucursales')
                 ->setCategory('Listado');
 
             $spreadsheet->getDefaultStyle()
@@ -1396,8 +1392,8 @@ class ReporteController extends Controller
             $estiloEncabezado = $this->headerTabla;
             $estiloCuerpo = $this->bodyTabla;
 
-            // Recorrer almacenes
-            foreach ($almacens as $almacen) {
+            // Recorrer sucursales
+            foreach ($sucursals as $sucursal) {
 
                 // Encabezado del almacén
                 $sheet->mergeCells("A{$fila}:I{$fila}");
@@ -1424,7 +1420,7 @@ class ReporteController extends Controller
                 $fila++;
 
                 $sheet->mergeCells("A{$fila}:I{$fila}");
-                $sheet->setCellValue("A{$fila}", $almacen->nombre . ' - ' . $almacen->sucursal->nombre);
+                $sheet->setCellValue("A{$fila}", $sucursal->nombre);
                 $sheet->getStyle("A{$fila}:I{$fila}")
                     ->getAlignment()
                     ->setHorizontal('center');
@@ -1519,10 +1515,10 @@ class ReporteController extends Controller
                     $fila += 2;
 
                     // Obtener los movimientos del producto en el almacén actual
-                    $movimientos = $kardex_almacens[$almacen->id]['array_kardex'][$registro->id] ?? [];
+                    $movimientos = $kardex_sucursals[$sucursal->id]['array_kardex'][$registro->id] ?? [];
 
                     // Verificar si existe saldo anterior
-                    $saldoAnterior = $kardex_almacens[$almacen->id]['array_saldo_anterior'][$registro->id] ?? ['sw' => false];
+                    $saldoAnterior = $kardex_sucursals[$sucursal->id]['array_saldo_anterior'][$registro->id] ?? ['sw' => false];
 
                     if (count($movimientos) > 0 || !empty($saldoAnterior['sw'])) {
 
@@ -1647,7 +1643,7 @@ class ReporteController extends Controller
                     $fila += 2;
                 }
 
-                // Separación entre almacenes
+                // Separación entre sucursales
                 $fila += 2;
             }
 
@@ -1705,12 +1701,12 @@ class ReporteController extends Controller
 
     public function ingreso_bruto_productos()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         $unidad_medidas = $this->unidad_medida_service->listado();
         return Inertia::render("Admin/Reportes/IngresoBrutoProductos", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
             "unidad_medidas" => $unidad_medidas,
@@ -1738,7 +1734,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $tipo_ingreso_id =  $request->tipo_ingreso_id;
         $proveedor_id =  $request->proveedor_id;
         $tipo_compra =  $request->tipo_compra;
@@ -1749,8 +1745,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ingreso_productos = IngresoProducto::select("ingreso_productos.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ingreso_productos->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ingreso_productos->where('sucursal_id', $sucursal_id);
         }
 
         if ($tipo_ingreso_id && $tipo_ingreso_id != 'todos') {
@@ -1792,9 +1788,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -1826,7 +1822,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $item) {
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->codigo, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 25, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 25, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->tipo_ingreso->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->proveedor->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 55, $alto, $item->descripcion, $font_size, 5, 'N', 'L');
@@ -1894,9 +1890,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre  . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
@@ -1926,7 +1922,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $item->codigo);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->tipo_ingreso->nombre);
                 $sheet->setCellValue('E' . $fila, $item->proveedor->nombre);
                 $sheet->setCellValue('F' . $fila, $item->descripcion);
@@ -2002,7 +1998,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $tipo_salida_id =  $request->tipo_salida_id;
         $proveedor_id =  $request->proveedor_id;
         $tipo_compra =  $request->tipo_compra;
@@ -2013,8 +2009,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $salida_detalles = SalidaDetalle::select("salida_detalles.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $salida_detalles->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $salida_detalles->where('sucursal_id', $sucursal_id);
         }
 
         if ($tipo_salida_id && $tipo_salida_id != 'todos') {
@@ -2042,9 +2038,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre .  '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -2067,7 +2063,7 @@ class ReporteController extends Controller
             foreach ($salida_detalles as $item) {
                 $pdf->cellAutoFontSize($pdf, 12, $alto, $cont++, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 40, $alto, $item->salida_producto->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 40, $alto, $item->salida_producto->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 40, $alto, $item->salida_producto->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 40, $alto, $item->tipo_salida->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 19, $alto, $item->cantidad, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 30, $alto, $item->salida_producto->user->full_name, $font_size, 5, 'N', 'L');
@@ -2119,9 +2115,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre .  '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
@@ -2142,7 +2138,7 @@ class ReporteController extends Controller
             foreach ($salida_detalles as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->salida_producto->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->salida_producto->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->salida_producto->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->tipo_salida->nombre);
                 $sheet->setCellValue('E' . $fila, $item->cantidad);
                 $sheet->setCellValue('F' . $fila, $item->salida_producto->user->full_name);
@@ -2195,7 +2191,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $cliente_id =  $request->cliente_id;
         $user_id =  $request->user_id;
         $tipo_venta =  $request->tipo_venta;
@@ -2205,8 +2201,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ventas = Venta::select("ventas.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ventas->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ventas->where('sucursal_id', $sucursal_id);
         }
 
         if ($cliente_id && $cliente_id != 'todos') {
@@ -2244,9 +2240,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -2280,7 +2276,7 @@ class ReporteController extends Controller
             foreach ($ventas as $item) {
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->codigo_venta, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 30, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 30, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 30, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->cliente->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->tipo_documento->nombre . ' ' . $item->nit_ci, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->tipo_venta, $font_size, 5, 'N', 'L');
@@ -2352,9 +2348,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':N' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":N" . $fila);  //COMBINAR CELDAS
@@ -2386,7 +2382,7 @@ class ReporteController extends Controller
             foreach ($ventas as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $item->codigo_venta);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->cliente->nombre);
                 $sheet->setCellValue('E' . $fila, $item->tipo_documento->nombre . ' ' . $item->nit_ci);
                 $sheet->setCellValue('F' . $fila, $item->tipo_venta);
@@ -2459,7 +2455,7 @@ class ReporteController extends Controller
 
     public function venta_detalles()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $usuarios = $usuarios = $this->user_service->listado(1, [
             'id',
             'usuario',
@@ -2485,7 +2481,7 @@ class ReporteController extends Controller
         $tipo_ventas = $this->tipo_venta_service->listado();
         $tipo_pagos = $this->tipo_pago_service->listado();
         return Inertia::render("Admin/Reportes/VentaDetalles", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
             "tipo_ventas" => $tipo_ventas,
             "tipo_pagos" => $tipo_pagos,
@@ -2496,7 +2492,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $cliente_id =  $request->cliente_id;
         $user_id =  $request->user_id;
         $tipo_venta =  $request->tipo_venta;
@@ -2506,8 +2502,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ventas = Venta::select("ventas.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ventas->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ventas->where('sucursal_id', $sucursal_id);
         }
 
         if ($cliente_id && $cliente_id != 'todos') {
@@ -2545,9 +2541,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -2576,7 +2572,7 @@ class ReporteController extends Controller
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Tipo de Pago: ' . $item->tipo_pago, $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $pdf->cellAutoFontSize($pdf, 100, $alto, 'Usuario: ' . $item->user->full_name, $font_size, 5, 'B', 'L', 0);
-                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Almacén-Sucursal: ' . $item->almacen->nombre . ' - ' . $item->sucursal->nombre, $font_size2, 5, 'B', 'L', 0);
+                $pdf->cellAutoFontSize($pdf, 100, $alto, 'Almacén-Sucursal: ' . $item->sucursal->nombre . ' - ' . $item->sucursal->nombre, $font_size2, 5, 'B', 'L', 0);
                 $pdf->Ln();
                 $cant_total = 0;
                 $cont = 1;
@@ -2691,9 +2687,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
@@ -2738,7 +2734,7 @@ class ReporteController extends Controller
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
                 $sheet->setCellValue('C' . $fila, $item->user->full_name);
                 $sheet->setCellValue('D' . $fila, "Almacén-Sucursal");
-                $sheet->setCellValue('F' . $fila, $item->almacen->nombre . ' - ' . $item->sucursal->nombre);
+                $sheet->setCellValue('F' . $fila, $item->sucursal->nombre . ' - ' . $item->sucursal->nombre);
                 $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
                 $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->bodyTabla);
                 $fila++;
@@ -2866,7 +2862,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $cliente_id =  $request->cliente_id;
         $user_id =  $request->user_id;
         $fecha_ini =  $request->fecha_ini;
@@ -2874,8 +2870,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $proformas = Proforma::select("proformas.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $proformas->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $proformas->where('sucursal_id', $sucursal_id);
         }
 
         if ($cliente_id && $cliente_id != 'todos') {
@@ -2905,9 +2901,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -2935,7 +2931,7 @@ class ReporteController extends Controller
             foreach ($proformas as $item) {
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->codigo_proforma, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 30, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 30, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 30, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->cliente->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->tipo_documento->nombre . ' ' . $item->nit_ci, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 23.5, $alto, $item->subtotal, $font_size, 5, 'N', 'L');
@@ -2999,9 +2995,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
@@ -3029,7 +3025,7 @@ class ReporteController extends Controller
             foreach ($proformas as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $item->codigo_proforma);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->cliente->nombre);
                 $sheet->setCellValue('E' . $fila, $item->tipo_documento->nombre . ' ' . $item->nit_ci);
                 $sheet->setCellValue('F' . $fila, $item->subtotal);
@@ -3090,7 +3086,7 @@ class ReporteController extends Controller
 
     public function recepcions()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $proveedors = $this->proveedor_service->listado();
         $usuarios = $usuarios = $this->user_service->listado(1, [
             'id',
@@ -3116,7 +3112,7 @@ class ReporteController extends Controller
         ]);
         $tipo_compras = $this->tipo_compra_service->listado();
         return Inertia::render("Admin/Reportes/Recepcions", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
             "proveedors" => $proveedors,
             "tipo_compras" => $tipo_compras,
@@ -3127,7 +3123,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $ingreso_producto_id =  $request->ingreso_producto_id;
         $proveedor_id =  $request->proveedor_id;
         $user_id =  $request->user_id;
@@ -3137,8 +3133,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ingreso_productos = IngresoProducto::select("ingreso_productos.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ingreso_productos->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ingreso_productos->where('sucursal_id', $sucursal_id);
         }
 
         if ($ingreso_producto_id) {
@@ -3176,9 +3172,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -3238,7 +3234,7 @@ class ReporteController extends Controller
 
                     foreach ($ingreso_recepcions as $item_recepcion) {
                         $pdf->cellAutoFontSize($pdf, 20, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
-                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->sucursal->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
                         $pdf->cellAutoFontSize($pdf, 25, $alto, $item_recepcion->cantidad, $font_size2, 5, 'N', 'C');
                         $pdf->cellAutoFontSize($pdf, 51, $alto, $item_recepcion->user->full_name, $font_size2, 5, 'N', 'L');
                         $pdf->Ln();
@@ -3291,9 +3287,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre  . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
@@ -3329,7 +3325,7 @@ class ReporteController extends Controller
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Almacén-Sucursal:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre . ' - ' . $item->sucursal->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre . ' - ' . $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, "Descripción:");
                 $sheet->setCellValue('F' . $fila, $item->descripcion);
                 $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
@@ -3384,7 +3380,7 @@ class ReporteController extends Controller
                     $cont_recep = 1;
                     foreach ($ingreso_recepcions->where("tipo", "RECEPCION") as $item_recepcion) {
                         $sheet->setCellValue('A' . $fila, $cont_recep++);
-                        $sheet->setCellValue('B' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
+                        $sheet->setCellValue('B' . $fila, $item_recepcion->sucursal->nombre . ' - ' . $item_recepcion->sucursal->nombre);
                         $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
                         $sheet->setCellValue('E' . $fila, $item_recepcion->cantidad);
                         $sheet->setCellValue('F' . $fila, $item_recepcion->user->full_name);
@@ -3433,7 +3429,7 @@ class ReporteController extends Controller
 
     public function faltantes()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $proveedors = $this->proveedor_service->listado();
         $usuarios = $usuarios = $this->user_service->listado(1, [
             'id',
@@ -3460,7 +3456,7 @@ class ReporteController extends Controller
         $tipo_compras = $this->tipo_compra_service->listado();
 
         return Inertia::render("Admin/Reportes/Faltantes", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
             "proveedors" => $proveedors,
             "tipo_compras" => $tipo_compras,
@@ -3471,7 +3467,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $ingreso_producto_id =  $request->ingreso_producto_id;
         $proveedor_id =  $request->proveedor_id;
         $user_id =  $request->user_id;
@@ -3481,8 +3477,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ingreso_productos = IngresoProducto::select("ingreso_productos.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ingreso_productos->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ingreso_productos->where('sucursal_id', $sucursal_id);
         }
 
         if ($ingreso_producto_id) {
@@ -3516,9 +3512,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -3579,7 +3575,7 @@ class ReporteController extends Controller
 
                     foreach ($ingreso_recepcions_faltantes as $item_recepcion) {
                         $pdf->cellAutoFontSize($pdf, 20, $alto, $cont_recep++, $font_size2, 5, 'N', 'L');
-                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
+                        $pdf->cellAutoFontSize($pdf, 100, $alto, $item_recepcion->sucursal->nombre . ' - ' . $item_recepcion->sucursal->nombre, $font_size2, 5, 'N', 'L');
                         $pdf->cellAutoFontSize($pdf, 25, $alto, $item_recepcion->cantidad, $font_size2, 5, 'N', 'C');
                         $pdf->cellAutoFontSize($pdf, 51, $alto, $item_recepcion->user->full_name, $font_size2, 5, 'N', 'L');
                         $pdf->Ln();
@@ -3632,9 +3628,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':F' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":F" . $fila);  //COMBINAR CELDAS
@@ -3670,7 +3666,7 @@ class ReporteController extends Controller
                 $fila++;
                 $sheet->setCellValue('A' . $fila, "Almacén-Sucursal:");
                 $sheet->mergeCells("A" . $fila . ":B" . $fila);  //COMBINAR CELDAS
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre . ' - ' . $item->sucursal->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre . ' - ' . $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, "Descripción:");
                 $sheet->setCellValue('F' . $fila, $item->descripcion);
                 $sheet->mergeCells("E" . $fila . ":F" . $fila);  //COMBINAR CELDAS
@@ -3725,7 +3721,7 @@ class ReporteController extends Controller
 
                     foreach ($ingreso_recepcions_faltantes as $item_recepcion) {
                         $sheet->setCellValue('A' . $fila, $cont_recep++);
-                        $sheet->setCellValue('B' . $fila, $item_recepcion->almacen->nombre . ' - ' . $item_recepcion->sucursal->nombre);
+                        $sheet->setCellValue('B' . $fila, $item_recepcion->sucursal->nombre . ' - ' . $item_recepcion->sucursal->nombre);
                         $sheet->mergeCells("B" . $fila . ":D" . $fila);  //COMBINAR CELDAS
                         $sheet->setCellValue('E' . $fila, $item_recepcion->cantidad);
                         $sheet->setCellValue('F' . $fila, $item_recepcion->user->full_name);
@@ -3781,7 +3777,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $proveedor_id =  $request->proveedor_id;
         $tipo_compra =  $request->tipo_compra;
         $ingreso_producto_id =  $request->ingreso_producto_id;
@@ -3791,8 +3787,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ingreso_pagos = IngresoPago::select("ingreso_pagos.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ingreso_pagos->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ingreso_pagos->where('sucursal_id', $sucursal_id);
         }
 
         if ($user_id && $user_id != 'todos') {
@@ -3826,9 +3822,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -3852,7 +3848,7 @@ class ReporteController extends Controller
             foreach ($ingreso_pagos as $item) {
                 $pdf->cellAutoFontSize($pdf, 15, $alto, $cont++, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->proveedor->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->monto_total, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 30, $alto, $item->user->full_name, $font_size, 5, 'N', 'L');
@@ -3909,9 +3905,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':G' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":G" . $fila);  //COMBINAR CELDAS
@@ -3933,7 +3929,7 @@ class ReporteController extends Controller
             foreach ($ingreso_pagos as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->proveedor->nombre);
                 $sheet->setCellValue('E' . $fila, $item->monto_total);
                 $sheet->setCellValue('F' . $fila, $item->user->full_name);
@@ -3991,7 +3987,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $venta_id =  $request->venta_id;
         $cliente_id =  $request->cliente_id;
         $user_id =  $request->user_id;
@@ -4000,8 +3996,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $venta_cobros = VentaCobro::select("venta_cobros.*");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $venta_cobros->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $venta_cobros->where('sucursal_id', $sucursal_id);
         }
 
         if ($venta_id) {
@@ -4035,9 +4031,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -4062,7 +4058,7 @@ class ReporteController extends Controller
             foreach ($venta_cobros as $item) {
                 $pdf->cellAutoFontSize($pdf, 15, $alto, $cont++, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 32, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 32, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 32, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->cliente->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->tipo_pago, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->monto_total, $font_size, 5, 'N', 'L');
@@ -4120,9 +4116,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':H' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":H" . $fila);  //COMBINAR CELDAS
@@ -4145,7 +4141,7 @@ class ReporteController extends Controller
             foreach ($venta_cobros as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->cliente->nombre);
                 $sheet->setCellValue('E' . $fila, $item->tipo_pago);
                 $sheet->setCellValue('F' . $fila, $item->monto_total);
@@ -4198,7 +4194,7 @@ class ReporteController extends Controller
 
     public function ventas_creditos()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $usuarios = $usuarios = $this->user_service->listado(1, [
             'id',
             'usuario',
@@ -4222,7 +4218,7 @@ class ReporteController extends Controller
             'usuario_abrev'
         ]);
         return Inertia::render("Admin/Reportes/VentasCredito", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
         ]);
     }
@@ -4231,7 +4227,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $venta_id =  $request->venta_id;
         $cliente_id =  $request->cliente_id;
         $user_id =  $request->user_id;
@@ -4240,8 +4236,8 @@ class ReporteController extends Controller
         $formato =  $request->formato;
         $ventas = Venta::select("ventas.*")->where("tipo_venta", "CRÉDITO");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ventas->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ventas->where('sucursal_id', $sucursal_id);
         }
 
         if ($venta_id) {
@@ -4275,9 +4271,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -4305,7 +4301,7 @@ class ReporteController extends Controller
             foreach ($ventas as $item) {
                 $pdf->cellAutoFontSize($pdf, 10, $alto, $cont++, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 29, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 29, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 29, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->cliente->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->total, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 20, $alto, $item->total_cancelado, $font_size, 5, 'N', 'L');
@@ -4368,9 +4364,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':I' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":I" . $fila);  //COMBINAR CELDAS
@@ -4396,7 +4392,7 @@ class ReporteController extends Controller
             foreach ($ventas as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->cliente->nombre);
                 $sheet->setCellValue('E' . $fila, $item->total);
                 $sheet->setCellValue('F' . $fila, $item->total_cancelado);
@@ -4461,7 +4457,7 @@ class ReporteController extends Controller
     {
         ini_set('memory_limit', '1024M');
         set_time_limit(-1);
-        $almacen_id =  $request->almacen_id;
+        $sucursal_id =  $request->sucursal_id;
         $proveedor_id =  $request->proveedor_id;
         $ingreso_producto_id =  $request->ingreso_producto_id;
         $user_id =  $request->user_id;
@@ -4471,8 +4467,8 @@ class ReporteController extends Controller
         $ingreso_productos = IngresoProducto::select("ingreso_productos.*")
             ->where("tipo_compra", "CRÉDITO");
 
-        if ($almacen_id && $almacen_id != 'todos') {
-            $ingreso_productos->where('almacen_id', $almacen_id);
+        if ($sucursal_id && $sucursal_id != 'todos') {
+            $ingreso_productos->where('sucursal_id', $sucursal_id);
         }
 
         if ($user_id && $user_id != 'todos') {
@@ -4506,9 +4502,9 @@ class ReporteController extends Controller
             $pdf->Cell(0, 5, "Expedido: " . date("d/m/Y"), 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 11);
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $pdf->Cell(0, 6, $titulo, 0, 1, 'C', 0, '', 0, false);
             $pdf->SetFont('helvetica', 'B', 8);
@@ -4537,7 +4533,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $item) {
                 $pdf->cellAutoFontSize($pdf, 15, $alto, $cont++, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
-                $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L');
+                $pdf->cellAutoFontSize($pdf, 32.5, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->proveedor->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->tipo_ingreso->nombre, $font_size, 5, 'N', 'L');
                 $pdf->cellAutoFontSize($pdf, 25, $alto, $item->total, $font_size, 5, 'N', 'L');
@@ -4601,9 +4597,9 @@ class ReporteController extends Controller
             $sheet->getStyle('A' . $fila . ':J' . $fila)->applyFromArray($this->titulo);
             $fila++;
             $titulo = '"TODOS LOS ALMACENES"';
-            if ($almacen_id != "todos") {
-                $almacen = Almacen::find($almacen_id);
-                $titulo = '"' . $almacen->nombre . ' - ' . $almacen->sucursal->nombre . '"';
+            if ($sucursal_id != "todos") {
+                $sucursal = Sucursal::find($sucursal_id);
+                $titulo = '"' . $sucursal->nombre . '"';
             }
             $sheet->setCellValue('A' . $fila, $titulo);
             $sheet->mergeCells("A" . $fila . ":J" . $fila);  //COMBINAR CELDAS
@@ -4630,7 +4626,7 @@ class ReporteController extends Controller
             foreach ($ingreso_productos as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->proveedor->nombre);
                 $sheet->setCellValue('E' . $fila, $item->tipo_ingreso->nombre);
                 $sheet->setCellValue('F' . $fila, $item->total);
@@ -4691,7 +4687,7 @@ class ReporteController extends Controller
 
     public function movimiento_cajas()
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $usuarios = $usuarios = $this->user_service->listado(1, [
             'id',
             'usuario',
@@ -4716,7 +4712,7 @@ class ReporteController extends Controller
         ]);
 
         return Inertia::render("Admin/Reportes/MovimientoCajas", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
         ]);
     }
@@ -4727,14 +4723,14 @@ class ReporteController extends Controller
         set_time_limit(-1);
         $fecha_ini = $request->fecha_ini;
         $fecha_fin = $request->fecha_fin;
-        $almacen_id = $request->almacen_id;
+        $sucursal_id = $request->sucursal_id;
         $user_id = $request->user_id;
         $formato = $request->formato;
 
         $movimiento_cajas = $this->movimiento_caja_service->reporteMovimientos(
             $fecha_ini,
             $fecha_fin,
-            $almacen_id,
+            $sucursal_id,
             $user_id
         );
 
@@ -4790,7 +4786,7 @@ class ReporteController extends Controller
             foreach ($movimiento_cajas as $item) {
                 $pdf->cellAutoFontSize($pdf, 15, $alto, $cont++, $font_size, 5, 'N', 'L', 1, 0);
                 $pdf->cellAutoFontSize($pdf, 31, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L', 1, 0);
-                $pdf->cellAutoFontSize($pdf, 31, $alto, $item->almacen->nombre, $font_size, 5, 'N', 'L', 1, 0);
+                $pdf->cellAutoFontSize($pdf, 31, $alto, $item->sucursal->nombre, $font_size, 5, 'N', 'L', 1, 0);
                 $pdf->cellAutoFontSize($pdf, 35, $alto, $item->tipo, $font_size, 5, 'N', 'L', 1, 0);
                 $pdf->SetFillColor(255, 227, 227);
                 if ($item->tipo_movimiento == 'INGRESO') {
@@ -4914,7 +4910,7 @@ class ReporteController extends Controller
             foreach ($movimiento_cajas as $key => $item) {
                 $sheet->setCellValue('A' . $fila, $cont++);
                 $sheet->setCellValue('B' . $fila, $item->sucursal->nombre);
-                $sheet->setCellValue('C' . $fila, $item->almacen->nombre);
+                $sheet->setCellValue('C' . $fila, $item->sucursal->nombre);
                 $sheet->setCellValue('D' . $fila, $item->tipo);
                 $sheet->setCellValue('E' . $fila, $item->tipo_movimiento);
                 if ($item->tipo_movimiento == 'INGRESO') {

@@ -209,7 +209,7 @@
             @foreach ($venta->venta_cobros as $item)
                 <tr>
                     <td>{{ $item->fecha_hora_t }}</td>
-                    <td>{{ $item->almacen->nombre }} {{ $item->sucursal->nombre }}</td>
+                    <td>{{ $item->sucursal->nombre }}</td>
                     <td>{{ $item->user->full_name }}</td>
                     <td>{{ $item->tipo_pago }}</td>
                     <td class="derecha">{{ $item->monto_total }}</td>

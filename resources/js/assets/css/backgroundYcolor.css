@@ -38,6 +38,10 @@ table .bg-principal,
     background-color: var(--bg6);
 }
 
+.bg7 {
+    background-color: var(--bg7);
+}
+
 .bg-app {
     background-color: var(--bg6) !important;
 }
@@ -76,6 +80,34 @@ table .bg-principal,
 
 .text-saldo {
     color: var(--bgSaldo) !important;
+}
+
+.text1 {
+    color: var(--bg1) !important;
+}
+
+.text2 {
+    color: var(--bg2) !important;
+}
+
+.text3 {
+    color: var(--bg3) !important;
+}
+
+.text4 {
+    color: var(--bg4) !important;
+}
+
+.text5 {
+    color: var(--bg5) !important;
+}
+
+.text6 {
+    color: var(--bg6) !important;
+}
+
+.text7 {
+    color: var(--bg7) !important;
 }
 
 .sale-summary-sticky {
@@ -221,11 +253,11 @@ table .bg-dark-principal,
 }
 
 .border-dashed {
-    border: dashed 1.3px var(--bgDarkGray) !important;
+    border: dashed 1.7px var(--bgDarkGray) !important;
 }
 
 .border-dotted {
-    border: dotted 1.3px var(--bgDarkGray) !important;
+    border: dotted 1.7px var(--bgDarkGray) !important;
 }
 
 /* LOGIN */

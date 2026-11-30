@@ -95,6 +95,7 @@ class ProductoSucursalService
         string $search,
         array $columnsSerachLike,
         $sucursal_id = "",
+        $tipo = "",
         $categoria_id = "",
         $marca_id = "",
         $nombreProducto = "",
@@ -148,7 +149,9 @@ class ProductoSucursalService
                 'categoria:id,nombre',
                 'marca:id,nombre',
             ]);
-
+        if (!empty($tipo) && $tipo !== 'todos') {
+            $productos->where('productos.tipo', $tipo);
+        }
         if (!empty($categoria_id) && $categoria_id !== 'todos') {
             $productos->where('productos.categoria_id', $categoria_id);
         }

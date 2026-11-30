@@ -2225,7 +2225,11 @@ onMounted(() => {
                                                 class="payment-popover-item"
                                             >
                                                 <span class="text-truncate">
-                                                    {{ metodo.nombre }}
+                                                    {{
+                                                        obtenerNombreMetodoPago(
+                                                            metodo.metodo_pago_id,
+                                                        )
+                                                    }}
                                                 </span>
 
                                                 <strong>

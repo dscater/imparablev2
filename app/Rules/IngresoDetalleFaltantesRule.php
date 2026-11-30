@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Models\Almacen;
+use App\Models\Sucursal;
 use App\Models\IngresoDetalle;
 use App\Models\Producto;
 use Closure;
@@ -34,14 +34,14 @@ class IngresoDetalleFaltantesRule implements ValidationRule
                 continue;
 
             foreach ($detalle["ingreso_recepcions_faltantes"] as $key_recepcion => $recepcion) {
-                // almacen_id
-                if ($recepcion['almacen_id'] === "" || $recepcion['almacen_id'] === null) {
+                // sucursal_id
+                if ($recepcion['sucursal_id'] === "" || $recepcion['sucursal_id'] === null) {
                     $fail("El almacén del producto {$producto->nombre} es obligatorio.");
                 }
-                $almacen = Almacen::find($recepcion["almacen_id"]);
+                $sucursal = Sucursal::find($recepcion["sucursal_id"]);
                 // cantidad
                 if (!is_numeric($recepcion['cantidad']) || $recepcion['cantidad'] <= 0) {
-                    $fail("La cantidad del producto {$producto->nombre}, en el almacén {$almacen->nombre} es obligatorio.");
+                    $fail("La cantidad del producto {$producto->nombre}, en el almacén {$sucursal->nombre} es obligatorio.");
                 }
             }
         }

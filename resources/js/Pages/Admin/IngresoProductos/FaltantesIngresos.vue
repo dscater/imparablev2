@@ -154,9 +154,9 @@ onBeforeMount(() => {
                             {{ item.codigo }}
                         </h4>
                     </div>
-                    <div class="card-body pb-0">
-                        <div class="row">
-                            <div class="col-6 text-end border-end">
+                    <div class="card-body p-0">
+                        <div class="row mx-0">
+                            <div class="col-6 p-2 text-end border-end">
                                 <div class="row">
                                     <div class="col-12 text-sm text-center">
                                         {{ item.proveedor.nombre }}
@@ -171,7 +171,7 @@ onBeforeMount(() => {
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-6 text-end">
+                            <div class="col-6 p-2 text-end">
                                 <div class="row">
                                     <div class="col-12 text-sm text-center">
                                         {{ item.tipo_ingreso.nombre }}
@@ -187,8 +187,32 @@ onBeforeMount(() => {
                                 </div>
                             </div>
                             <div
-                                class="col-6 text-center border-top pt-2 border-end"
+                                class="col-6 p-2 text-center border-top border-end text-danger bg-danger-subtle"
                             >
+                                <div class="row">
+                                    <div class="col-12 text-md text-center">
+                                        {{ item.saldo }}
+                                    </div>
+                                    <div class="col-12 text-xs text-center">
+                                        Saldo Bs.
+                                    </div>
+                                </div>
+                            </div>
+                            <div
+                                class="col-6 p-2 text-center border-top text-success bg-success-subtle"
+                            >
+                                <div class="row">
+                                    <div class="col-12 text-md text-center">
+                                        {{ item.total }}
+                                    </div>
+                                    <div class="col-12 text-xs text-center">
+                                        Total Bs.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mx-0 border-top">
+                            <div class="col-6 p-2 border-end text-center">
                                 <div class="row">
                                     <div class="col-12 text-sm text-center">
                                         {{ item.sucursal?.nombre }}
@@ -203,25 +227,8 @@ onBeforeMount(() => {
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-6 text-center border-top pt-2">
-                                <div class="row">
-                                    <div class="col-12 text-sm text-center">
-                                        {{ item.almacen?.nombre }}
-                                    </div>
-                                    <div
-                                        class="col-12 text-xs text-muted text-center"
-                                    >
-                                        <i
-                                            class="fa fa-warehouse"
-                                            title="Almacén"
-                                        ></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row border-top mt-1">
                             <div
-                                class="col-6 pt-1 pb-2 border-end bgInactivo2 text-center text-danger fw-bold"
+                                class="col-6 p-2 text-center text-danger bg-danger-subtle"
                             >
                                 <div class="row">
                                     <div class="col-12 text-md">
@@ -233,20 +240,8 @@ onBeforeMount(() => {
                                     <div
                                         class="col-12 text-xs text-danger text-center"
                                     >
-                                        <i class="fa fa-boxes"></i> Productos
-                                        con Faltantes
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="col-6 pt-1">
-                                <div class="row">
-                                    <div class="col-12 text-md text-center">
-                                        {{ item.total }}
-                                    </div>
-                                    <div
-                                        class="col-12 text-xs text-muted text-center"
-                                    >
-                                        Total Bs.
+                                        Productos con Faltantes<br />
+                                        <i class="fa fa-boxes"></i>
                                     </div>
                                 </div>
                             </div>

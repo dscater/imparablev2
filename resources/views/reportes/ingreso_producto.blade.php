@@ -177,8 +177,7 @@
             </tr>
             <tr>
                 <td><span class="bold">Proveedor:</span> {{ $ingreso_producto->proveedor->nombre }}</td>
-                <td><span class="bold">Almacén - Sucursal:</span> {{ $ingreso_producto->almacen->nombre }} -
-                    {{ $ingreso_producto->sucursal->nombre }}</td>
+                <td><span class="bold">Sucursal:</span> {{ $ingreso_producto->sucursal->nombre }}</td>
             </tr>
             <tr>
                 <td><span class="bold">Estado:</span> {{ $ingreso_producto->estado_ingreso }}</td>
@@ -224,7 +223,7 @@
             <tr>
                 <td class="bold derecha" colspan="4">CANCELADO</td>
                 <td></td>
-                <td class="bold derecha">{{ $ingreso_producto->total_cancelado }}</td>
+                <td class="bold derecha">{{ $ingreso_producto->cancelado }}</td>
             </tr>
             <tr>
                 <td class="bold derecha" colspan="4">SALDO</td>

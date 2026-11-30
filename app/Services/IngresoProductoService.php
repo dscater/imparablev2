@@ -9,6 +9,7 @@ use App\Models\IngresoProducto;
 use App\Models\IngresoRecepcion;
 use App\Models\Producto;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -109,18 +110,24 @@ class IngresoProductoService
     {
         $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
 
-        $tipo_pago = '';
-        if ((float)$datos["cancelado_efectivo"] > 0) {
-            $tipo_pago = 'EFECTIVO';
-        }
-        if ((float)$datos["cancelado_qr"] > 0) {
-            $tipo_pago = 'QR';
-        }
-        if ((float)$datos["cancelado_efectivo"] > 0 && (float)$datos["cancelado_qr"] > 0) {
-            $tipo_pago = 'EFECTIVO-QR';
+        if ($datos["tipo_compra"] == 'AL CONTADO') {
+            if (empty($datos["ingreso_metodos"])) {
+                throw new Exception("Debes agregar al menos un método de pago en una compra AL CONTADO");
+            }
         }
 
-        $total_cancelado = (float)($datos["cancelado_efectivo"] ?? 0) + (float)($datos["cancelado_qr"] ?? 0);
+        $ingreso_metodos = $datos["ingreso_metodos"] ?? [];
+        $total_cancelado = array_sum(array_column($ingreso_metodos, "monto"));
+
+        if ($datos["tipo_compra"] == 'AL CONTADO') {
+            if ((float)$datos["total"] != (float)$total_cancelado || $datos["saldo"] > 0) {
+                throw new Exception("El monto cancelado en una compra AL CONTADO debe ser igual al total y el saldo debe ser 0");
+            }
+        }
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+        $user = Auth::user();
 
         $ingreso_producto = IngresoProducto::create([
             "codigo" => mb_strtoupper($datos["codigo"]),
@@ -129,19 +136,26 @@ class IngresoProductoService
             "proveedor_id" => $datos["proveedor_id"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
             "total" => $datos["total"],
-            "cancelado_efectivo" => $datos["cancelado_efectivo"],
-            "cancelado_qr" => $datos["cancelado_qr"],
-            "total_cancelado" => $total_cancelado,
+            "cancelado" => $total_cancelado,
             "saldo" => $datos["saldo"],
-            "tipo_compra" => (float)$datos["saldo"] > 0 ? 'CRÉDITO' : 'CONTADO,',
-            "fecha_registro" => date("Y-m-d"),
-            "user_id" => Auth::user()->id,
+            "tipo_compra" => mb_strtoupper($datos["tipo_compra"]),
+            "fecha_registro" => $fecha_actual,
+            "user_id" => $user->id,
         ]);
 
         if (!$ingreso_producto->codigo) {
             $ingreso_producto->codigo = $this->generarCodigoIngreso($ingreso_producto->id);
             $ingreso_producto->save();
         }
+
+        $datos_movimientos = array_map(function ($item) use ($ingreso_producto) {
+            return [
+                "ingreso_producto_id" => $ingreso_producto->id,
+                "metodo_pago_id" => $item["metodo_pago_id"],
+                "monto" => $item["monto"],
+            ];
+        }, $ingreso_metodos);
+        $ingreso_producto->ingreso_metodos()->createMany($datos_movimientos);
 
         foreach ($datos["ingreso_detalles"] as $item) {
             $dato_ingreso_detalle = [
@@ -154,6 +168,9 @@ class IngresoProductoService
                 "respuesto" => NULL, // AÚN NO SE VERIFICO
                 "observacion" => NULL, // AÚN NO SE VERIFICO
                 "cantidad_fisica" => NULL, // AÚN NO SE VERIFICO
+                "cantidad_salida" => NULL, // AÚN NO SE VERIFICO
+                "disponible" => NULL, // AÚN NO SE VERIFICO
+                "fecha_vencimiento" => $item["fecha_vencimiento"] ?? NULL,
                 "costo" => $item["costo"],
                 "subtotal" => $item["subtotal"],
             ];
@@ -184,17 +201,16 @@ class IngresoProductoService
                 "tipo" => "COMPRA DE PRODUCTOS",
                 "modulo" => "IngresoProducto",
                 "registro_id" => $ingreso_producto->id,
-                "monto_efectivo" => $ingreso_producto->cancelado_efectivo,
-                "monto_qr" => $ingreso_producto->cancelado_qr,
+                "monto_total" => $ingreso_producto->cancelado,
                 "tipo_movimiento" => "EGRESO",
-                "tipo_pago" => $tipo_pago,
                 "descripcion" => "COMPRA DE PRODUCTOS",
+                "movimiento_metodos" => $ingreso_producto->ingreso_metodos->toArray()
             ];
             $this->movimiento_caja_service->crear($movimiento_caja);
         }
 
         // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UNA INGRESO DE PRODUCTO", $ingreso_producto, null, ["ingreso_detalles"]);
+        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UNA COMPRA DE PRODUCTOS", $ingreso_producto, null, ["ingreso_detalles"]);
         return $ingreso_producto;
     }
 
@@ -252,6 +268,8 @@ class IngresoProductoService
                 "faltantes" => $total_faltantes,
                 "observacion" => $detalle["observacion"] ?? NULL,
                 "cantidad_fisica" => $total_verificado,
+                "disponible" => $total_verificado,
+                "fecha_vencimiento" => $detalle["fecha_vencimiento"] ?? NULL,
             ];
 
             if ((float)$total_faltantes > 0) {
@@ -332,6 +350,7 @@ class IngresoProductoService
                 "repuesto" => $total_repuesto,
                 "observacion" => $item["observacion"] ?? NULL,
                 "cantidad_fisica" => $total_verificado,
+                "disponible" => $total_verificado - $detalle->cantidad_salida, // es posible que se vendieran algunas unidades
             ];
             if ((float)$total_faltantes > 0) {
                 $count_faltantes++;
@@ -410,7 +429,7 @@ class IngresoProductoService
                 "costo" => $item["costo"],
                 "subtotal" => $item["subtotal"],
                 "disponible" => $item["cantidad"],
-                // "fecha_vencimiento" => $item["fecha_vencimiento"] ?? NULL,
+                "fecha_vencimiento" => $item["fecha_vencimiento"] ?? NULL,
             ];
 
             $producto = Producto::findOrFail($ingreso_detalle->producto_id);

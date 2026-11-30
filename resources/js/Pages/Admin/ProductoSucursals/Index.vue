@@ -8,7 +8,7 @@ import MiPaginacion from "@/Components/MiPaginacion.vue";
 const { props: props_page } = usePage();
 
 const props = defineProps({
-    almacens: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -25,9 +25,9 @@ const props = defineProps({
 const muestra_formulario_carga = ref(false);
 const listProductoSucursals = ref([]);
 const loadingLista = ref(false);
-const almacen_id = ref("todos");
-const categoria_id = ref("todos");
-const marca_id = ref("todos");
+const sucursal_id = ref("");
+const categoria_id = ref("");
+const marca_id = ref("");
 const nombreProducto = ref("");
 const currentPage = ref(1);
 const perPage = ref(24);
@@ -45,7 +45,8 @@ const cargarProductos = async () => {
             params: {
                 perPage: perPage.value,
                 page: currentPage.value,
-                almacen_id: almacen_id.value,
+                sucursal_id: sucursal_id.value,
+                tipo: "PRODUCTO",
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
                 nombreProducto: nombreProducto.value,
@@ -157,26 +158,29 @@ onBeforeUnmount(() => {
                                                         class="form-control border-0 p-0"
                                                     >
                                                         <el-select
-                                                            v-model="almacen_id"
+                                                            v-model="
+                                                                sucursal_id
+                                                            "
                                                             size="large"
                                                             class="el-select-input-group-right"
-                                                            placeholder="Almacén"
+                                                            placeholder="Todas las sucursales"
                                                             no-data-text="Sin Datos"
                                                             no-match-text="Sin Resultados"
                                                             filterable
+                                                            clearable
                                                             @change="
                                                                 detectarCambioSelect
                                                             "
                                                         >
                                                             <el-option
-                                                                value="todos"
-                                                                label="Todos los almacenes"
+                                                                value=""
+                                                                label="Todas las sucursales"
                                                             />
                                                             <el-option
-                                                                v-for="item in almacens"
+                                                                v-for="item in sucursals"
                                                                 :key="item.id"
                                                                 :value="item.id"
-                                                                :label="`${item.nombre} ${item.sucursal ? ' - ' + item.sucursal.nombre : ''}`"
+                                                                :label="`${item.nombre}`"
                                                             ></el-option>
                                                         </el-select>
                                                     </div>
@@ -187,15 +191,18 @@ onBeforeUnmount(() => {
                                             >
                                                 <el-select
                                                     v-model="categoria_id"
+                                                    size="large"
                                                     no-data-text="Sin Datos"
                                                     no-match-text="Sin Resultados"
+                                                    placeholder="Todas las categorías"
+                                                    clearable
                                                     filterable
                                                     @change="
                                                         detectarCambioSelect
                                                     "
                                                 >
                                                     <el-option
-                                                        value="todos"
+                                                        value=""
                                                         label="Todas las categorías"
                                                     />
                                                     <el-option
@@ -211,15 +218,18 @@ onBeforeUnmount(() => {
                                             >
                                                 <el-select
                                                     v-model="marca_id"
+                                                    size="large"
                                                     no-data-text="Sin Datos"
                                                     no-match-text="Sin Resultados"
+                                                    placeholder="Todas las marcas"
+                                                    clearable
                                                     filterable
                                                     @change="
                                                         detectarCambioSelect
                                                     "
                                                 >
                                                     <el-option
-                                                        value="todos"
+                                                        value=""
                                                         label="Todas las marcas"
                                                     />
                                                     <el-option
@@ -359,7 +369,7 @@ onBeforeUnmount(() => {
         <FormularioCarga
             v-if="muestra_formulario_carga"
             :muestra_formulario="muestra_formulario_carga"
-            :almacens="listAlmacens"
+            :sucursals="listSucursals"
             @envio-formulario="cargarProductos"
             @cerrar-formulario="muestra_formulario_carga = false"
         ></FormularioCarga>

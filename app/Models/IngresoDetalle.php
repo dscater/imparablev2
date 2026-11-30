@@ -18,6 +18,7 @@ class IngresoDetalle extends Model
         "cantidad_fisica", // Cantidad que ingresa al stock existente del lote
         "cantidad_salida", // Cantidad salida del lote
         "disponible", // Cantidad disponible del lote
+        "fecha_vencimiento",
         "costo",
         "subtotal",
     ];

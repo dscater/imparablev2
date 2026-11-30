@@ -172,11 +172,9 @@
     <table class="info">
         <tbody>
             <tr>
-                <td><span class="bold">Origen:</span> {{ $traspaso->almacen_origen->nombre }} -
-                    {{ $traspaso->sucursal_origen->nombre }}
+                <td><span class="bold">Origen:</span> {{ $traspaso->sucursal_origen->nombre }}
                 </td>
-                <td><span class="bold">Destino:</span> {{ $traspaso->almacen_destino->nombre }} -
-                    {{ $traspaso->sucursal_destino->nombre }}</td>
+                <td><span class="bold">Destino:</span> {{ $traspaso->sucursal_destino->nombre }} </td>
             </tr>
             <tr>
                 <td><span class="bold">Fecha:</span> {{ $traspaso->fecha_registro_t }}</td>

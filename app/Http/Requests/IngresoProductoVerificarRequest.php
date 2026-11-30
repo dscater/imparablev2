@@ -25,7 +25,6 @@ class IngresoProductoVerificarRequest extends FormRequest
     {
         return [
             "sucursal_id" => "required",
-            "almacen_id" => "required",
             "tipo_ingreso_id" => "required",
             "proveedor_id" => "required",
             "descripcion" => "nullable",
@@ -39,7 +38,6 @@ class IngresoProductoVerificarRequest extends FormRequest
     public function messages()
     {
         return [
-            "almacen_id.required" => "Debes indicar la sucursal",
             "sucursal_id.required" => "Debes indicar la sucursal",
             "tipo_ingreso_id.required" => "Debes seleccionar el tipo de ingreso",
             "proveedor_id.required" => "Debes seleccionar un proveedor",

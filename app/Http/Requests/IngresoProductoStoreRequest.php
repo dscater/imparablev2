@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\CompraMetodosRule;
 use App\Rules\IngresoDetalleRule;
+use App\Services\TipoCompraService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -23,11 +25,13 @@ class IngresoProductoStoreRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $tipo_compra_service = new TipoCompraService();
+        $rules = [
             "codigo" => "required|unique:ingreso_productos,codigo",
-            "almacen_id" => "required",
+            "sucursal_id" => "required",
             "tipo_ingreso_id" => "required",
             "proveedor_id" => "required",
+            "tipo_compra" => "required",
             "descripcion" => "nullable",
             "total" => "required",
             "cancelado_efectivo" => "required|decimal:0,2|min:0",
@@ -35,6 +39,14 @@ class IngresoProductoStoreRequest extends FormRequest
             "saldo" => "required",
             "ingreso_detalles" => ["required", new IngresoDetalleRule()],
         ];
+
+        if ($this->tipo_compra == 'AL CONTADO') {
+            $rules["venta_metodos"] = ["required", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
+        } else {
+            $rules["venta_metodos"] = ["nullable", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
+        }
+
+        return $rules;
     }
 
     public function messages()
@@ -42,7 +54,7 @@ class IngresoProductoStoreRequest extends FormRequest
         return [
             "codigo.required" => "Debes ingresar el código de ingreso",
             "codigo.unique" => "Este código de ingreso ya fue registrado",
-            "almacen_id.required" => "Debes indicar el almacén",
+            "sucursal_id.required" => "Debes indicar una sucursal",
             "tipo_ingreso_id.required" => "Debes seleccionar el tipo de ingreso",
             "proveedor_id.required" => "Debes seleccionar un proveedor",
             "descripcion.required" => "Debes completar este campo",
