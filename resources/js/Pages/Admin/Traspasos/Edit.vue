@@ -11,15 +11,7 @@ const props = defineProps({
         type: Object,
         required: true,
     },
-    almacens: {
-        type: Array,
-        default: () => [],
-    },
-    categorias: {
-        type: Array,
-        default: () => [],
-    },
-    marcas: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -56,9 +48,7 @@ const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
             <div class="col-md-12">
                 <Formulario
                     :form="form"
-                    :almacens="almacens"
-                    :categorias="categorias"
-                    :marcas="marcas"
+                    :sucursals="sucursals"
                     @envio-formulario="limpiarTraspaso"
                 ></Formulario>
             </div>

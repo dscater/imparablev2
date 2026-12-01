@@ -40,9 +40,9 @@ class IngresoProductoUpdateRequest extends FormRequest
         ];
 
         if ($this->tipo_compra == 'AL CONTADO') {
-            $rules["venta_metodos"] = ["required", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
+            $rules["ingreso_metodos"] = ["required", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
         } else {
-            $rules["venta_metodos"] = ["nullable", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
+            $rules["ingreso_metodos"] = ["nullable", new CompraMetodosRule($tipo_compra_service, $this->tipo_compra)];
         }
 
         return $rules;

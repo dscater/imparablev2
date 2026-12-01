@@ -149,14 +149,14 @@ class ProductoSucursalService
                 'categoria:id,nombre',
                 'marca:id,nombre',
             ]);
-        if (!empty($tipo) && $tipo !== 'todos') {
+        if (!empty($tipo) && $tipo !== '') {
             $productos->where('productos.tipo', $tipo);
         }
-        if (!empty($categoria_id) && $categoria_id !== 'todos') {
+        if (!empty($categoria_id) && $categoria_id !== '') {
             $productos->where('productos.categoria_id', $categoria_id);
         }
 
-        if (!empty($marca_id) && $marca_id !== 'todos') {
+        if (!empty($marca_id) && $marca_id !== '') {
             $productos->where('productos.marca_id', $marca_id);
         }
 
@@ -193,6 +193,328 @@ class ProductoSucursalService
         );
     }
 
+
+
+    public function listadoLotesPaginado(
+        int $length,
+        int $page,
+        string $search = '',
+        array $columnsSerachLike = [],
+        $sucursal_id = '',
+        $tipo = '',
+        $categoria_id = '',
+        $marca_id = '',
+        $producto_id = '',
+        $activo = null,
+
+        /*
+    |--------------------------------------------------------------------------
+    | NUEVO: filtro de stock
+    |--------------------------------------------------------------------------
+    | null  = mostrar todos
+    | true  = mostrar solo lotes disponibles
+    | false = mostrar solo lotes agotados
+    |--------------------------------------------------------------------------
+    */
+        ?bool $soloDisponibles = null,
+
+        array $orderBy = []
+    ): LengthAwarePaginator {
+        $usuario = Auth::user();
+
+        /*
+    |--------------------------------------------------------------------------
+    | NUEVO: lista de columnas permitidas para búsqueda
+    |--------------------------------------------------------------------------
+    |
+    | No es recomendable recibir directamente nombres de columnas desde
+    | el frontend sin validarlos.
+    |--------------------------------------------------------------------------
+    */
+        $columnasPermitidas = [
+            'codigo' => 'productos.codigo',
+            'nombre' => 'productos.nombre',
+            'lote' => 'ingreso_detalles.id',
+            'observacion' => 'ingreso_detalles.observacion',
+            'tipo' => 'productos.tipo',
+        ];
+
+        $query = IngresoDetalle::query()
+            ->from('ingreso_detalles')
+
+            /*
+        |--------------------------------------------------------------------------
+        | NUEVO: relación entre lote, ingreso, sucursal y producto
+        |--------------------------------------------------------------------------
+        */
+            ->join(
+                'ingreso_productos',
+                'ingreso_productos.id',
+                '=',
+                'ingreso_detalles.ingreso_producto_id'
+            )
+
+            ->join(
+                'productos',
+                'productos.id',
+                '=',
+                'ingreso_detalles.producto_id'
+            )
+
+            ->select([
+                'ingreso_detalles.id',
+                'ingreso_detalles.ingreso_producto_id',
+                'ingreso_detalles.tipo_ingreso_id',
+                'ingreso_detalles.producto_id',
+                'ingreso_detalles.cantidad',
+                'ingreso_detalles.verificado',
+                'ingreso_detalles.faltantes',
+                'ingreso_detalles.repuesto',
+                'ingreso_detalles.observacion',
+                'ingreso_detalles.cantidad_fisica',
+                'ingreso_detalles.cantidad_salida',
+                'ingreso_detalles.disponible',
+                'ingreso_detalles.fecha_vencimiento',
+                'ingreso_detalles.costo',
+                'ingreso_detalles.subtotal',
+
+                /*
+            |--------------------------------------------------------------------------
+            | Datos del producto
+            |--------------------------------------------------------------------------
+            */
+                'productos.id as producto_id',
+                'productos.codigo',
+                'productos.nombre',
+                'productos.tipo',
+                'productos.categoria_id',
+                'productos.marca_id',
+                'productos.unidad_medida_id',
+                'productos.precio',
+                'productos.precio_compra',
+                'productos.imagen',
+                'productos.activo',
+
+                /*
+            |--------------------------------------------------------------------------
+            | Datos de ubicación
+            |--------------------------------------------------------------------------
+            */
+                'ingreso_productos.codigo as codigo_ingreso',
+                'ingreso_productos.sucursal_id',
+            ])
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por sucursal
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                !empty($sucursal_id) && $sucursal_id !== 'todos',
+                function ($query) use ($sucursal_id) {
+                    $query->where(
+                        'ingreso_productos.sucursal_id',
+                        $sucursal_id
+                    );
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Restricción de sucursal para usuarios que no son administradores
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                $usuario->tipo !== 'ADMINISTRACIÓN',
+                function ($query) use ($usuario) {
+                    $query->where(
+                        'ingreso_productos.sucursal_id',
+                        $usuario->sucursal_id
+                    );
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por tipo de producto
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                !empty($tipo) && $tipo !== 'todos',
+                function ($query) use ($tipo) {
+                    $query->where('productos.tipo', $tipo);
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por categoría
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                !empty($categoria_id) && $categoria_id !== 'todos',
+                function ($query) use ($categoria_id) {
+                    $query->where('productos.categoria_id', $categoria_id);
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por marca
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                !empty($marca_id) && $marca_id !== 'todos',
+                function ($query) use ($marca_id) {
+                    $query->where('productos.marca_id', $marca_id);
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por producto
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                !empty($producto_id) && $producto_id !== 'todos',
+                function ($query) use ($producto_id) {
+                    $query->where(
+                        'ingreso_detalles.producto_id',
+                        $producto_id
+                    );
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | Filtro por producto activo
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                $activo !== null,
+                function ($query) use ($activo) {
+                    $query->where(
+                        'productos.activo',
+                        $activo
+                    );
+                }
+            )
+
+            /*
+        |--------------------------------------------------------------------------
+        | NUEVO: switch de stock disponible
+        |--------------------------------------------------------------------------
+        |
+        | true:
+        |     disponible > 0
+        |
+        | false:
+        |     disponible <= 0
+        |
+        | null:
+        |     no filtra stock
+        |--------------------------------------------------------------------------
+        */
+            ->when(
+                $soloDisponibles === true,
+                function ($query) {
+                    $query->where(
+                        'ingreso_detalles.disponible',
+                        '>',
+                        0
+                    );
+                }
+            )
+
+            ->when(
+                $soloDisponibles === false,
+                function ($query) {
+                    $query->where(function ($query) {
+                        $query
+                            ->where(
+                                'ingreso_detalles.disponible',
+                                '<=',
+                                0
+                            )
+                            ->orWhereNull(
+                                'ingreso_detalles.disponible'
+                            );
+                    });
+                }
+            );
+
+        /*
+    |--------------------------------------------------------------------------
+    | Búsqueda general
+    |--------------------------------------------------------------------------
+    */
+        if (
+            !empty(trim($search)) &&
+            !empty($columnsSerachLike)
+        ) {
+            $query->where(function ($query) use (
+                $search,
+                $columnsSerachLike,
+                $columnasPermitidas
+            ) {
+                foreach ($columnsSerachLike as $columna) {
+                    /*
+                |--------------------------------------------------------------------------
+                | NUEVO: validar columnas antes de agregarlas al SQL
+                |--------------------------------------------------------------------------
+                */
+                    if (!isset($columnasPermitidas[$columna])) {
+                        continue;
+                    }
+
+                    $query->orWhere(
+                        $columnasPermitidas[$columna],
+                        'LIKE',
+                        '%' . trim($search) . '%'
+                    );
+                }
+            });
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Ordenamiento
+    |--------------------------------------------------------------------------
+    |
+    | Si no se recibe orden personalizado, se muestran primero
+    | los lotes creados más recientemente.
+    |--------------------------------------------------------------------------
+    */
+        if (!empty($orderBy)) {
+            foreach ($orderBy as $value) {
+                if (
+                    isset($value[0], $value[1]) &&
+                    in_array(strtolower($value[1]), ['asc', 'desc'], true)
+                ) {
+                    $query->orderBy(
+                        $value[0],
+                        $value[1]
+                    );
+                }
+            }
+        } else {
+            /*
+        |--------------------------------------------------------------------------
+        | NUEVO: último lote primero
+        |--------------------------------------------------------------------------
+        */
+            $query
+                ->orderByDesc('ingreso_detalles.id')
+                ->orderByDesc('ingreso_detalles.created_at');
+        }
+
+        return $query->paginate(
+            perPage: $length,
+            columns: ['*'],
+            pageName: 'page',
+            page: $page
+        );
+    }
     /**
      * Crear producto_sucursal
      *

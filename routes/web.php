@@ -246,6 +246,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
 
     // PRODUCTOS
     Route::get("productos/paginado", [ProductoController::class, 'paginado'])->name("productos.paginado");
+    Route::get("productos/buscar", [ProductoController::class, 'buscar'])->name("productos.buscar");
     Route::get("productos/listado", [ProductoController::class, 'listado'])->name("productos.listado");
     Route::get("productos/formato", [ProductoController::class, 'formato'])->name("productos.formato");
     Route::post("productos/cargaProductos", [ProductoController::class, 'cargaProductos'])->name("productos.cargaProductos");
@@ -369,6 +370,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
 
     // PRODUCTOS SUCURSAL
     Route::get("producto_sucursals/getCantidadLotesProducto", [ProductoSucursalController::class, 'getCantidadLotesProducto'])->name("producto_sucursals.getCantidadLotesProducto");
+    Route::get("producto_sucursals/getLotesProductoSucursal", [ProductoSucursalController::class, 'getLotesProductoSucursal'])->name("producto_sucursals.getLotesProductoSucursal");
     Route::get("producto_sucursals/paginado", [ProductoSucursalController::class, 'paginado'])->name("producto_sucursals.paginado");
     Route::get("producto_sucursals/listado", [ProductoSucursalController::class, 'listado'])->name("producto_sucursals.listado");
     Route::get("producto_sucursals/formato", [ProductoSucursalController::class, 'formato'])->name("producto_sucursals.formato");

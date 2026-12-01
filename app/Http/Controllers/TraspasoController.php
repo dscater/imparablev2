@@ -6,7 +6,7 @@ use App\Http\Requests\TraspasoStoreRequest;
 use App\Http\Requests\TraspasoUpdateRequest;
 use App\Models\Traspaso;
 use App\Models\User;
-use App\Services\AlmacenService;
+use App\Services\SucursalService;
 use App\Services\CategoriaService;
 use App\Services\MarcaService;
 use App\Services\TraspasoService;
@@ -27,7 +27,7 @@ class TraspasoController extends Controller
 {
     public function __construct(
         private TraspasoService $traspasoService,
-        private AlmacenService $almacen_service,
+        private SucursalService $sucursal_service,
         private CategoriaService $categoria_service,
         private MarcaService $marca_service,
     ) {}
@@ -85,13 +85,9 @@ class TraspasoController extends Controller
 
     public function create(): ResponseInertia
     {
-        $almacens = $this->almacen_service->listado(1);
-        $categorias = $this->categoria_service->listado();
-        $marcas = $this->marca_service->listado();
+        $sucursals = $this->sucursal_service->listado(1);
         return Inertia::render("Admin/Traspasos/Create", [
-            "almacens" => $almacens,
-            "categorias" => $categorias,
-            "marcas" => $marcas,
+            "sucursals" => $sucursals,
         ]);
     }
 
@@ -147,14 +143,10 @@ class TraspasoController extends Controller
     {
         $traspaso = $traspaso->load(["salida_detalles.producto", "salida_detalles.tipo_salida"]);
 
-        $almacens = $this->almacen_service->listado(1);
-        $categorias = $this->categoria_service->listado();
-        $marcas = $this->marca_service->listado();
+        $sucursals = $this->sucursal_service->listado(1);
         return Inertia::render("Admin/Traspasos/Edit", [
             "traspaso" => $traspaso,
-            "almacens" => $almacens,
-            "categorias" => $categorias,
-            "marcas" => $marcas,
+            "sucursals" => $sucursals,
         ]);
     }
 

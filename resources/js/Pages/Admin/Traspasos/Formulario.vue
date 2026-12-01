@@ -8,15 +8,7 @@ const props = defineProps({
     form: {
         type: Object,
     },
-    almacens: {
-        type: Array,
-        default: () => [],
-    },
-    categorias: {
-        type: Array,
-        default: () => [],
-    },
-    marcas: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -37,8 +29,8 @@ const textBtn = computed(() => {
 
 const enviarFormulario = () => {
     enviando.value = true;
-    form.almacen_origen_id = almacen_origen_id.value;
-    form.almacen_destino_id = almacen_destino_id.value;
+    form.sucursal_origen_id = sucursal_origen_id.value;
+    form.sucursal_destino_id = sucursal_destino_id.value;
     let url =
         form.id == 0
             ? route("traspasos.store")
@@ -66,7 +58,7 @@ const enviarFormulario = () => {
                 window.open(url_blank, "_blank");
             }
 
-            cargarProductos();
+            cargarLotesProductoSucursal();
             emits("envio-formulario");
         },
         onError: (err, code) => {
@@ -110,124 +102,130 @@ const enviarFormulario = () => {
 
 const emits = defineEmits(["envio-formulario"]);
 
-// const listAlmacens = ref([]);
-const listAlmacensDestino = computed(() => {
-    almacen_destino_id.value = "";
-    if (!props.almacens) return [];
-    return props.almacens.filter((item) => item.id != almacen_origen_id.value);
+// const listSucursals = ref([]);
+const listSucursalsDestino = computed(() => {
+    sucursal_destino_id.value = "";
+    if (!props.sucursals) return [];
+    return props.sucursals.filter(
+        (item) => item.id != sucursal_origen_id.value,
+    );
 });
 const tipo_traspaso_id_default = ref("");
-// const listCategorias = ref([]);
-// const listMarcas = ref([]);
-const listProductoAlmacens = ref([]);
+const listLotesProductoSucursal = ref([]);
 const loadingLista = ref(true);
-const almacen_origen_id = ref("");
-const almacen_destino_id = ref("");
+const sucursal_origen_id = ref("");
+const sucursal_destino_id = ref("");
 const categoria_id = ref("todos");
 const marca_id = ref("todos");
-const nombreProducto = ref("");
+const producto_id = ref("");
 const currentPage = ref(1);
 const perPage = ref(24);
 const total_registros = ref(0);
 const cambioDePagina = async (value) => {
     loadingLista.value = true;
     currentPage.value = value;
-    cargarProductos();
 };
-const cargarProductos = async () => {
+
+const cargarLotesProductoSucursal = async () => {
     loadingLista.value = true;
-    try {
-        const res = await axios.get(route("producto_sucursals.paginado"), {
+    listLotesProductoSucursal.value = [];
+    if (producto_id.value == "" || sucursal_origen_id.value == "") {
+        loadingLista.value = false;
+        return;
+    }
+    axios
+        .get(route("producto_sucursals.getLotesProductoSucursal"), {
             params: {
-                perPage: perPage.value,
-                page: currentPage.value,
-                almacen_id: almacen_origen_id.value,
+                sucursal_id: sucursal_origen_id.value,
+                producto_id: producto_id.value,
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
-                nombreProducto: nombreProducto.value,
-                activo: 1,
+                disponibles: true,
+                page: currentPage.value,
+                per_page: perPage.value,
             },
+        })
+        .then((response) => {
+            listLotesProductoSucursal.value = [
+                ...response.data.data.map((item) => ({
+                    ...item,
+                    cantidad_traspaso: 1,
+                    disponible_aux: item.disponible,
+                })),
+            ];
+            total_registros.value = response.data.total;
+        })
+        .catch((error) => {
+            console.error("Error al cargar lotes de productos:", error);
+            listLotesProductoSucursal.value = [];
+            total_registros.value = 0;
+        })
+        .finally(() => {
+            loadingLista.value = false;
         });
-        listProductoAlmacens.value = res.data.data.map((item) => ({
-            ...item,
-            cantidad: 1,
-            costo: item.precio_compra,
-            stock_aux: item.stock_total,
-            tipo_traspaso_id: tipo_traspaso_id_default.value,
-        }));
-        total_registros.value = res.data.total;
-    } catch (e) {
-        console.log(e);
-    } finally {
-        loadingLista.value = false;
+};
+
+const listProductos = ref([]);
+const cargandoProductos = ref(false);
+let temporizadorProductos = null;
+let ultimaBusqueda = 0;
+
+const buscarProductos = (texto) => {
+    clearTimeout(temporizadorProductos);
+
+    const busqueda = texto?.trim() ?? "";
+    const peticion = ++ultimaBusqueda;
+
+    if (busqueda.length < 2) {
+        listProductos.value = [];
+        cargandoProductos.value = false;
+        return;
     }
+
+    temporizadorProductos = setTimeout(async () => {
+        cargandoProductos.value = true;
+
+        try {
+            const response = await axios.get(route("productos.buscar"), {
+                params: { q: busqueda, tipo: "PRODUCTO" },
+            });
+
+            // Ignorar respuestas de búsquedas anteriores.
+            if (peticion === ultimaBusqueda) {
+                listProductos.value = response.data;
+            }
+        } catch (error) {
+            if (peticion === ultimaBusqueda) {
+                listProductos.value = [];
+                console.error("Error al buscar productos:", error);
+            }
+        } finally {
+            if (peticion === ultimaBusqueda) {
+                cargandoProductos.value = false;
+            }
+        }
+    }, 300);
 };
 
 const detectarCambioSelect = () => {
     currentPage.value = 1;
-    cargarProductos();
+    cargarLotesProductoSucursal();
 };
 
 const intervalNombre = ref(null);
 const filtrarNombres = () => {
     clearInterval(intervalNombre.value);
     intervalNombre.value = setTimeout(() => {
-        cargarProductos();
+        cargarLotesProductoSucursal();
     }, 370);
 };
 
-// const cargarAlmacens = async () => {
-//     try {
-//         const res = await axios.get(route("almacens.listado"), {
-//             params: {
-//                 activo: 1,
-//             },
-//         });
-//         listAlmacens.value = res.data.almacens;
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarCategorias = async () => {
-//     try {
-//         const res = await axios.get(route("categorias.listado"));
-//         listCategorias.value = res.data.categorias;
-//         listCategorias.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Categorías",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-// const cargarMarcas = async () => {
-//     try {
-//         const res = await axios.get(route("marcas.listado"));
-//         listMarcas.value = res.data.marcas;
-//         listMarcas.value.unshift({
-//             id: "todos",
-//             nombre: "Todas las Marcas",
-//         });
-//     } catch (e) {
-//         console.log(e);
-//     } finally {
-//     }
-// };
-
-const cargarListas = () => {
-    // cargarAlmacens();
-    // cargarCategorias();
-    // cargarMarcas();
-};
+const cargarListas = () => {};
 
 const agregarProductoTraspaso = async (item) => {
-    const stock_total = Number(item.stock_total);
-    const cantidad = Number(item.cantidad);
-    if (!stock_total || stock_total < cantidad) {
+    const disponible = Number(item.disponible);
+    const cantidad = Number(item.cantidad_traspaso);
+    if (!disponible || disponible < cantidad) {
         toast.error("Stock insuficiente para agregar el producto");
         return;
     }
@@ -238,11 +236,13 @@ const agregarProductoTraspaso = async (item) => {
     }
 
     try {
-        const resp = await axios.get(route("productos.show", item.id));
+        const resp = await axios.get(route("productos.show", item.producto_id));
         const producto = resp.data;
 
         const indexExiste = form.traspaso_detalles.findIndex(
-            (elem) => elem.producto_id == producto.id,
+            (elem) =>
+                elem.producto_id == producto.id &&
+                elem.ingreso_detalle_id == item.id,
         );
         // console.log(indexExiste);
         if (indexExiste < 0) {
@@ -250,6 +250,8 @@ const agregarProductoTraspaso = async (item) => {
             form.traspaso_detalles.push({
                 id: 0,
                 traspaso_id: "",
+                ingreso_detalle_id: item.id,
+                ingreso_detalle: item,
                 producto: producto,
                 producto_id: producto.id,
                 cantidad: cantidad,
@@ -266,7 +268,7 @@ const agregarProductoTraspaso = async (item) => {
         item.cantidad = 1;
         toast.success("Producto Agregado!!!");
 
-        item.stock_total = stock_total - cantidad;
+        item.disponible = disponible - cantidad;
     } catch (e) {
         console.log(e);
         toast.error(
@@ -277,12 +279,11 @@ const agregarProductoTraspaso = async (item) => {
 
 const detectarCambioFila = (item, index) => {
     const cant = Number(item.cantidad);
-    const costo = Number(item.costo);
-    if (!cant || !costo) {
+    if (!cant) {
         return;
     }
 
-    recalcularStockActualCambioDetalle(item.producto_id, cant, index);
+    recalcularStockActualCambioDetalle(item.ingreso_detalle_id, cant, index);
     // const subtotal = cant * costo;
     // form.traspaso_detalles[index].subtotal = subtotal.toFixed(2);
 };
@@ -294,7 +295,7 @@ const quitarFila = (item, index) => {
     }
 
     sumarDetalleEliminado(
-        item.producto_id,
+        item.ingreso_detalle_id,
         Number(form.traspaso_detalles[index].cantidad),
     );
 
@@ -302,33 +303,35 @@ const quitarFila = (item, index) => {
     toast.success("Se quitó el producto!!!");
 };
 
-const sumarDetalleEliminado = (producto_id, cantidad) => {
-    const item_almacen_origen = listProductoAlmacens.value.find(
-        (elem) => elem.id == producto_id,
+const sumarDetalleEliminado = (ingreso_detalle_id, cantidad) => {
+    const item_sucursal_origen = listLotesProductoSucursal.value.find(
+        (elem) => elem.id == ingreso_detalle_id,
     );
-    item_almacen_origen.stock_total =
-        Number(item_almacen_origen.stock_total) + Number(cantidad);
+    if (!item_sucursal_origen) return;
+    item_sucursal_origen.disponible =
+        Number(item_sucursal_origen.disponible) + Number(cantidad);
 };
 
 const recalcularStockActualCambioDetalle = (
-    producto_id,
+    ingreso_detalle_id,
     cantidad,
     index = null,
 ) => {
-    const item_almacen_origen = listProductoAlmacens.value.find(
-        (elem) => elem.id == producto_id,
+    const item_sucursal_origen = listLotesProductoSucursal.value.find(
+        (elem) => elem.id == ingreso_detalle_id,
     );
 
+    if (!item_sucursal_origen) return;
     if (index !== null) {
-        if (cantidad > item_almacen_origen.stock_aux) {
+        if (cantidad > item_sucursal_origen.disponible_aux) {
             toast.error("Stock insuficiente para la cantidad ingresada");
             form.traspaso_detalles[index].cantidad =
-                item_almacen_origen.stock_aux;
+                item_sucursal_origen.disponible_aux;
             return;
         }
     }
-    item_almacen_origen.stock_total =
-        Number(item_almacen_origen.stock_aux) - Number(cantidad);
+    item_sucursal_origen.disponible =
+        Number(item_sucursal_origen.disponible_aux) - Number(cantidad);
 };
 
 const totalTraspaso = computed(() => {
@@ -344,9 +347,9 @@ watch([totalTraspaso], () => {
 
 onMounted(() => {
     cargarListas();
-    if (form.id != 0 && form.almacen_origen_id) {
-        almacen_origen_id.value = form.almacen_origen_id;
-        cargarProductos();
+    if (form.id != 0 && form.sucursal_origen_id) {
+        sucursal_origen_id.value = form.sucursal_origen_id;
+        cargarLotesProductoSucursal();
     }
 });
 </script>
@@ -361,95 +364,83 @@ onMounted(() => {
                             <div class="col-12 mt-2">
                                 <div class="input-group">
                                     <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
+                                        <i class="fa fa-building"></i>
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="almacen_origen_id"
+                                            v-model="sucursal_origen_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
-                                            placeholder="Seleccionar Almacén"
+                                            placeholder="Seleccionar Sucursal"
                                             filterable
                                             @change="detectarCambioSelect"
                                         >
                                             <el-option
-                                                v-for="item in almacens"
+                                                v-for="item in sucursals"
                                                 :key="item.id"
                                                 :value="item.id"
-                                                :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                                :label="`${item.nombre}`"
                                             ></el-option>
                                         </el-select>
                                     </div>
                                 </div>
                                 <ul
-                                    v-if="form.errors?.almacen_origen_id"
+                                    v-if="form.errors?.sucursal_origen_id"
                                     class="d-block text-danger list-unstyled"
                                 >
                                     <li class="parsley-required">
-                                        {{ form.errors?.almacen_origen_id }}
+                                        {{ form.errors?.sucursal_origen_id }}
                                     </li>
                                 </ul>
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
-                                <el-select
-                                    v-model="categoria_id"
-                                    no-data-text="Sin Datos"
-                                    no-match-text="Sin Resultados"
-                                    filterable
-                                    @change="detectarCambioSelect"
-                                >
-                                    <el-option
-                                        value="todos"
-                                        label="Todas las categorías"
-                                    />
-                                    <el-option
-                                        v-for="item in categorias"
-                                        :key="item.id"
-                                        :value="item.id"
-                                        :label="item.nombre"
-                                    ></el-option>
-                                </el-select>
-                            </div>
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
-                                <el-select
-                                    v-model="marca_id"
-                                    no-data-text="Sin Datos"
-                                    no-match-text="Sin Resultados"
-                                    filterable
-                                    @change="detectarCambioSelect"
-                                >
-                                    <el-option
-                                        value="todos"
-                                        label="Todas las marcas"
-                                    />
-                                    <el-option
-                                        v-for="item in marcas"
-                                        :key="item.id"
-                                        :value="item.id"
-                                        :label="item.nombre"
-                                    ></el-option>
-                                </el-select>
-                            </div>
-                            <div class="col-lg-4 col-md-4 col-sm-6 mt-2">
-                                <el-input
-                                    type="text"
-                                    placeholder="Código o Nombre del Producto"
-                                    v-model="nombreProducto"
-                                    @keyup="filtrarNombres"
-                                    @clear="cargarProductos"
-                                    clearable
-                                ></el-input>
+                            <div class="col-12 mt-2">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fa fa-barcode"></i>
+                                    </span>
+                                    <div class="form-control border-0 p-0">
+                                        <el-select
+                                            v-model="producto_id"
+                                            class="w-100"
+                                            size="large"
+                                            no-data-text="Sin datos"
+                                            no-match-text="Sin resultados"
+                                            loading-text="Buscando..."
+                                            placeholder="Código o Nombre del Producto"
+                                            filterable
+                                            remote
+                                            clearable
+                                            :remote-method="buscarProductos"
+                                            :loading="cargandoProductos"
+                                            :reserve-keyword="true"
+                                            @change="detectarCambioSelect"
+                                        >
+                                            <el-option
+                                                v-for="item in listProductos"
+                                                :key="item.id"
+                                                :value="item.id"
+                                                :label="`${item.codigo} - ${item.nombre}`"
+                                            />
+                                        </el-select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
                     <div class="card-header">
                         <div class="col-12">
                             <h4 class="card-title text-center w-100">
-                                <i class="fa fa-truck-loading"></i> Agregar
-                                Productos
+                                <a
+                                    href=""
+                                    class="text-xs float-end"
+                                    @click.prevent="cargarLotesProductoSucursal"
+                                    ><i class="fa fa-sync"></i> Actualizar</a
+                                >
+                                <i class="fa fa-truck-loading"></i> Seleccionar
+                                Productos por Lotes
                             </h4>
                         </div>
                     </div>
@@ -457,7 +448,10 @@ onMounted(() => {
                         class="card-body bgGrayLight"
                         style="max-height: 63vh; overflow: auto"
                     >
-                        <div class="row" v-if="almacen_origen_id">
+                        <div
+                            class="row"
+                            v-if="sucursal_origen_id && producto_id"
+                        >
                             <div class="col-12">
                                 <div class="vacio_info" v-if="loadingLista">
                                     <i
@@ -466,121 +460,65 @@ onMounted(() => {
                                 </div>
                                 <div class="row" v-if="!loadingLista">
                                     <div
-                                        class="col-md-6 col-sm-12 producto-item-listado"
-                                        v-for="item in listProductoAlmacens"
+                                        class="col-12 col-lg-3 col-md-6"
+                                        v-for="item in listLotesProductoSucursal"
                                         :key="item.id"
                                     >
-                                        <div class="card mt-2">
-                                            <div class="card-body py-2">
-                                                <div class="row">
-                                                    <div class="col-12 pb-1">
-                                                        <span
-                                                            class="float-end text-sm"
-                                                        >
-                                                            Stock:
-                                                            <span
-                                                                class="badge fw-bold text-xs"
-                                                                :class="{
-                                                                    'bg-danger':
-                                                                        item.stock_total <
-                                                                        item.stock_min,
-                                                                    'bg-warning':
-                                                                        item.stock_total ==
-                                                                        item.stock_min,
-                                                                    'bg-success':
-                                                                        item.stock_total >
-                                                                        item.stock_min,
-                                                                }"
-                                                            >
-                                                                {{
-                                                                    item.stock_total
-                                                                }}
-                                                            </span>
+                                        <div class="card">
+                                            <div class="card-body p-0">
+                                                <div class="row mx-0">
+                                                    <div
+                                                        class="col-12 p-2 border-bottom fw-bold"
+                                                    >
+                                                        <span class="text-xs"
+                                                            >Lote:
                                                         </span>
                                                         <span
-                                                            class="fw-bold h6"
+                                                            class="text2 text-lg"
                                                         >
-                                                            {{ item.nombre }}
+                                                            {{
+                                                                item.codigo_ingreso
+                                                            }}
                                                         </span>
-                                                        <span
-                                                            class="text-muted text-xs d-block"
-                                                            >{{
-                                                                item.codigo
-                                                            }}</span
+                                                    </div>
+                                                </div>
+                                                <div class="row mx-0">
+                                                    <div
+                                                        class="col-4 p-2 text-center text-md border-end"
+                                                    >
+                                                        {{ item.disponible }}
+                                                        <br />
+                                                        <span class="text-xs"
+                                                            >Disp.</span
                                                         >
                                                     </div>
                                                     <div
-                                                        class="col-12 border-top"
+                                                        class="col-8 p-2 align-items-center d-flex"
                                                     >
-                                                        <div class="row">
-                                                            <div
-                                                                class="col-6 py-1"
-                                                            >
-                                                                <div
-                                                                    class="text-center text-xxs text-muted"
-                                                                >
-                                                                    <div>
-                                                                        {{
-                                                                            item
-                                                                                .categoria
-                                                                                .nombre
-                                                                        }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                            <div
-                                                                class="col-6 py-1"
-                                                            >
-                                                                <div
-                                                                    class="text-center text-xxs text-muted"
-                                                                >
-                                                                    <div>
-                                                                        {{
-                                                                            item
-                                                                                .marca
-                                                                                .nombre
-                                                                        }}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div
-                                                        class="col-12 border-top"
-                                                    >
-                                                        <div class="row">
-                                                            <div class="col-12">
-                                                                <label
-                                                                    class="mb-0"
-                                                                    >Cant.</label
-                                                                >
-                                                                <input
-                                                                    type="number"
-                                                                    class="p-1 form-control text-center"
-                                                                    v-model="
-                                                                        item.cantidad
-                                                                    "
-                                                                    :min="1"
-                                                                />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-12 mt-2">
-                                                        <button
-                                                            type="button"
-                                                            class="btn btn-warning btn-sm fs-8 w-100"
-                                                            title="Agregar"
-                                                            @click.prevent="
-                                                                agregarProductoTraspaso(
-                                                                    item,
-                                                                )
-                                                            "
+                                                        <div
+                                                            class="input-group"
                                                         >
-                                                            <i
-                                                                class="fa fa-plus"
-                                                            ></i>
-                                                            Agregar
-                                                        </button>
+                                                            <input
+                                                                type="number"
+                                                                v-model="
+                                                                    item.cantidad_traspaso
+                                                                "
+                                                                class="form-control text-center"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-outline-primary"
+                                                                @click="
+                                                                    agregarProductoTraspaso(
+                                                                        item,
+                                                                    )
+                                                                "
+                                                            >
+                                                                <i
+                                                                    class="fa fa-plus"
+                                                                ></i>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
@@ -590,11 +528,11 @@ onMounted(() => {
                             </div>
                         </div>
                         <div class="vacio_info text-muted py-5" v-else>
-                            <i class="fa fa-warehouse fs-1"></i>
-                            <div>Selecciona una almacén</div>
+                            <i class="fa fa-building fs-1"></i>
+                            <div>Selecciona una sucursal y un Producto</div>
                         </div>
                     </div>
-                    <div class="card-footer" v-if="almacen_origen_id">
+                    <div class="card-footer" v-if="sucursal_origen_id">
                         <div class="col-12">
                             Total registros: {{ total_registros }}
                             <MiPaginacion
@@ -626,35 +564,35 @@ onMounted(() => {
                         </div>
                         <div class="row">
                             <div class="col-12 mt-2">
-                                <label class="required">Almacén Destino</label>
+                                <label class="required">Sucursal Destino</label>
                                 <div class="input-group">
                                     <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
+                                        <i class="fa fa-building"></i>
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="almacen_destino_id"
+                                            v-model="sucursal_destino_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
-                                            placeholder="Seleccionar Almacén Destino"
+                                            placeholder="Seleccionar Sucursal Destino"
                                             filterable
                                         >
                                             <el-option
-                                                v-for="item in listAlmacensDestino"
+                                                v-for="item in listSucursalsDestino"
                                                 :key="item.id"
                                                 :value="item.id"
-                                                :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                                :label="`${item.nombre}`"
                                             ></el-option>
                                         </el-select>
                                     </div>
                                 </div>
                                 <ul
-                                    v-if="form.errors?.almacen_origen_id"
+                                    v-if="form.errors?.sucursal_origen_id"
                                     class="d-block text-danger list-unstyled"
                                 >
                                     <li class="parsley-required">
-                                        {{ form.errors?.almacen_origen_id }}
+                                        {{ form.errors?.sucursal_origen_id }}
                                     </li>
                                 </ul>
                             </div>
@@ -691,10 +629,17 @@ onMounted(() => {
                             <div
                                 class="item-producto"
                                 v-for="(item, index) in form.traspaso_detalles"
+                                :key="`${item.id}${item.codigo_ingreso}`"
                             >
                                 <h4 class="fw-bold fs-7">
                                     {{ item.producto.nombre }}
-
+                                    <span
+                                        class="text2 text-md badge bg-primary-subtle"
+                                    >
+                                        {{
+                                            item.ingreso_detalle.codigo_ingreso
+                                        }}
+                                    </span>
                                     <a
                                         href="#"
                                         class="float-end text-sm text-danger text-decoration-none"
@@ -705,7 +650,15 @@ onMounted(() => {
                                 </h4>
                                 <div class="container-fluid">
                                     <div class="row">
-                                        <div class="col-4 offset-8">
+                                        <div class="col-8 text-center">
+                                            <div class="text-sm">
+                                                {{ item.ingreso_detalle.costo }}
+                                            </div>
+                                            <div class="text-xxs">
+                                                Costo Bs.
+                                            </div>
+                                        </div>
+                                        <div class="col-4">
                                             <input
                                                 type="number"
                                                 class="p-1 py-0 form-control text-xs text-center"
@@ -754,13 +707,6 @@ onMounted(() => {
                                     @click.prevent="enviarFormulario"
                                     v-html="textBtn"
                                 ></button>
-                                <button
-                                    type="button"
-                                    class="btn btn-default btn-sm w-100 mt-2 border"
-                                >
-                                    <i class="fa fa-times"></i> Cancelar
-                                    Traspaso
-                                </button>
                             </div>
                         </div>
                     </div>

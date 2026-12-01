@@ -62,7 +62,6 @@ class ClienteController extends Controller
                 'ci',
                 'ci_exp',
             ])
-            ->with('tipo_documento:id,nombre')
             ->where('status', 1)
             ->where(function ($query) use ($busqueda) {
                 $query->where('nombre', 'like', "%{$busqueda}%")

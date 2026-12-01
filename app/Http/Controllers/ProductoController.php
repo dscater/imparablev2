@@ -45,6 +45,35 @@ class ProductoController extends Controller
         return Inertia::render("Admin/Productos/Index");
     }
 
+
+    public function buscar(Request $request)
+    {
+        $request->validate([
+            'q' => ['required', 'string', 'min:2', 'max:100'],
+        ]);
+
+        $busqueda = trim($request->input('q'));
+
+        return Producto::query()
+            ->select([
+                'id',
+                'codigo',
+                'nombre',
+                'tipo',
+            ])
+            ->where('activo', 1)
+            ->when($request->has('tipo'), function ($query) use ($request) {
+                $query->where('tipo', $request->input('tipo'));
+            })
+            ->where(function ($query) use ($busqueda) {
+                $query->where('codigo', 'like', "%{$busqueda}%")
+                    ->orWhere('nombre', 'like', "%{$busqueda}%");
+            })
+            ->orderBy('codigo')
+            ->limit(20)
+            ->get();
+    }
+
     /**
      * Listado de productos sin ids: 1 y 2
      *

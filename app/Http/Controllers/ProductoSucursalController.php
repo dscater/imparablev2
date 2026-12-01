@@ -115,6 +115,66 @@ class ProductoSucursalController extends Controller
     }
 
     /**
+     * Obtener lotes de productos para una sucursal específica
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getLotesProductoSucursal(Request $request)
+    {
+        $perPage = $request->integer("perPage", 0);
+        $page = (int)($request->integer("page", 1));
+        $search = (string)$request->input("search", "");
+
+        $sucursal_id = $request->input("sucursal_id", "");
+        $tipo = $request->input("tipo", "");
+        $producto_id = $request->input("producto_id", "");
+        $categoria_id = $request->input("categoria_id", "");
+        $marca_id = $request->input("marca_id", "");
+        $nombreProducto = $request->input("nombreProducto", "");
+        $activo = $request->input("activo", NULL);
+        $disponibles = $request->input("disponibles", NULL);
+
+        $orderBy = $request->orderBy;
+        $orderAsc = $request->orderAsc;
+
+        $columnsSerachLike = [
+            "productos.codigo",
+            "productos.nombre",
+        ];
+        $arrayOrderBy = [];
+        if ($orderBy && $orderAsc) {
+            $arrayOrderBy = [
+                [$orderBy, $orderAsc]
+            ];
+        }
+
+        $lotes = $this->producto_sucursalService->listadoLotesPaginado(
+            length: $perPage,
+            page: $page,
+            search: $search,
+            columnsSerachLike: [
+                'codigo',
+                'nombre',
+                'lote',
+            ],
+            sucursal_id: $sucursal_id,
+            tipo: $tipo,
+            categoria_id: '',
+            marca_id: '',
+            producto_id: $producto_id,
+            activo: $activo,
+            soloDisponibles: $disponibles
+        );
+        return response()->JSON([
+            "data" => $lotes->items(),
+            "total" => $lotes->total(),
+            "lastPage" => $lotes->lastPage()
+        ]);
+    }
+
+
+    /**
      * Registrar un nuevo producto_sucursal
      *
      * @param ProductoSucursalStoreRequest $request

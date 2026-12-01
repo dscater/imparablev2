@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Almacen;
+use App\Models\Sucursal;
 use App\Models\Producto;
 use App\Services\HistorialAccionService;
 use App\Models\Traspaso;
@@ -51,9 +51,7 @@ class TraspasoService
     {
         $traspasos = Traspaso::with([
             "sucursal_origen:id,nombre",
-            "almacen_origen:id,nombre",
             "sucursal_destino:id,nombre",
-            "almacen_destino:id,nombre",
             "user:id,nombre,paterno,materno"
         ])
             ->select("traspasos.*");
@@ -105,13 +103,11 @@ class TraspasoService
      */
     public function crear(array $datos): Traspaso
     {
-        $almacen_origen = Almacen::findOrFail($datos["almacen_origen_id"]);
-        $almacen_destino = Almacen::findOrFail($datos["almacen_destino_id"]);
+        $sucursal_origen = Sucursal::findOrFail($datos["sucursal_origen_id"]);
+        $sucursal_destino = Sucursal::findOrFail($datos["sucursal_destino_id"]);
         $traspaso = Traspaso::create([
-            "sucursal_origen_id" => $almacen_origen->sucursal_id,
-            "almacen_origen_id" => $almacen_origen->id,
-            "sucursal_destino_id" => $almacen_destino->sucursal_id,
-            "almacen_destino_id" => $almacen_destino->id,
+            "sucursal_origen_id" => $sucursal_origen->sucursal_id,
+            "sucursal_destino_id" => $sucursal_destino->sucursal_id,
             "cantidad" => $datos["cantidad"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
             "fecha_registro" => date("Y-m-d"),
@@ -131,7 +127,6 @@ class TraspasoService
             // REGISTRAR EGRESO STOCK SUCURSAL ORIGEN
             $this->kardex_producto_service->registrarMovimiento(
                 $traspaso->sucursal_origen_id,
-                $traspaso->almacen_origen_id,
                 "TRASPASO DE PRODUCTOS",
                 "EGRESO",
                 NULL,
@@ -146,7 +141,6 @@ class TraspasoService
             // REGISTRAR INGRESO STOCK SUCURSAL DESTINO
             $this->kardex_producto_service->registrarMovimiento(
                 $traspaso->sucursal_destino_id,
-                $traspaso->almacen_destino_id,
                 "TRASPASO DE PRODUCTOS",
                 "INGRESO",
                 NULL,
@@ -160,7 +154,7 @@ class TraspasoService
         }
 
         // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UN TRASPASO DE PRODUCTOS DE " . $almacen_origen->nombre . " A " . $almacen_destino->nombre, $traspaso, null, ["traspaso_detalles"]);
+        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UN TRASPASO DE PRODUCTOS DE " . $sucursal_origen->nombre . " A " . $sucursal_destino->nombre, $traspaso, null, ["traspaso_detalles"]);
 
         return $traspaso;
     }

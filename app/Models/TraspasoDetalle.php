@@ -8,6 +8,7 @@ class TraspasoDetalle extends Model
 {
     protected $fillable = [
         "traspaso_id",
+        "ingreso_detalle_id",
         "producto_id",
         "cantidad",
         "observacion",
@@ -16,6 +17,11 @@ class TraspasoDetalle extends Model
     public function traspaso()
     {
         return $this->belongsTo(Traspaso::class, 'traspaso_id');
+    }
+
+    public function ingreso_detalle()
+    {
+        return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
     }
 
     public function producto()
