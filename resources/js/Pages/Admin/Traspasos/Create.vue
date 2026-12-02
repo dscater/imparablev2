@@ -2,7 +2,7 @@
 import Content from "@/Components/Content.vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useTraspasos } from "@/composables/traspasos/useTraspasos";
-import { ref, onMounted, onBeforeMount } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import Formulario from "./Formulario.vue";
 const { props: props_page } = usePage();
 
@@ -14,6 +14,17 @@ const props = defineProps({
 });
 
 const { setTraspaso, limpiarTraspaso, form } = useTraspasos();
+onMounted(() => {
+    document
+        .getElementsByTagName("body")[0]
+        .classList.add("sidebar-mini", "sidebar-collapse");
+});
+
+onUnmounted(() => {
+    document
+        .getElementsByTagName("body")[0]
+        .classList.remove("sidebar-mini", "sidebar-collapse");
+});
 </script>
 <template>
     <Head title="Traspaso de Productos"></Head>

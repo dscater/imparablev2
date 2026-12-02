@@ -309,7 +309,7 @@ class ProductoService
             ->first();
         // validar stock
         if (!$this->verificaStock($sucursal_id, $producto_id, $cantidad)) {
-            throw new Exception("Stock insuficiente del producto " . $producto->nombre . ", disponible " . $producto->stock_actual);
+            throw new Exception("Stock insuficiente del producto " . $producto->producto->nombre . ", disponible " . $producto->stock_actual);
         }
 
         $producto->stock_actual = (float)$producto->stock_actual - $cantidad;
@@ -364,14 +364,13 @@ class ProductoService
             $disponible = true;
         }
         if (!$disponible) {
-            throw new Exception("Stock insuficiente del producto $producto->nombre, stock actual " . $producto->stock_actual, 422);
+            throw new Exception("Stock insuficiente del producto $producto->producto->nombre, stock actual " . $producto->stock_actual, 422);
         }
         return true;
     }
 
     public function crearNotificacionStock($producto_sucursal)
     {
-
         $descripcion = "";
         $modulo = "ProductoSucursal";
         $tipo = "STOCK";
@@ -380,7 +379,7 @@ class ProductoService
         $hora = date("H:i");
         if ($producto_sucursal->stock_actual > $producto_sucursal->producto->stock_min && $producto_sucursal->stock_actual <= (float)$producto_sucursal->producto->stock_min + 5) {
             // STOCK CERCA DE 5
-            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DEL ALMACÉN {$producto_sucursal->almacen->nombre}, ESTA CERCA DE LLEGAR AL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
+            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DE LA SUCURSAL {$producto_sucursal->sucursal->nombre}, ESTA CERCA DE LLEGAR AL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
             $tipo = "STOCK CERCA DEL MINIMO";
             $this->notificacion_service->crear([
                 "descripcion" => $descripcion,
@@ -393,7 +392,7 @@ class ProductoService
         }
         if ($producto_sucursal->stock_actual == $producto_sucursal->producto->stock_min) {
             // STOCK MINIMO
-            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DEL ALMACÉN {$producto_sucursal->almacen->nombre}, LLEGO AL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
+            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DE LA SUCURSAL {$producto_sucursal->sucursal->nombre}, LLEGO AL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
             $tipo = "STOCK IGUAL AL MINIMO";
             $this->notificacion_service->crear([
                 "descripcion" => $descripcion,
@@ -407,7 +406,7 @@ class ProductoService
         if ($producto_sucursal->stock_actual < $producto_sucursal->producto->stock_min && $producto_sucursal->stock_actual > 0) {
             // STOCK POR DEBAJO DEL MINIMO
             $tipo = "STOCK POR DEBAJO";
-            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DEL ALMACÉN {$producto_sucursal->almacen->nombre}, ESTA POR DEBAJO DEL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
+            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DE LA SUCURSAL {$producto_sucursal->sucursal->nombre}, ESTA POR DEBAJO DEL STOCK MÍNIMO DE {$producto_sucursal->producto->stock_min}; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
             $this->notificacion_service->crear([
                 "descripcion" => $descripcion,
                 "modulo" => $modulo,
@@ -420,7 +419,7 @@ class ProductoService
         if ($producto_sucursal->stock_actual == 0) {
             // SIN STOCK
             $tipo = "SIN STOCK";
-            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DEL ALMACÉN {$producto_sucursal->almacen->nombre}, SE QUEDO SIN STOCK; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
+            $descripcion = "EL PRODUCTO {$producto_sucursal->producto->nombre}, DE LA SUCURSAL {$producto_sucursal->sucursal->nombre}, SE QUEDO SIN STOCK; STOCK ACTUAL DE " . $producto_sucursal->stock_actual;
             $this->notificacion_service->crear([
                 "descripcion" => $descripcion,
                 "modulo" => $modulo,
@@ -784,11 +783,11 @@ class ProductoService
     // // cantidad disponible
     // // VERIFICAR EN UNA TABLA DONDE SE GUARDAN MOVIMIENTOS ACTUALES COMO VENTAS
     // // TODO: modificar y aplicar
-    // public function verificaStockDisponible($sucursal_id, $almacen_id, $producto_id, $cantidad, $pedido_id = 0): array
+    // public function verificaStockDisponible($sucursal_id, $sucursal_id, $producto_id, $cantidad, $pedido_id = 0): array
     // {
     //     $producto = ProductoSucursal::where("producto_id", $producto_id)
     //         ->where("sucursal_id", $sucursal_id)
-    //         ->where("almacen_id", $almacen_id)
+    //         ->where("sucursal_id", $sucursal_id)
     //         ->get()
     //         ->first();
     //     $disponible = false;

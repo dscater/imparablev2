@@ -5,9 +5,8 @@ export const useTraspasos = () => {
     const initialState = {
         id: 0,
         sucursal_origen_id: "",
-        almacen_origen_id: "",
         sucursal_destino_id: "",
-        almacen_destino_id: "",
+        codigo: "",
         cantidad: "",
         descripcion: "",
         fecha_registro: "",

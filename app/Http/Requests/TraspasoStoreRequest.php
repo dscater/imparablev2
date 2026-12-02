@@ -24,8 +24,9 @@ class TraspasoStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "almacen_origen_id" => "required",
-            "almacen_destino_id" => "required",
+            "sucursal_origen_id" => "required",
+            "sucursal_destino_id" => "required",
+            "codigo" => "required|unique:traspasos,codigo",
             "cantidad" => "required",
             "descripcion" => "required",
             "traspaso_detalles" => ["required", new TraspasoDetalleRule()],
@@ -35,9 +36,10 @@ class TraspasoStoreRequest extends FormRequest
     public function messages()
     {
         return [
-            "almacen_origen_id.required" => "Debes indicar el almacén de origen",
-            "almacen_destino_id.required" => "Debes indicar el almacén de destino",
-            "tipo_traspaso_id.required" => "Debes seleccionar el tipo de traspaso",
+            "sucursal_origen_id.required" => "Debes indicar la sucursal de origen",
+            "sucursal_destino_id.required" => "Debes indicar la sucursal de destino",
+            "codigo.required" => "Debes ingresar el código del nuevo lote",
+            "codigo.unique" => "El código del nuevo lote ya existe",
             "descripcion.required" => "Debes completar la descripción del traspaso",
             "cantidad.required" => "No se encontró el total de la compra",
         ];

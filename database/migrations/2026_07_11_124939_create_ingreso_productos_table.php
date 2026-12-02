@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('ingreso_productos', function (Blueprint $table) {
             $table->id();
-            $table->string("codigo"); // CÓDIGO DE LOTE
+            $table->string("codigo")->unique(); // CÓDIGO DE LOTE
             $table->unsignedBigInteger("sucursal_id");
             $table->unsignedBigInteger("tipo_ingreso_id");
             $table->unsignedBigInteger("proveedor_id");

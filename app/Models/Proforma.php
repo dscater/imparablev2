@@ -9,7 +9,6 @@ class Proforma extends Model
     protected $fillable = [
         "codigo_proforma",
         "sucursal_id",
-        "almacen_id",
         "cliente_id",
         "tipo_documento_id",
         "nit_ci",
@@ -41,11 +40,6 @@ class Proforma extends Model
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, "sucursal_id");
-    }
-
-    public function almacen()
-    {
-        return $this->belongsTo(Almacen::class, "almacen_id");
     }
 
     public function cliente()

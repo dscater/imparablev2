@@ -32,7 +32,8 @@ class VentaService
         private ProductoService $producto_service,
         private MovimientoCajaService $movimiento_caja_service,
         private TipoVentaService $tipo_venta_service,
-        private UserService $user_service
+        private UserService $user_service,
+        private VentaLoteService $venta_lote_service
     ) {}
 
     public function listado($fecha_ini = null, $fecha_fin = null): Collection
@@ -288,9 +289,9 @@ class VentaService
 
                     $cantidadSalida = (float) $salida['cantidad'];
 
-                    if ((float) $lote->cantidad_saldo < $cantidadSalida) {
+                    if ((float) $lote->disponible < $cantidadSalida) {
                         throw new \Exception(
-                            "Stock insuficiente en el lote {$lote->id}."
+                            "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
                         );
                     }
 
@@ -301,7 +302,7 @@ class VentaService
                         'cantidad_salida' => (float) $lote->cantidad_salida
                             + $cantidadSalida,
 
-                        'disponible' => (float) $lote->cantidad_saldo
+                        'disponible' => (float) $lote->disponible
                             - $cantidadSalida,
                     ]);
 
@@ -313,16 +314,6 @@ class VentaService
                         'costo_unitario' => $costoUnitario,
                         'costo_total' => $costoTotal,
                     ]);
-
-                    $this->registrarMovimientoFIFO(
-                        venta: $venta,
-                        venta_detalle: $venta_detalle,
-                        producto: $producto,
-                        lote: $lote,
-                        cantidad: $cantidadSalida,
-                        costoUnitario: $costoUnitario,
-                        costoTotal: $costoTotal
-                    );
 
                     $costoTotalVenta += $costoTotal;
                 }

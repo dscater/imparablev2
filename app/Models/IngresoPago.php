@@ -8,7 +8,6 @@ class IngresoPago extends Model
 {
     protected $fillable = [
         "sucursal_id",
-        "almacen_id",
         "ingreso_producto_id",
         "proveedor_id",
         "monto_efectivo",
@@ -34,11 +33,6 @@ class IngresoPago extends Model
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
-    }
-
-    public function almacen()
-    {
-        return $this->belongsTo(Almacen::class, 'almacen_id');
     }
 
     public function ingreso_producto()

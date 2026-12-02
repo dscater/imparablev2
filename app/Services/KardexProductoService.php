@@ -14,7 +14,7 @@ use Exception;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\Almacen;
+use App\Models\Sucursal;
 
 use App\Services\ReporteServiceTcpdf;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -186,7 +186,7 @@ class KardexProductoService
                 );
             }
 
-            $saldoLote = (float) $lote->cantidad_saldo;
+            $saldoLote = (float) $lote->disponible;
 
             /*
             |--------------------------------------------------------------------------
@@ -198,13 +198,13 @@ class KardexProductoService
             */
             if ($saldoLote <= 0) {
                 throw new \Exception(
-                    "El lote {$lote->id} no tiene existencias disponibles."
+                    "El lote {$lote->ingreso_producto->codigo} no tiene existencias disponibles."
                 );
             }
 
             if ($cantidad > $saldoLote) {
                 throw new \Exception(
-                    "La cantidad solicitada supera el saldo del lote {$lote->id}."
+                    "La cantidad solicitada supera el saldo del lote {$lote->ingreso_producto->codigo}."
                 );
             }
 
@@ -216,7 +216,7 @@ class KardexProductoService
             | No se utiliza el precio de venta ni el promedio del kardex.
             |--------------------------------------------------------------------------
             */
-            $cu = (float) $lote->costo_unitario;
+            $cu = (float) $lote->costo;
 
             $cantidadSalida = $cantidad;
             $montoSalida = $cantidadSalida * $cu;
@@ -357,7 +357,7 @@ class KardexProductoService
         $categoria_id = $request->categoria_id ?? 'todos';
         $marca_id = $request->marca_id ?? 'todos';
         $unidad_medida_id = $request->unidad_medida_id ?? 'todos';
-        $almacen_id = $request->almacen_id ?? 'todos';
+        $sucursal_id = $request->sucursal_id ?? 'todos';
 
         /*
     |--------------------------------------------------------------------------
@@ -447,8 +447,8 @@ class KardexProductoService
             );
         }
 
-        if ($almacen_id !== 'todos') {
-            $consulta->where('v.almacen_id', $almacen_id);
+        if ($sucursal_id !== 'todos') {
+            $consulta->where('v.sucursal_id', $sucursal_id);
         }
 
         $productos = $consulta
@@ -483,16 +483,16 @@ class KardexProductoService
     |--------------------------------------------------------------------------
     */
 
-        $nombreAlmacen = 'TODOS LOS ALMACENES';
+        $nombreSucursal = 'TODOS LOS ALMACENES';
 
-        if ($almacen_id !== 'todos') {
-            $nombreAlmacen = Almacen::whereKey($almacen_id)
+        if ($sucursal_id !== 'todos') {
+            $nombreSucursal = Sucursal::whereKey($sucursal_id)
                 ->value('nombre') ?? 'ALMACÉN NO ENCONTRADO';
         }
 
         return [
             'productos' => $productos,
-            'nombreAlmacen' => $nombreAlmacen,
+            'nombreSucursal' => $nombreSucursal,
             'totales' => [
                 'cantidad_vendida' => $productos->sum('cantidad_vendida'),
                 'ingreso_bruto' => $productos->sum('ingreso_bruto'),
@@ -506,7 +506,7 @@ class KardexProductoService
     public function generarExcelIngresoBrutoProductos(array $datos)
     {
         $productos = $datos['productos'];
-        $nombreAlmacen = $datos['nombreAlmacen'];
+        $nombreSucursal = $datos['nombreSucursal'];
         $totales = $datos['totales'];
 
         $spreadsheet = new Spreadsheet();
@@ -545,7 +545,7 @@ class KardexProductoService
 
         // Almacén.
         $hoja->mergeCells('A2:J2');
-        $hoja->setCellValue('A2', 'ALMACÉN: ' . $nombreAlmacen);
+        $hoja->setCellValue('A2', 'ALMACÉN: ' . $nombreSucursal);
 
         $hoja->getStyle('A2:J2')->applyFromArray([
             'font' => [
@@ -729,7 +729,7 @@ class KardexProductoService
     public function generarPdfIngresoBrutoProductos(array $datos)
     {
         $productos = $datos['productos'];
-        $nombreAlmacen = $datos['nombreAlmacen'];
+        $nombreSucursal = $datos['nombreSucursal'];
         $totales = $datos['totales'];
 
         $pdf = new ReporteServiceTcpdf();
@@ -753,7 +753,7 @@ class KardexProductoService
         $pdf->Cell(
             0,
             7,
-            'ALMACÉN: ' . $nombreAlmacen,
+            'ALMACÉN: ' . $nombreSucursal,
             0,
             1,
             'C'

@@ -10,7 +10,6 @@ class IngresoRecepcion extends Model
         "ingreso_producto_id",
         "ingreso_detalle_id",
         "sucursal_id",
-        "almacen_id",
         "producto_id",
         "cantidad",
         "tipo", // RECEPCION: lo que se recibio y distribuyo a los almacenes, FALTANTE: lo que se recibio segun faltantes de RECEPCION
@@ -32,11 +31,6 @@ class IngresoRecepcion extends Model
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
-    }
-
-    public function almacen()
-    {
-        return $this->belongsTo(Almacen::class, 'almacen_id');
     }
 
     public function producto()

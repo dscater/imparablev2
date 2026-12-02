@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('ingreso_detalles', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger("sucursal_id");
             $table->unsignedBigInteger("ingreso_producto_id");
             $table->unsignedBigInteger("tipo_ingreso_id");
             $table->unsignedBigInteger("producto_id");
@@ -29,6 +30,7 @@ return new class extends Migration
             $table->decimal("subtotal", 24, 2);
             $table->timestamps();
 
+            $table->foreign("sucursal_id")->on("sucursales")->references("id");
             $table->foreign("ingreso_producto_id")->on("ingreso_productos")->references("id");
             $table->foreign("tipo_ingreso_id")->on("tipo_ingresos")->references("id");
             $table->foreign("producto_id")->on("productos")->references("id");

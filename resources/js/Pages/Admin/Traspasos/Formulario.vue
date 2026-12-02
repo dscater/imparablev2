@@ -29,8 +29,8 @@ const textBtn = computed(() => {
 
 const enviarFormulario = () => {
     enviando.value = true;
-    form.sucursal_origen_id = sucursal_origen_id.value;
-    form.sucursal_destino_id = sucursal_destino_id.value;
+    // form.sucursal_origen_id = sucursal_origen_id.value;
+    // form.sucursal_destino_id = sucursal_destino_id.value;
     let url =
         form.id == 0
             ? route("traspasos.store")
@@ -129,14 +129,14 @@ const cambioDePagina = async (value) => {
 const cargarLotesProductoSucursal = async () => {
     loadingLista.value = true;
     listLotesProductoSucursal.value = [];
-    if (producto_id.value == "" || sucursal_origen_id.value == "") {
+    if (producto_id.value == "" || form.sucursal_origen_id == "") {
         loadingLista.value = false;
         return;
     }
     axios
         .get(route("producto_sucursals.getLotesProductoSucursal"), {
             params: {
-                sucursal_id: sucursal_origen_id.value,
+                sucursal_id: form.sucursal_origen_id,
                 producto_id: producto_id.value,
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
@@ -266,7 +266,7 @@ const agregarProductoTraspaso = async (item) => {
         }
         // console.log(item);
         item.cantidad = 1;
-        toast.success("Producto Agregado!!!");
+        toast.success("Producto Agregado!!!", { autoClose: 200 });
 
         item.disponible = disponible - cantidad;
     } catch (e) {
@@ -300,7 +300,7 @@ const quitarFila = (item, index) => {
     );
 
     form.traspaso_detalles.splice(index, 1);
-    toast.success("Se quitó el producto!!!");
+    toast.success("Se quitó el producto!!!", { autoClose: 200 });
 };
 
 const sumarDetalleEliminado = (ingreso_detalle_id, cantidad) => {
@@ -348,7 +348,7 @@ watch([totalTraspaso], () => {
 onMounted(() => {
     cargarListas();
     if (form.id != 0 && form.sucursal_origen_id) {
-        sucursal_origen_id.value = form.sucursal_origen_id;
+        // sucursal_origen_id.value = form.sucursal_origen_id;
         cargarLotesProductoSucursal();
     }
 });
@@ -368,7 +368,7 @@ onMounted(() => {
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="sucursal_origen_id"
+                                            v-model="form.sucursal_origen_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
@@ -450,7 +450,7 @@ onMounted(() => {
                     >
                         <div
                             class="row"
-                            v-if="sucursal_origen_id && producto_id"
+                            v-if="form.sucursal_origen_id && producto_id"
                         >
                             <div class="col-12">
                                 <div class="vacio_info" v-if="loadingLista">
@@ -503,11 +503,11 @@ onMounted(() => {
                                                                 v-model="
                                                                     item.cantidad_traspaso
                                                                 "
-                                                                class="form-control text-center"
+                                                                class="form-control form-control-sm text-center"
                                                             />
                                                             <button
                                                                 type="button"
-                                                                class="btn btn-outline-primary"
+                                                                class="btn btn-outline-primary btn-sm"
                                                                 @click="
                                                                     agregarProductoTraspaso(
                                                                         item,
@@ -564,6 +564,32 @@ onMounted(() => {
                         </div>
                         <div class="row">
                             <div class="col-12 mt-2">
+                                <label class="required"
+                                    >Código Nuevo Lote</label
+                                >
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fa fa-tag"></i>
+                                    </span>
+                                    <div class="form-control border-0 p-0">
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            v-model="form.codigo"
+                                            placeholder="Código Nuevo Lote"
+                                        />
+                                    </div>
+                                </div>
+                                <ul
+                                    v-if="form.errors?.sucursal_origen_id"
+                                    class="d-block text-danger list-unstyled"
+                                >
+                                    <li class="parsley-required">
+                                        {{ form.errors?.sucursal_origen_id }}
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="col-12 mt-2">
                                 <label class="required">Sucursal Destino</label>
                                 <div class="input-group">
                                     <span class="input-group-text">
@@ -571,7 +597,7 @@ onMounted(() => {
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="sucursal_destino_id"
+                                            v-model="form.sucursal_destino_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
@@ -588,11 +614,11 @@ onMounted(() => {
                                     </div>
                                 </div>
                                 <ul
-                                    v-if="form.errors?.sucursal_origen_id"
+                                    v-if="form.errors?.sucursal_destino_id"
                                     class="d-block text-danger list-unstyled"
                                 >
                                     <li class="parsley-required">
-                                        {{ form.errors?.sucursal_origen_id }}
+                                        {{ form.errors?.sucursal_destino_id }}
                                     </li>
                                 </ul>
                             </div>

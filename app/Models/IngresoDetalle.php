@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class IngresoDetalle extends Model
 {
     protected $fillable = [
+        "sucursal_id",
         "ingreso_producto_id",
         "tipo_ingreso_id",
         "producto_id",
@@ -22,6 +23,11 @@ class IngresoDetalle extends Model
         "costo",
         "subtotal",
     ];
+
+    public function sucursal()
+    {
+        return $this->belongsTo(Sucursal::class, 'sucursal_id');
+    }
 
     public function ingreso_producto()
     {

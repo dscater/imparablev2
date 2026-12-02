@@ -159,6 +159,7 @@ class IngresoProductoService
 
         foreach ($datos["ingreso_detalles"] as $item) {
             $dato_ingreso_detalle = [
+                "sucursal_id" => $ingreso_producto->sucursal_id,
                 "ingreso_producto_id" => $ingreso_producto->id,
                 "tipo_ingreso_id" => $ingreso_producto->tipo_ingreso_id,
                 "producto_id" => $item["producto_id"],

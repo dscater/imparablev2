@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger("sucursal_origen_id");
             $table->unsignedBigInteger("sucursal_destino_id");
+            $table->string("codigo")->unique(); // CÓDIGO DE LOTE
             $table->double("cantidad", 8, 2);
             $table->string("descripcion", 900);
             $table->date("fecha_registro");

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Traspaso extends Model
 {
     protected $fillable = [
+        "codigo",
         "sucursal_origen_id",
         "almacen_origen_id",
         "sucursal_destino_id",
@@ -29,19 +30,9 @@ class Traspaso extends Model
         return $this->belongsTo(Sucursal::class, 'sucursal_origen_id');
     }
 
-    public function almacen_origen()
-    {
-        return $this->belongsTo(Almacen::class, 'almacen_origen_id');
-    }
-
     public function sucursal_destino()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_destino_id');
-    }
-
-    public function almacen_destino()
-    {
-        return $this->belongsTo(Almacen::class, 'almacen_destino_id');
     }
 
     public function user()

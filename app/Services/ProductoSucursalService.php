@@ -263,6 +263,7 @@ class ProductoSucursalService
 
             ->select([
                 'ingreso_detalles.id',
+                'ingreso_detalles.sucursal_id',
                 'ingreso_detalles.ingreso_producto_id',
                 'ingreso_detalles.tipo_ingreso_id',
                 'ingreso_detalles.producto_id',
@@ -301,7 +302,7 @@ class ProductoSucursalService
             |--------------------------------------------------------------------------
             */
                 'ingreso_productos.codigo as codigo_ingreso',
-                'ingreso_productos.sucursal_id',
+                'ingreso_productos.sucursal_id as ingreso_sucursal_id',
             ])
 
             /*
@@ -313,7 +314,7 @@ class ProductoSucursalService
                 !empty($sucursal_id) && $sucursal_id !== 'todos',
                 function ($query) use ($sucursal_id) {
                     $query->where(
-                        'ingreso_productos.sucursal_id',
+                        'ingreso_detalles.sucursal_id',
                         $sucursal_id
                     );
                 }
@@ -328,7 +329,7 @@ class ProductoSucursalService
                 $usuario->tipo !== 'ADMINISTRACIÓN',
                 function ($query) use ($usuario) {
                     $query->where(
-                        'ingreso_productos.sucursal_id',
+                        'ingreso_detalles.sucursal_id',
                         $usuario->sucursal_id
                     );
                 }
@@ -654,9 +655,7 @@ class ProductoSucursalService
         float $cantidadSolicitada
     ): array {
         $lotes = IngresoDetalle::query()
-            ->whereHas('ingreso_producto', function ($q) use ($sucursalId) {
-                $q->where('sucursal_id', $sucursalId);
-            })
+            ->where('sucursal_id', $sucursalId)
             ->where('producto_id', $productoId)
             ->where('disponible', '>', 0)
             ->orderBy('id')
