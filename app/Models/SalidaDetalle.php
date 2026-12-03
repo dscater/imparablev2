@@ -9,6 +9,7 @@ class SalidaDetalle extends Model
     protected $fillable = [
         "salida_producto_id",
         "tipo_salida_id",
+        "ingreso_detalle_id",
         "producto_id",
         "cantidad",
         "observacion",
@@ -22,6 +23,11 @@ class SalidaDetalle extends Model
     public function tipo_salida()
     {
         return $this->belongsTo(TipoSalida::class, 'tipo_salida_id');
+    }
+
+    public function ingreso_detalle()
+    {
+        return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
     }
 
     public function producto()

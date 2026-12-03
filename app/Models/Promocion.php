@@ -27,4 +27,9 @@ class Promocion extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    public function producto_promocions()
+    {
+        return $this->hasMany(ProductoPromocion::class, 'promocion_id');
+    }
 }

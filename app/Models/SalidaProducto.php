@@ -8,7 +8,6 @@ class SalidaProducto extends Model
 {
     protected $fillable = [
         "sucursal_id",
-        "tipo_salida_id",
         "cantidad",
         "descripcion",
         "fecha_registro",
@@ -25,11 +24,6 @@ class SalidaProducto extends Model
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
-    }
-
-    public function tipo_salida()
-    {
-        return $this->belongsTo(TipoSalida::class, 'tipo_salida_id');
     }
 
     public function salida_detalles()

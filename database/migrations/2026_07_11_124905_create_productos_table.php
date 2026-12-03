@@ -29,7 +29,7 @@ return new class extends Migration
             $table->boolean("indefinido")->nullable(); // 0: CALCULAR EL FIN DE LA INSCRIPCIÓN, 1: DESCONTAR DÍAS DE LA INSCRIPCIÓN
             $table->double("stock_min", 8, 2)->nullable();
             $table->string("imagen", 255)->nullable();
-            $table->boolean("activo")->default(1);
+            $table->boolean("activo")->default(1); // 0: INACTIVO, 1: ACTIVO
             $table->date("fecha_registro");
             $table->timestamps();
 

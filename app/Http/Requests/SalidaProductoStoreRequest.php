@@ -24,7 +24,7 @@ class SalidaProductoStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "almacen_id" => "required",
+            "sucursal_id" => "required",
             "tipo_salida_id" => "nullable",
             "descripcion" => "nullable",
             "cantidad" => "required",
@@ -35,7 +35,7 @@ class SalidaProductoStoreRequest extends FormRequest
     public function messages()
     {
         return [
-            "almacen_id.required" => "Debes indicar el almacén",
+            "sucursal_id.required" => "Debes indicar la sucursal",
             "tipo_salida_id.required" => "Debes seleccionar el tipo de salida",
             "descripcion.required" => "Debes completar este campo",
             "cantidad.required" => "No se encontró el total de la compra",

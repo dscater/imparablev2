@@ -61,6 +61,7 @@ use App\Http\Controllers\ProductoSucursalController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProformaController;
 use App\Http\Controllers\PromocionController;
+use App\Http\Controllers\ProductoPromocionController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\RoleController;
@@ -209,6 +210,17 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::get("promocions/listado", [PromocionController::class, 'listado'])->name("promocions.listado");
     Route::resource("promocions", PromocionController::class)->only(
         ["index", "store", "edit", "show", "update", "destroy"]
+    );
+
+    // PROMOCIONES - PRODUCTOS
+    Route::get("producto_promocions/{promocion}", [ProductoPromocionController::class, 'index'])->name("producto_promocions.index");
+    Route::get("producto_promocions/listado", [ProductoPromocionController::class, 'listado'])->name("producto_promocions.listado");
+    Route::post(
+        'producto_promocions/{promocion}',
+        [ProductoPromocionController::class, 'sync']
+    )->name('producto_promocions.sync');
+    Route::resource("producto_promocions", ProductoPromocionController::class)->only(
+        ["store", "edit", "show", "update", "destroy"]
     );
 
     // CLIENTES

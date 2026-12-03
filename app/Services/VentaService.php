@@ -295,7 +295,7 @@ class VentaService
                         );
                     }
 
-                    $costoUnitario = (float) $lote->costo_unitario;
+                    $costoUnitario = (float) $lote->costo;
                     $costoTotal = $cantidadSalida * $costoUnitario;
 
                     $lote->update([

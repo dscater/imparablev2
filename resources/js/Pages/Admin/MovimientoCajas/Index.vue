@@ -10,7 +10,7 @@ import Formulario from "./Formulario.vue";
 const { props: props_page } = usePage();
 
 const props = defineProps({
-    almacens: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -114,7 +114,7 @@ const getFechaAtual = () => {
 };
 const multiSearch = ref({
     search: "",
-    almacen_id: "",
+    sucursal_id: "",
     fecha_ini: getFechaAtual(),
     fecha_fin: getFechaAtual(),
     user_id: "",
@@ -276,28 +276,28 @@ function tablaConError() {
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <span class="text-muted text-xs">Almacén</span>
+                                <span class="text-muted text-xs">Sucursal</span>
                                 <div class="input-group">
                                     <span class="input-group-text">
                                         <i class="fa fa-warehouse"></i>
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="multiSearch.almacen_id"
+                                            v-model="multiSearch.sucursal_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
-                                            placeholder="Todos los almacenes"
+                                            placeholder="Todos los sucursales"
                                             filterable
                                             clearable
                                             @change="actualizarResumen"
                                         >
                                             <el-option
                                                 value=""
-                                                label="Todos los almacenes"
+                                                label="Todos los sucursales"
                                             />
                                             <el-option
-                                                v-for="item in almacens"
+                                                v-for="item in sucursals"
                                                 :key="item.id"
                                                 :value="item.id"
                                                 :label="`${item.nombre} - ${item.sucursal.nombre}`"
@@ -447,7 +447,7 @@ function tablaConError() {
                         >
                             <template #ubicacion="{ item }">
                                 <span class="text-dark text-sm">{{
-                                    item.almacen?.nombre
+                                    item.sucursal?.nombre
                                 }}</span>
                                 -
                                 <span class="text-dark text-sm">{{

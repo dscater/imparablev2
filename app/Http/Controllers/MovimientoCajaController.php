@@ -4,11 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\MovimientoCajaStoreRequest;
 use App\Http\Requests\MovimientoCajaUpdateRequest;
-use App\Models\Almacen;
-use App\Models\MovimientoCaja;
 use App\Models\Sucursal;
+use App\Models\MovimientoCaja;
 use App\Models\User;
-use App\Services\AlmacenService;
+use App\Services\SucursalService;
 use App\Services\MovimientoCajaService;
 use App\Services\UserService;
 use Exception;
@@ -28,7 +27,7 @@ class MovimientoCajaController extends Controller
     public function __construct(
         private MovimientoCajaService $movimiento_cajaService,
         private UserService $user_service,
-        private AlmacenService $almacen_service
+        private SucursalService $sucursal_service
     ) {}
 
     /**
@@ -39,7 +38,7 @@ class MovimientoCajaController extends Controller
     public function index(): ResponseInertia
     {
 
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $usuarios = $this->user_service->listado(1, [
             'id',
             'usuario',
@@ -63,7 +62,7 @@ class MovimientoCajaController extends Controller
         ]);
 
         return Inertia::render("Admin/MovimientoCajas/Index", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "usuarios" => $usuarios,
         ]);
     }
@@ -83,10 +82,10 @@ class MovimientoCajaController extends Controller
     public function resumen(Request $request)
     {
         $user_id = (string)$request->input("user_id", "");
-        $almacen_id = (string)$request->input("almacen_id", "");
+        $sucursal_id = (string)$request->input("sucursal_id", "");
         $fecha_ini = (string)$request->input("fecha_ini", "");
         $fecha_fin = (string)$request->input("fecha_fin", "");
-        $resumen = $this->movimiento_cajaService->resumen_movimientos($user_id, $almacen_id, $fecha_ini, $fecha_fin);
+        $resumen = $this->movimiento_cajaService->resumen_movimientos($user_id, $sucursal_id, $fecha_ini, $fecha_fin);
         return response()->JSON(["resumen" => $resumen]);
     }
 
@@ -96,7 +95,7 @@ class MovimientoCajaController extends Controller
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
         $user_id = (string)$request->input("user_id", "");
-        $almacen_id = (string)$request->input("almacen_id", "");
+        $sucursal_id = (string)$request->input("sucursal_id", "");
         $fecha_ini = (string)$request->input("fecha_ini", "");
         $fecha_fin = (string)$request->input("fecha_fin", "");
         $orderBy = $request->orderBy;
@@ -120,7 +119,7 @@ class MovimientoCajaController extends Controller
             $page,
             $search,
             $user_id,
-            $almacen_id,
+            $sucursal_id,
             $fecha_ini,
             $fecha_fin,
             $arrayOrderBy
@@ -152,10 +151,9 @@ class MovimientoCajaController extends Controller
             // crear el MovimientoCaja
             $data = $request->validated();
             $data["tipo"] = "MOVIMIENTO DE CAJA";
-            $almacen = Almacen::findOrFail($data["almacen_id"]);
-            $sucursal = Sucursal::findOrFail($almacen->sucursal_id);
+            $sucursal = Sucursal::findOrFail($data["sucursal_id"]);
             $data["sucursal_id"] = $sucursal->id;
-            $data["almacen_id"] = $almacen->id;
+            $data["sucursal_id"] = $sucursal->id;
             $data["modulo"] = "MovimientoCaja";
             $this->movimiento_cajaService->crear($data);
             DB::commit();
@@ -192,10 +190,9 @@ class MovimientoCajaController extends Controller
             // actualizar movimiento_caja
             $data = $request->validated();
             $data["tipo"] = "MOVIMIENTO DE CAJA";
-            $almacen = Almacen::findOrFail($data["almacen_id"]);
-            $sucursal = Sucursal::findOrFail($almacen->sucursal_id);
+            $sucursal = Sucursal::findOrFail($data["sucursal_id"]);
             $data["sucursal_id"] = $sucursal->id;
-            $data["almacen_id"] = $almacen->id;
+            $data["sucursal_id"] = $sucursal->id;
             $data["modulo"] = "MovimientoCaja";
             $this->movimiento_cajaService->actualizar($data, $movimiento_caja);
             DB::commit();

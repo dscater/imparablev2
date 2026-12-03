@@ -156,6 +156,10 @@ table .bg-principal,
     color: var(--bgInactivo) !important;
 }
 
+.txtWarning {
+    color: var(--bgWarning) !important;
+}
+
 .bgPrimary {
     background-color: var(--bgPrimary);
 }

@@ -6,7 +6,7 @@ use App\Http\Requests\SalidaProductoStoreRequest;
 use App\Http\Requests\SalidaProductoUpdateRequest;
 use App\Models\SalidaProducto;
 use App\Models\User;
-use App\Services\AlmacenService;
+use App\Services\SucursalService;
 use App\Services\CategoriaService;
 use App\Services\MarcaService;
 use App\Services\SalidaProductoService;
@@ -27,7 +27,7 @@ class SalidaProductoController extends Controller
 {
     public function __construct(
         private SalidaProductoService $salida_productoService,
-        private AlmacenService $almacen_service,
+        private SucursalService $sucursal_service,
         private CategoriaService $categoria_service,
         private MarcaService $marca_service,
         private TipoSalidaService $tipo_salida_service
@@ -86,12 +86,12 @@ class SalidaProductoController extends Controller
 
     public function create(): ResponseInertia
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         $tipo_salidas = $this->tipo_salida_service->listado();
         return Inertia::render("Admin/SalidaProductos/Create", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
             "tipo_salidas" => $tipo_salidas,
@@ -135,14 +135,14 @@ class SalidaProductoController extends Controller
     {
         $salida_producto = $salida_producto->load(["salida_detalles.producto", "salida_detalles.tipo_salida"]);
 
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         $tipo_salidas = $this->tipo_salida_service->listado();
 
         return Inertia::render("Admin/SalidaProductos/Edit", [
             "salida_producto" => $salida_producto,
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
             "tipo_salidas" => $tipo_salidas,

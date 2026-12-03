@@ -46,13 +46,16 @@ class ProductoController extends Controller
     }
 
 
+
     public function buscar(Request $request)
     {
         $request->validate([
             'q' => ['required', 'string', 'min:2', 'max:100'],
+            'tipo' => ['nullable', 'string', 'in:TODOS,PRODUCTO,SERVICIO,PLAN'],
         ]);
 
         $busqueda = trim($request->input('q'));
+        $tipo = $request->input('tipo');
 
         return Producto::query()
             ->select([
@@ -62,9 +65,10 @@ class ProductoController extends Controller
                 'tipo',
             ])
             ->where('activo', 1)
-            ->when($request->has('tipo'), function ($query) use ($request) {
-                $query->where('tipo', $request->input('tipo'));
-            })
+            ->when(
+                $tipo && $tipo !== 'TODOS',
+                fn($query) => $query->where('tipo', $tipo)
+            )
             ->where(function ($query) use ($busqueda) {
                 $query->where('codigo', 'like', "%{$busqueda}%")
                     ->orWhere('nombre', 'like', "%{$busqueda}%");
@@ -73,6 +77,7 @@ class ProductoController extends Controller
             ->limit(20)
             ->get();
     }
+
 
     /**
      * Listado de productos sin ids: 1 y 2

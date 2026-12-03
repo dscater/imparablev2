@@ -310,7 +310,7 @@ class MovimientoCajaService
         }
 
         if ($sucursal && $sucursal) {
-            $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total . " EN LA SUCURSAL " . $sucursal->nombre . "; almacén " . $sucursal->nombre;
+            $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total . " EN LA SUCURSAL " . $sucursal->nombre . "; sucursal " . $sucursal->nombre;
         }
 
         // REGISTR MOVIMIENTO

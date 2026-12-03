@@ -41,7 +41,8 @@ class PromocionService
      */
     public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
     {
-        $promocions = Promocion::select("promocions.*");
+        $promocions = Promocion::select("promocions.*")
+            ->withCount('producto_promocions');
 
         // Filtros exactos
         foreach ($columnsFilter as $key => $value) {
@@ -158,6 +159,10 @@ class PromocionService
         }
 
         $promocion->update($registro);
+
+        if ($promocion->tipo !== $datos["tipo"]) {
+            $promocion->producto_promocions()->delete();
+        }
 
         // registrar accion
         $this->historialAccionService->registrarAccion($this->modulo, "MODIFICACIÓN", "ACTUALIZÓ UNA PROMOCION", $old_promocion, $promocion->withoutRelations());

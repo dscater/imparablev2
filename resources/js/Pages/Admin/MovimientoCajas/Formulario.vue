@@ -89,19 +89,19 @@ const enviarFormulario = () => {
 
 const emits = defineEmits(["envio-formulario"]);
 
-const listAlmacens = ref([]);
+const listSucursals = ref([]);
 const listTipoPagos = ref([]);
 const listTipoVentas = ref([]);
-const almacen_id = ref("");
+const sucursal_id = ref("");
 
-const cargarAlmacens = async () => {
+const cargarSucursals = async () => {
     try {
-        const res = await axios.get(route("almacens.listado"), {
+        const res = await axios.get(route("sucursals.listado"), {
             params: {
                 activo: 1,
             },
         });
-        listAlmacens.value = res.data.almacens;
+        listSucursals.value = res.data.sucursals;
     } catch (e) {
         console.log(e);
     } finally {
@@ -131,7 +131,7 @@ const cargarTipoVentas = async () => {
 const cargarListas = () => {
     // cargarTipoPagos();
     cargarTipoVentas();
-    cargarAlmacens();
+    cargarSucursals();
 };
 
 onMounted(() => {
@@ -148,28 +148,28 @@ onMounted(() => {
                         <div class="row">
                             <div class="col-md-4">
                                 <label class="required"
-                                    >Seleccionar Almacén</label
+                                    >Seleccionar Sucursal</label
                                 >
                                 <el-select
-                                    v-model="form.almacen_id"
-                                    placeholder="Seleccionar Almacén"
+                                    v-model="form.sucursal_id"
+                                    placeholder="Seleccionar Sucursal"
                                     no-data-text="Sin datos"
                                     no-match-text="Sin resultados"
                                     filterable
                                 >
                                     <el-option
-                                        v-for="almacen in listAlmacens"
-                                        :key="almacen.id"
-                                        :label="`${almacen.nombre} - ${almacen.sucursal.nombre}`"
-                                        :value="almacen.id"
+                                        v-for="sucursal in listSucursals"
+                                        :key="sucursal.id"
+                                        :label="`${sucursal.nombre} - ${sucursal.sucursal.nombre}`"
+                                        :value="sucursal.id"
                                     ></el-option>
                                 </el-select>
                                 <ul
-                                    v-if="form.errors?.almacen_id"
+                                    v-if="form.errors?.sucursal_id"
                                     class="d-block text-danger list-unstyled"
                                 >
                                     <li class="parsley-required">
-                                        {{ form.errors?.almacen_id }}
+                                        {{ form.errors?.sucursal_id }}
                                     </li>
                                 </ul>
                             </div>

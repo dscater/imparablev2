@@ -1,75 +1,53 @@
 <script setup>
 import Content from "@/Components/Content.vue";
-import MiTableSkeleton from "@/Components/MiTableSkeleton.vue";
-import MiTable from "@/Components/MiTable.vue";
+import MiPaginacion from "@/Components/MiPaginacion.vue";
 import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { usePromocions } from "@/composables/promocions/usePromocions";
 import { useAxios } from "@/composables/axios/useAxios";
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import Formulario from "./Formulario.vue";
+import FormularioProductos from "./FormularioProductos.vue";
 const { props: props_page } = usePage();
 const { setPromocion, limpiarPromocion, form } = usePromocions();
 const { axiosDelete } = useAxios();
 
-const miTable = ref(null);
-const headers = [
-    {
-        label: "NRO.",
-        key: "id",
-        sortable: true,
-        width: "4%",
-    },
-    {
-        label: "NOMBRE",
-        key: "nombre",
-        sortable: true,
-    },
-    {
-        label: "DESCRIPCIÓN",
-        key: "descripcion",
-        sortable: true,
-    },
-    {
-        label: "TIPO",
-        key: "tipo",
-        sortable: true,
-    },
-    {
-        label: "INDEFINIDO",
-        key: "indefinido",
-        sortable: true,
-    },
-    {
-        label: "FECHA INICIO",
-        key: "fecha_ini",
-        sortable: true,
-    },
-    {
-        label: "FECHA FINALIZACIÓN",
-        key: "fecha_fin",
-        sortable: true,
-    },
-    {
-        label: "VALOR DEL DESCUENTO",
-        key: "porcentaje_monto",
-        sortable: true,
-    },
-    {
-        label: "ESTADO",
-        key: "estado",
-        sortable: true,
-    },
-    {
-        label: "ACCIÓN",
-        key: "accion",
-        fixed: "right",
-        width: "4%",
-    },
-];
-
 const multiSearch = ref({
     search: "",
     filtro: [],
+});
+
+const loadingLista = ref(true);
+const listPromociones = ref([]);
+const currentPage = ref(1);
+const perPage = ref(24);
+const total_registros = ref(0);
+const cambioDePagina = async (value) => {
+    loadingLista.value = true;
+    currentPage.value = value;
+    cargarPromociones();
+};
+const cargarPromociones = async (page = 1) => {
+    let url = route("promocions.paginado", {
+        perPage: perPage.value,
+        page: currentPage.value,
+        orderBy: "id",
+        orderAsc: "desc",
+    });
+    loadingLista.value = true;
+    try {
+        const respuesta = await axios.get(url, {
+            params: multiSearch.value,
+        });
+        listPromociones.value = respuesta.data.data;
+        total_registros.value = respuesta.data.total;
+    } catch (error) {
+        console.error("Error al cargar promociones:", error);
+    } finally {
+        loadingLista.value = false;
+    }
+};
+onMounted(() => {
+    cargarPromociones();
 });
 
 const muestra_formulario = ref(false);
@@ -80,11 +58,13 @@ const agregarRegistro = () => {
 };
 
 const updateDatatable = async () => {
-    if (miTable.value) {
-        await miTable.value.cargarDatos();
-        limpiarPromocion();
-        muestra_formulario.value = false;
-    }
+    cargarPromociones();
+    limpiarPromocion();
+    muestra_formulario.value = false;
+};
+
+const updateSinLimpiar = async () => {
+    cargarPromociones();
 };
 
 const eliminarPromocion = (item) => {
@@ -111,17 +91,12 @@ const eliminarPromocion = (item) => {
     });
 };
 
-const tablaLista = ref(false);
-const tablaError = ref(false);
-
-function tablaPreparada() {
-    tablaLista.value = true;
-    tablaError.value = false;
-}
-
-function tablaConError() {
-    tablaError.value = true;
-}
+const muestra_productos = ref(false);
+const asignarProductos = (item) => {
+    setPromocion(item);
+    // Aquí puedes abrir tu modal de asignación
+    muestra_productos.value = true;
+};
 </script>
 <template>
     <Head title="Promociones y Descuentos"></Head>
@@ -190,135 +165,242 @@ function tablaConError() {
                         </div>
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-12">
-                        <div
-                            v-if="!tablaLista && !tablaError"
-                            class="table-loading-overlay"
-                        >
-                            <MiTableSkeleton
-                                theme="light"
-                                responsive
-                                responsive-breakpoint="900px"
-                                :rows="8"
-                                :columns="headers.length || 5"
-                                :show-toolbar="true"
-                                :show-pagination="true"
-                            />
-                        </div>
 
-                        <div v-if="tablaError" class="table-error-message">
-                            No se pudieron cargar los registros.
-                        </div>
-                        <MiTable
-                            v-show="tablaLista"
-                            :tableClass="'bg-white mitabla'"
-                            ref="miTable"
-                            :cols="headers"
-                            :api="true"
-                            :url="route('promocions.paginado')"
-                            :numPages="5"
-                            :multiSearch="multiSearch"
-                            :syncOrderBy="'id'"
-                            :syncOrderAsc="'DESC'"
-                            table-responsive
-                            :header-class="'bg__primary'"
-                            fixed-header
-                            @ready="tablaPreparada"
-                            @load-error="tablaConError"
-                        >
-                            <template #porcentaje_monto="{ item }">
-                                <div>
-                                    <span
-                                        v-if="
-                                            item.porcentaje_monto ==
-                                            'PORCENTAJE'
-                                        "
-                                        ><i class="fa fa-percent"></i>
-                                        {{ item.porcentaje }}</span
-                                    >
-                                    <span v-else class="fw-bold"
-                                        >Bs. {{ item.monto }}</span
-                                    >
-                                </div>
-                            </template>
-                            <template #indefinido="{ item }">
-                                <span
-                                    class="badge text-xs"
-                                    :class="[
-                                        item.indefinido == 1
-                                            ? 'bgPrecargado'
-                                            : 'bgNuevo',
-                                    ]"
-                                    >{{
-                                        item.indefinido == 1 ? "SI" : "NO"
-                                    }}</span
+                <div class="row g-3">
+                    <div
+                        class="col-12 col-md-6 col-xl-4"
+                        v-for="item in listPromociones"
+                        :key="item.id"
+                    >
+                        <div class="card h-100 shadow-sm border-0">
+                            <!-- ENCABEZADO -->
+                            <div
+                                class="card-header border-bottom-0 py-3"
+                                :class="
+                                    item.estado == 1
+                                        ? 'bg-success-subtle'
+                                        : 'bg-danger-subtle'
+                                "
+                            >
+                                <div
+                                    class="d-flex justify-content-between align-items-start gap-2"
                                 >
-                            </template>
-                            <template #estado="{ item }">
-                                <span
-                                    class="badge text-xs"
-                                    :class="[
-                                        item.estado == 1
-                                            ? 'bgActivo'
-                                            : 'bgInactivo',
-                                    ]"
-                                    >{{
-                                        item.estado == 1 ? "ACTIVO" : "INACTIVO"
-                                    }}</span
-                                >
-                            </template>
-                            <template #accion="{ item }">
-                                <template
-                                    v-if="
-                                        props_page.auth?.user.permisos == '*' ||
-                                        props_page.auth?.user.permisos.includes(
-                                            'promocions.edit',
-                                        )
-                                    "
-                                >
-                                    <el-tooltip
-                                        class="box-item"
-                                        effect="dark"
-                                        content="Editar"
-                                        placement="left-start"
-                                    >
-                                        <button
-                                            class="btn btn-warning"
-                                            @click="
-                                                setPromocion(item);
-                                                muestra_formulario = true;
+                                    <div class="flex-grow-1">
+                                        <h6
+                                            class="fw-bold mb-1 text-md"
+                                            :class="
+                                                item.estado == 1
+                                                    ? 'text-success'
+                                                    : 'text-danger'
                                             "
                                         >
-                                            <i class="fa fa-pen"></i></button
-                                    ></el-tooltip>
-                                </template>
+                                            {{ item.nombre }}
+                                        </h6>
 
-                                <template
-                                    v-if="
-                                        props_page.auth?.user.permisos == '*' ||
-                                        props_page.auth?.user.permisos.includes(
-                                            'promocions.destroy',
-                                        )
-                                    "
-                                >
-                                    <el-tooltip
-                                        class="box-item"
-                                        effect="dark"
-                                        content="Eliminar"
-                                        placement="left-start"
+                                        <small class="text-muted text-xs">
+                                            {{
+                                                item.descripcion ||
+                                                "Sin descripción"
+                                            }}
+                                        </small>
+                                    </div>
+
+                                    <span
+                                        class="badge"
+                                        :class="
+                                            item.estado == 1
+                                                ? 'text-bg-success'
+                                                : 'text-bg-danger'
+                                        "
                                     >
-                                        <button
-                                            class="btn btn-danger"
-                                            @click="eliminarPromocion(item)"
-                                        >
+                                        {{
+                                            item.estado == 1
+                                                ? "ACTIVO"
+                                                : "INACTIVO"
+                                        }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- CUERPO -->
+                            <div class="card-body">
+                                <!-- TIPO Y CONDICIÓN -->
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <span class="badge text-bg-primary">
+                                        {{ item.tipo }}
+                                    </span>
+
+                                    <span class="badge text-bg-secondary">
+                                        {{ item.condicion }}
+                                    </span>
+
+                                    <span
+                                        class="badge"
+                                        :class="
+                                            item.indefinido == 1
+                                                ? 'bgPrecargado text1'
+                                                : 'text-bg-light border text-dark'
+                                        "
+                                    >
+                                        {{
+                                            item.indefinido == 1
+                                                ? "INDEFINIDO"
+                                                : "FECHA LIMITADA"
+                                        }}
+                                    </span>
+                                </div>
+
+                                <!-- DESCUENTO -->
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <div class="border rounded p-2 h-100">
+                                            <small
+                                                class="text-muted d-block text-sm"
+                                            >
+                                                Descuento
+                                            </small>
+
+                                            <h4
+                                                class="fw-bold text-success mb-0"
+                                            >
+                                                <template
+                                                    v-if="
+                                                        item.porcentaje_monto ==
+                                                        'PORCENTAJE'
+                                                    "
+                                                >
+                                                    {{ item.porcentaje }}%
+                                                </template>
+
+                                                <template v-else>
+                                                    Bs. {{ item.monto }}
+                                                </template>
+                                            </h4>
+
+                                            <small class="text-muted text-xs">
+                                                {{ item.porcentaje_monto }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-6">
+                                        <div class="border rounded p-2 h-100">
+                                            <small
+                                                class="text-muted d-block text-sm"
+                                            >
+                                                Productos asignados
+                                            </small>
+
+                                            <h4
+                                                class="fw-bold text-primary mb-0"
+                                            >
+                                                {{
+                                                    item.producto_promocions_count ??
+                                                    0
+                                                }}
+                                            </h4>
+
+                                            <small class="text-muted text-xs">
+                                                Productos
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- FECHAS -->
+                                <div class="border-top pt-2">
+                                    <div
+                                        class="d-flex justify-content-between mb-2"
+                                    >
+                                        <small class="text-muted">
                                             <i
-                                                class="fa fa-trash-alt"
-                                            ></i></button
-                                    ></el-tooltip>
-                                </template>
-                            </template>
-                        </MiTable>
+                                                class="fas fa-calendar-alt me-1"
+                                            ></i>
+                                            Fecha inicio
+                                        </small>
+
+                                        <small class="fw-semibold">
+                                            {{ item.fecha_ini }}
+                                        </small>
+                                    </div>
+
+                                    <div
+                                        v-if="item.indefinido == 0"
+                                        class="d-flex justify-content-between"
+                                    >
+                                        <small class="text-muted">
+                                            <i
+                                                class="fas fa-calendar-check me-1"
+                                            ></i>
+                                            Fecha fin
+                                        </small>
+
+                                        <small class="fw-semibold">
+                                            {{ item.fecha_fin }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ACCIONES -->
+                            <div class="card-footer bg-white border-top-0 pt-0">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-primary btn-sm w-100 mb-2"
+                                    @click="asignarProductos(item)"
+                                >
+                                    <i class="fas fa-boxes me-1"></i>
+                                    Asignar Productos/Servicios
+
+                                    <span class="badge text-bg-primary ms-1">
+                                        {{
+                                            item.producto_promocions_count ?? 0
+                                        }}
+                                    </span>
+                                </button>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button
+                                        type="button"
+                                        class="btn btn-warning btn-sm"
+                                        title="Editar promoción"
+                                        @click="
+                                            setPromocion(item);
+                                            muestra_formulario = true;
+                                        "
+                                    >
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-danger btn-sm"
+                                        title="Eliminar promoción"
+                                        @click="eliminarPromocion(item)"
+                                    >
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SIN REGISTROS -->
+                    <div v-if="listPromociones.length == 0" class="col-12">
+                        <div class="alert alert-light border text-center mb-0">
+                            No existen promociones registradas.
+                        </div>
+                    </div>
+
+                    <!-- PAGINACIÓN -->
+                    <div class="col-12">
+                        <MiPaginacion
+                            :pagination-class="'pagination pagination-sm m-0'"
+                            :total-data="total_registros"
+                            :current-page="currentPage"
+                            :per-page="perPage"
+                            @updatePage="cambioDePagina"
+                        ></MiPaginacion>
                     </div>
                 </div>
             </div>
@@ -330,5 +412,12 @@ function tablaConError() {
             @envio-formulario="updateDatatable"
             @cerrar-formulario="muestra_formulario = false"
         ></Formulario>
+        <FormularioProductos
+            v-if="muestra_productos"
+            :muestra_formulario="muestra_productos"
+            :form="form"
+            @envio-formulario="updateSinLimpiar"
+            @cerrar-formulario="muestra_productos = false"
+        ></FormularioProductos>
     </Content>
 </template>

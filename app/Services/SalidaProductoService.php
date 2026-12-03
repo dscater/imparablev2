@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\Almacen;
+use App\Models\IngresoDetalle;
+use App\Models\Sucursal;
 use App\Models\Producto;
 use App\Models\SalidaDetalle;
 use App\Services\HistorialAccionService;
@@ -46,8 +47,6 @@ class SalidaProductoService
     {
         $salida_productos = SalidaProducto::with([
             "sucursal:id,nombre",
-            "almacen:id,nombre",
-            "tipo_salida:id,nombre",
             "user:id,nombre,paterno,materno",
         ])
             ->select("salida_productos.*");
@@ -95,11 +94,9 @@ class SalidaProductoService
      */
     public function crear(array $datos): SalidaProducto
     {
-        $almacen = Almacen::findOrFail($datos["almacen_id"]);
+        $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
         $salida_producto = SalidaProducto::create([
-            "sucursal_id" => $almacen->sucursal_id,
-            "almacen_id" => $almacen->id,
-            "tipo_salida_id" => $datos["tipo_salida_id"],
+            "sucursal_id" => $sucursal->id,
             "cantidad" => $datos["cantidad"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
             "fecha_registro" => date("Y-m-d"),
@@ -110,23 +107,41 @@ class SalidaProductoService
             $dato_salida_detalle = [
                 "salida_producto_id" => $salida_producto->id,
                 "tipo_salida_id" => $item["tipo_salida_id"],
+                "ingreso_detalle_id" => $item["ingreso_detalle_id"] ?? NULL,
                 "producto_id" => $item["producto_id"],
                 "cantidad" => $item["cantidad"],
             ];
 
             $salida_detalle = SalidaDetalle::create($dato_salida_detalle);
+            $lote = IngresoDetalle::findOrFail($salida_detalle->ingreso_detalle_id);
+
+            $cantidadSalida = (float) $item['cantidad'];
+            if ((float) $lote->disponible < $cantidadSalida) {
+                throw new \Exception(
+                    "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
+                );
+            }
+
+            $lote->update([
+                'cantidad_salida' => (float) $lote->cantidad_salida
+                    + $cantidadSalida,
+
+                'disponible' => (float) $lote->disponible
+                    - $cantidadSalida,
+            ]);
+
+
             $producto = Producto::findOrFail($salida_detalle->producto_id);
             $tipo_salida = TipoSalida::findOrFail($salida_detalle->tipo_salida_id);
             // REGISTRAR EGRESO STOCK
             $this->kardex_producto_service->registrarMovimiento(
                 $salida_producto->sucursal_id,
-                $salida_producto->almacen_id,
                 "SALIDA DE PRODUCTO",
                 "EGRESO",
-                $salida_detalle->id,
+                $lote->id,
                 $producto,
                 $salida_detalle->cantidad,
-                $producto->precio_compra,
+                $lote->costo,
                 $tipo_salida->nombre,
                 "SalidaDetalle",
                 $salida_detalle->id

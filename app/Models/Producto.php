@@ -26,7 +26,7 @@ class Producto extends Model
         "indefinido", // 0: CALCULAR EL FIN DE LA INSCRIPCIÓN, 1: DESCONTAR DÍAS DE LA INSCRIPCIÓN
         "stock_min",
         "imagen",
-        "activo",
+        "activo", // 0: INACTIVO, 1: ACTIVO
         "fecha_registro",
     ];
 

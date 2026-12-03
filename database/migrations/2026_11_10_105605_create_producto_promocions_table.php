@@ -22,6 +22,7 @@ return new class extends Migration
             $table->foreign("producto_id")->on("productos")->references("id");
             $table->foreign("promocion_id")->on("promocions")->references("id");
             $table->foreign("user_id")->on("users")->references("id");
+            $table->unique(['promocion_id', 'producto_id']);
         });
     }
 

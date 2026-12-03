@@ -5,7 +5,6 @@ export const useSalidaProductos = () => {
     const initialState = {
         id: 0,
         sucursal_id: "",
-        almacen_id: "",
         tipo_salida_id: "",
         cantidad: "",
         descripcion: "",
