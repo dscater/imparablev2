@@ -49,6 +49,7 @@ use App\Http\Controllers\IngresoFaltanteController;
 use App\Http\Controllers\IngresoPagoController;
 use App\Http\Controllers\IngresoProductoController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\ListaExpedidoController;
 use App\Http\Controllers\ListaHorarioController;
 use App\Http\Controllers\ListCondicionController;
@@ -388,6 +389,15 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::get("producto_sucursals/formato", [ProductoSucursalController::class, 'formato'])->name("producto_sucursals.formato");
     Route::post("producto_sucursals/cargaProductoSucursals", [ProductoSucursalController::class, 'cargaProductoSucursals'])->name("producto_sucursals.cargaProductoSucursals");
     Route::resource("producto_sucursals", ProductoSucursalController::class)->only(
+        ["index", "store", "edit", "show", "update", "destroy"]
+    );
+
+    // INSCRIPCIONS
+    Route::get("inscripcions/paginado", [InscripcionController::class, 'paginado'])->name("inscripcions.paginado");
+    Route::get("inscripcions/listado", [InscripcionController::class, 'listado'])->name("inscripcions.listado");
+    Route::post("inscripcions/pausar/{inscripcion}", [InscripcionController::class, 'pausar'])->name("inscripcions.pausar");
+    Route::post("inscripcions/reanudar/{inscripcion}", [InscripcionController::class, 'reanudar'])->name("inscripcions.reanudar");
+    Route::resource("inscripcions", InscripcionController::class)->only(
         ["index", "store", "edit", "show", "update", "destroy"]
     );
 

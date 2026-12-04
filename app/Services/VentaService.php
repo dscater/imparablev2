@@ -75,6 +75,7 @@ class VentaService
             "sucursal:id,nombre",
             "cliente.tipo_documento",
             "user:id,nombre,paterno,materno",
+            "venta_metodos.metodo_pago:id,nombre",
         ])
             ->select("ventas.*")
             ->where("status", 1);

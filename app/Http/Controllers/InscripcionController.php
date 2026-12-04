@@ -2,9 +2,251 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\InscripcionPausaRequest;
+use App\Http\Requests\InscripcionStoreRequest;
+use App\Http\Requests\InscripcionUpdateRequest;
+use App\Models\Inscripcion;
+use App\Models\User;
+use App\Services\InscripcionService;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response as ResponseInertia;
+use App\Models\InscripcionPausa;
+use Carbon\Carbon;
 
 class InscripcionController extends Controller
 {
-    //
+    public function __construct(private InscripcionService $inscripcionService) {}
+
+    /**
+     * Página index
+     *
+     * @return Response
+     */
+    public function index(): ResponseInertia
+    {
+        return Inertia::render("Admin/Inscripcions/Index");
+    }
+
+    /**
+     * Listado de inscripcions sin ids: 1 y 2
+     *
+     * @return JsonResponse
+     */
+    public function listado(): JsonResponse
+    {
+        return response()->JSON([
+            "inscripcions" => $this->inscripcionService->listado()
+        ]);
+    }
+
+    public function paginado(Request $request)
+    {
+        $perPage = $request->perPage;
+        $page = (int)($request->input("page", 1));
+        $search = (string)$request->input("search", "");
+        $orderBy = $request->orderBy;
+        $orderAsc = $request->orderAsc;
+
+        $columnsSerachLike = [
+            "nombre",
+            "descripcion",
+        ];
+        $columnsFilter = [];
+        $columnsBetweenFilter = [];
+        $arrayOrderBy = [];
+        if ($orderBy && $orderAsc) {
+            $arrayOrderBy = [
+                [$orderBy, $orderAsc]
+            ];
+        }
+
+        $inscripcions = $this->inscripcionService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        return response()->JSON([
+            "data" => $inscripcions->items(),
+            "total" => $inscripcions->total(),
+            "lastPage" => $inscripcions->lastPage()
+        ]);
+    }
+
+    /**
+     * Registrar un nuevo inscripcion
+     *
+     * @param InscripcionStoreRequest $request
+     * @return RedirectResponse|Response
+     */
+    public function store(InscripcionStoreRequest $request): RedirectResponse|Response
+    {
+        DB::beginTransaction();
+        try {
+            // crear el Inscripcion
+            $this->inscripcionService->crear($request->validated());
+            DB::commit();
+            return redirect()->route("inscripcions.index")->with("bien", "Registro realizado");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw ValidationException::withMessages([
+                'error' =>  $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function pausar(
+        Inscripcion $inscripcion,
+        InscripcionPausaRequest $request
+    ) {
+        DB::beginTransaction();
+        try {
+            $this->inscripcionService->pausar(
+                $request->validated(),
+                $inscripcion
+            );
+            DB::commit();
+            return redirect()
+                ->route('inscripcions.index')
+                ->with('bien', 'Pausa registrada correctamente.');
+        } catch (ValidationException $e) {
+
+            DB::rollBack();
+
+            throw $e;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw ValidationException::withMessages([
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function reanudar(Inscripcion $inscripcion)
+    {
+        DB::transaction(function () use ($inscripcion) {
+
+            // Volver a consultar y bloquear la inscripción
+            $inscripcion = Inscripcion::with('producto')
+                ->where('status', 1)
+                ->lockForUpdate()
+                ->findOrFail($inscripcion->id);
+
+            if ((int) $inscripcion->estado !== 2) {
+                throw ValidationException::withMessages([
+                    'inscripcion' => 'La inscripción no se encuentra pausada.',
+                ]);
+            }
+
+            $pausa = InscripcionPausa::where('inscripcion_id', $inscripcion->id)
+                ->where('estado', 'ACTIVA')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$pausa) {
+                throw ValidationException::withMessages([
+                    'pausa' => 'No existe una pausa activa para esta inscripción.',
+                ]);
+            }
+
+            $hoy = Carbon::today();
+
+            $fechaInicioPausa = Carbon::parse($pausa->fecha_inicio)->startOfDay();
+
+            if ($fechaInicioPausa->gt($hoy)) {
+                throw ValidationException::withMessages([
+                    'pausa' => 'La pausa todavía no ha comenzado.',
+                ]);
+            }
+
+            $diasPausaReal = (int) $fechaInicioPausa->diffInDays($hoy);
+
+            $esIndefinido = (int) $inscripcion->producto?->indefinido === 1;
+
+            if (!$esIndefinido && !$pausa->fecha_fin_anterior) {
+                throw ValidationException::withMessages([
+                    'pausa' => 'No se encontró la fecha de vencimiento anterior.',
+                ]);
+            }
+
+            $fechaFinNueva = null;
+
+            if (!$esIndefinido) {
+                $fechaFinNueva = Carbon::parse($pausa->fecha_fin_anterior)
+                    ->startOfDay()
+                    ->addDays($diasPausaReal);
+
+                $inscripcion->fecha_fin = $fechaFinNueva->toDateString();
+            }
+
+            $pausa->update([
+                'estado' => 'FINALIZADA',
+                'fecha_fin_nueva' => $fechaFinNueva?->toDateString(),
+                'fecha_reactivacion' => now(),
+            ]);
+
+            $inscripcion->estado = 1;
+            $inscripcion->save();
+        });
+
+        return back()->with('bien', 'La inscripción fue reanudada correctamente.');
+    }
+    /**
+     * Mostrar un inscripcion
+     *
+     * @param Inscripcion $inscripcion
+     * @return JsonResponse
+     */
+    public function show(Inscripcion $inscripcion): JsonResponse
+    {
+        return response()->JSON($inscripcion);
+    }
+
+    public function update(Inscripcion $inscripcion, InscripcionUpdateRequest $request)
+    {
+        DB::beginTransaction();
+        try {
+            // actualizar inscripcion
+            $this->inscripcionService->actualizar($request->validated(), $inscripcion);
+            DB::commit();
+            return redirect()->route("inscripcions.index")->with("bien", "Registro actualizado");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            // Log::debug($e->getMessage());
+            throw ValidationException::withMessages([
+                'error' =>  $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Eliminar inscripcion
+     *
+     * @param Inscripcion $inscripcion
+     * @return JsonResponse|Response
+     */
+    public function destroy(Inscripcion $inscripcion, Request $request): JsonResponse|Response|RedirectResponse
+    {
+        DB::beginTransaction();
+        try {
+            $this->inscripcionService->eliminar($inscripcion);
+            DB::commit();
+            if ($request->ajax())
+                return response()->JSON([
+                    'sw' => true,
+                    'message' => 'El registro se eliminó correctamente'
+                ], 200);
+
+            return redirect()->route("inscripcions.index")->with("bien", "Registro actualizado");
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw ValidationException::withMessages([
+                'error' =>  $e->getMessage(),
+            ]);
+        }
+    }
 }

@@ -225,6 +225,15 @@ onUnmounted(() => {
                     ></ItemMenu>
                     <ItemMenu
                         v-if="
+                            permisos == '*' ||
+                            permisos.includes('inscripcions.index')
+                        "
+                        :label="'Inscripciones'"
+                        :ruta="'inscripcions.index'"
+                        :icon="'fa fa-id-card'"
+                    ></ItemMenu>
+                    <ItemMenu
+                        v-if="
                             permisos == '*' || permisos.includes('ventas.index')
                         "
                         :label="'Ventas'"

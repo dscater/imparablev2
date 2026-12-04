@@ -168,11 +168,11 @@ const asignarProductos = (item) => {
 
                 <div class="row g-3">
                     <div
-                        class="col-12 col-md-6 col-xl-4"
+                        class="col-12 col-sm-6 col-lg-4 col-xxl-3"
                         v-for="item in listPromociones"
                         :key="item.id"
                     >
-                        <div class="card h-100 shadow-sm border-0">
+                        <div class="card shadow-sm border-0">
                             <!-- ENCABEZADO -->
                             <div
                                 class="card-header border-bottom-0 py-3"
@@ -187,7 +187,7 @@ const asignarProductos = (item) => {
                                 >
                                     <div class="flex-grow-1">
                                         <h6
-                                            class="fw-bold mb-1 text-md"
+                                            class="fw-bold mb-1"
                                             :class="
                                                 item.estado == 1
                                                     ? 'text-success'
@@ -197,7 +197,7 @@ const asignarProductos = (item) => {
                                             {{ item.nombre }}
                                         </h6>
 
-                                        <small class="text-muted text-xs">
+                                        <small class="text-muted">
                                             {{
                                                 item.descripcion ||
                                                 "Sin descripción"
@@ -222,127 +222,133 @@ const asignarProductos = (item) => {
                                 </div>
                             </div>
 
-                            <!-- CUERPO -->
+                            <!-- CUERPO PRINCIPAL -->
                             <div class="card-body">
-                                <!-- TIPO Y CONDICIÓN -->
+                                <!-- INFORMACIÓN PRINCIPAL -->
                                 <div class="d-flex flex-wrap gap-2 mb-3">
                                     <span class="badge text-bg-primary">
                                         {{ item.tipo }}
                                     </span>
 
-                                    <span class="badge text-bg-secondary">
-                                        {{ item.condicion }}
-                                    </span>
-
                                     <span
-                                        class="badge"
-                                        :class="
-                                            item.indefinido == 1
-                                                ? 'bgPrecargado text1'
-                                                : 'text-bg-light border text-dark'
-                                        "
+                                        class="badge text-bg-light border text-dark"
                                     >
                                         {{
-                                            item.indefinido == 1
-                                                ? "INDEFINIDO"
-                                                : "FECHA LIMITADA"
+                                            item.producto_promocions_count ?? 0
                                         }}
+                                        asignados
                                     </span>
                                 </div>
 
                                 <!-- DESCUENTO -->
-                                <div class="row g-2 mb-3">
-                                    <div class="col-6">
-                                        <div class="border rounded p-2 h-100">
-                                            <small
-                                                class="text-muted d-block text-sm"
-                                            >
-                                                Descuento
-                                            </small>
+                                <div class="border rounded p-3 text-center">
+                                    <small class="text-muted d-block"
+                                        >Descuento</small
+                                    >
 
-                                            <h4
-                                                class="fw-bold text-success mb-0"
-                                            >
-                                                <template
-                                                    v-if="
-                                                        item.porcentaje_monto ==
-                                                        'PORCENTAJE'
-                                                    "
-                                                >
-                                                    {{ item.porcentaje }}%
-                                                </template>
+                                    <h3 class="fw-bold text-success mb-0">
+                                        <template
+                                            v-if="
+                                                item.porcentaje_monto ==
+                                                'PORCENTAJE'
+                                            "
+                                        >
+                                            {{ item.porcentaje }}%
+                                        </template>
 
-                                                <template v-else>
-                                                    Bs. {{ item.monto }}
-                                                </template>
-                                            </h4>
+                                        <template v-else>
+                                            Bs. {{ item.monto }}
+                                        </template>
+                                    </h3>
 
-                                            <small class="text-muted text-xs">
-                                                {{ item.porcentaje_monto }}
-                                            </small>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-6">
-                                        <div class="border rounded p-2 h-100">
-                                            <small
-                                                class="text-muted d-block text-sm"
-                                            >
-                                                Productos asignados
-                                            </small>
-
-                                            <h4
-                                                class="fw-bold text-primary mb-0"
-                                            >
-                                                {{
-                                                    item.producto_promocions_count ??
-                                                    0
-                                                }}
-                                            </h4>
-
-                                            <small class="text-muted text-xs">
-                                                Productos
-                                            </small>
-                                        </div>
-                                    </div>
+                                    <small class="text-muted">
+                                        {{ item.porcentaje_monto }}
+                                    </small>
                                 </div>
 
-                                <!-- FECHAS -->
-                                <div class="border-top pt-2">
-                                    <div
-                                        class="d-flex justify-content-between mb-2"
+                                <!-- DETALLES DESPLEGABLES -->
+                                <div class="mt-3">
+                                    <button
+                                        class="btn btn-light border btn-sm w-100 d-flex justify-content-between align-items-center"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        :data-bs-target="
+                                            '#detalle-promocion-' + item.id
+                                        "
+                                        :aria-controls="
+                                            'detalle-promocion-' + item.id
+                                        "
+                                        aria-expanded="false"
                                     >
-                                        <small class="text-muted">
+                                        <span>
                                             <i
-                                                class="fas fa-calendar-alt me-1"
+                                                class="fas fa-info-circle me-1"
                                             ></i>
-                                            Fecha inicio
-                                        </small>
+                                            Ver detalles de la promoción
+                                        </span>
 
-                                        <small class="fw-semibold">
-                                            {{ item.fecha_ini }}
-                                        </small>
-                                    </div>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
 
                                     <div
-                                        v-if="item.indefinido == 0"
-                                        class="d-flex justify-content-between"
+                                        class="collapse"
+                                        :id="'detalle-promocion-' + item.id"
                                     >
-                                        <small class="text-muted">
-                                            <i
-                                                class="fas fa-calendar-check me-1"
-                                            ></i>
-                                            Fecha fin
-                                        </small>
+                                        <div class="border rounded p-3 mt-2">
+                                            <div
+                                                class="d-flex justify-content-between mb-2"
+                                            >
+                                                <small class="text-muted"
+                                                    >Condición</small
+                                                >
+                                                <small class="fw-semibold">
+                                                    {{ item.condicion }}
+                                                </small>
+                                            </div>
 
-                                        <small class="fw-semibold">
-                                            {{ item.fecha_fin }}
-                                        </small>
+                                            <div
+                                                class="d-flex justify-content-between mb-2"
+                                            >
+                                                <small class="text-muted"
+                                                    >Modalidad</small
+                                                >
+                                                <small class="fw-semibold">
+                                                    {{
+                                                        item.indefinido == 1
+                                                            ? "INDEFINIDO"
+                                                            : "FECHA LIMITADA"
+                                                    }}
+                                                </small>
+                                            </div>
+
+                                            <div
+                                                class="d-flex justify-content-between mb-2"
+                                            >
+                                                <small class="text-muted"
+                                                    >Fecha inicio</small
+                                                >
+                                                <small class="fw-semibold">
+                                                    {{ item.fecha_ini }}
+                                                </small>
+                                            </div>
+
+                                            <div
+                                                v-if="item.indefinido == 0"
+                                                class="d-flex justify-content-between"
+                                            >
+                                                <small class="text-muted"
+                                                    >Fecha fin</small
+                                                >
+                                                <small class="fw-semibold">
+                                                    {{ item.fecha_fin }}
+                                                </small>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- ACCIONES -->
+                            <!-- ACCIONES SIEMPRE VISIBLES -->
                             <div class="card-footer bg-white border-top-0 pt-0">
                                 <button
                                     type="button"

@@ -21,15 +21,12 @@ return new class extends Migration
             $table->string("declaracion_jurada")->nullable(); // SI LA EDAD DEL INSCRITO ES MENOR A 18 AÑOS
             $table->date("fecha_inicio");
             $table->integer("estado")->default(1); //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
-            $table->date("fecha_pausa")->nullable();
-            $table->integer("dias_pausa")->nullable();
-            $table->text("justificacion_pausa")->nullable();
             $table->integer("dias_restantes");
             $table->date("fecha_fin")->nullable();
             $table->date("fecha");
             $table->time("hora");
             $table->unsignedBigInteger("user_id");
-            $table->unsignedBigInteger("user_pausa_id")->nullable();
+            $table->integer("status")->default(1); //0: ELIMINADO, 1:ACTIVO
             $table->timestamps();
 
             $table->foreign("sucursal_id")->on("sucursals")->references("id");
@@ -38,7 +35,6 @@ return new class extends Migration
             $table->foreign("producto_id")->on("productos")->references("id");
             $table->foreign("venta_detalle_id")->on("venta_detalles")->references("id");
             $table->foreign("user_id")->on("users")->references("id");
-            $table->foreign("user_pausa_id")->on("users")->references("id");
         });
     }
 

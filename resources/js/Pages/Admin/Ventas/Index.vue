@@ -21,7 +21,7 @@ const headers = [
         width: "4%",
     },
     {
-        label: "ALMACÉN-SUCURSAL",
+        label: "SUCURSAL",
         key: "ubicacion",
         sortable: true,
     },
@@ -41,8 +41,8 @@ const headers = [
         sortable: true,
     },
     {
-        label: "TIPO DE PAGO",
-        key: "tipo_pago",
+        label: "MÉTODO(S) DE PAGO",
+        key: "venta_metodos",
         sortable: true,
     },
     {
@@ -237,21 +237,28 @@ function tablaConError() {
                                 <span class="text-dark text-sm">{{
                                     item.sucursal?.nombre
                                 }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
-                                    item.sucursal?.nombre
-                                }}</span>
                             </template>
 
                             <template #cliente="{ item }">
                                 <span class="text-dark text-sm">{{
-                                    item.cliente?.nombre
+                                    item.cliente ? item.cliente.nombre : "S/N"
                                 }}</span
                                 ><br />
-                                <span class="text-dark text-sm"
-                                    >{{ item.cliente?.tipo_documento?.nombre }}
+                                <span
+                                    class="text-dark text-sm"
+                                    v-if="item.cliente"
+                                >
                                     {{ item.nit_ci }}</span
                                 >
+                            </template>
+                            <template #venta_metodos="{ item }">
+                                <div
+                                    v-for="item in item.venta_metodos"
+                                    v-if="item.venta_metodos.length > 0"
+                                >
+                                    {{ item.metodo_pago.nombre }}
+                                </div>
+                                <div v-else><i class="fa fa-minus"></i></div>
                             </template>
                             <template #total="{ item }">
                                 <span class="fw-bold fs-6 badge bg-success">{{
