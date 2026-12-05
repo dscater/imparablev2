@@ -23,7 +23,6 @@ class ConfiguracionService
         $old_area = clone $configuracion;
 
         $configuracion = Configuracion::first();
-        Log::debug("AAA");
 
         if (!$configuracion) {
             $configuracion = Configuracion::create([
@@ -49,12 +48,10 @@ class ConfiguracionService
             ]);
         }
 
-        Log::debug("BBB");
         // cargar logo
         if ($datos["logo"] && !is_string($datos["logo"])) {
             $this->cargarLogo($configuracion, $datos["logo"]);
         }
-        Log::debug("BBB");
 
         return $configuracion;
     }

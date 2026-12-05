@@ -397,6 +397,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::get("inscripcions/listado", [InscripcionController::class, 'listado'])->name("inscripcions.listado");
     Route::post("inscripcions/pausar/{inscripcion}", [InscripcionController::class, 'pausar'])->name("inscripcions.pausar");
     Route::post("inscripcions/reanudar/{inscripcion}", [InscripcionController::class, 'reanudar'])->name("inscripcions.reanudar");
+    Route::post("inscripcions/enviarQr/{inscripcion}", [InscripcionController::class, 'enviarQr'])->name("inscripcions.enviarQr");
     Route::resource("inscripcions", InscripcionController::class)->only(
         ["index", "store", "edit", "show", "update", "destroy"]
     );

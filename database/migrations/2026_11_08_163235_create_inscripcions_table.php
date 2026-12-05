@@ -25,6 +25,7 @@ return new class extends Migration
             $table->date("fecha_fin")->nullable();
             $table->date("fecha");
             $table->time("hora");
+            $table->timestamp("qr_enviado_at")->nullable();
             $table->unsignedBigInteger("user_id");
             $table->integer("status")->default(1); //0: ELIMINADO, 1:ACTIVO
             $table->timestamps();

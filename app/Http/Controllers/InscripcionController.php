@@ -21,6 +21,9 @@ use Inertia\Inertia;
 use Inertia\Response as ResponseInertia;
 use App\Models\InscripcionPausa;
 use Carbon\Carbon;
+use App\Mail\InscripcionQrMail;
+use App\Services\InscripcionQrService;
+use Illuminate\Support\Facades\Mail;
 
 class InscripcionController extends Controller
 {
@@ -247,6 +250,67 @@ class InscripcionController extends Controller
             throw ValidationException::withMessages([
                 'error' =>  $e->getMessage(),
             ]);
+        }
+    }
+
+    public function enviarQr(Inscripcion $inscripcion)
+    {
+        // Verificar que la inscripción no esté eliminada
+        if ($inscripcion->status != 1) {
+            return back()->with('error', 'Inscripción no disponible.');
+        }
+
+        // Solo enviar QR de inscripciones activas
+        if ($inscripcion->estado != 1) {
+            return back()->with(
+                'error',
+                'La inscripción debe estar activa para enviar el QR.'
+            );
+        }
+
+        // Cargar relaciones
+        $inscripcion->loadMissing([
+            'cliente',
+            'producto'
+        ]);
+
+        // Obtener correo del cliente
+        $correo = $inscripcion->cliente?->correo;
+
+        if (!$correo || !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+            return back()->with(
+                'error',
+                'El cliente no tiene un correo electrónico válido.'
+            );
+        }
+
+        try {
+
+            // Generar código QR
+            $tarjeta = $this->inscripcionService->generarTarjeta($inscripcion);
+
+            // Enviar correo
+            Mail::to($correo)->send(
+                new InscripcionQrMail($inscripcion, $tarjeta)
+            );
+
+            // Registrar fecha de envío
+            $inscripcion->update([
+                'qr_enviado_at' => now()
+            ]);
+
+            return back()->with(
+                'bien',
+                'Código QR enviado correctamente a ' . $correo
+            );
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            return back()->with(
+                'error',
+                'No fue posible enviar el código QR.'
+            );
         }
     }
 }

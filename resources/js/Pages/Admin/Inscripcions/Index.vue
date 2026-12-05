@@ -117,16 +117,63 @@ const updateSinLimpiar = async () => {
 //     });
 // };
 
-const eliminarInscripcion = (item) => {
-    inscripcionSeleccionada.value = item;
-    muestra_eliminar.value = true;
-};
+const enviandoQr = ref(null);
 
-const muestra_productos = ref(false);
-const asignarProductos = (item) => {
-    setInscripcion(item);
-    // Aquí puedes abrir tu modal de asignación
-    muestra_productos.value = true;
+const enviarQr = (item) => {
+    if (!item.cliente?.correo) {
+        Swal.fire(
+            "Atención",
+            "El cliente no tiene correo electrónico registrado.",
+            "warning",
+        );
+
+        return;
+    }
+
+    Swal.fire({
+        title: "¿Enviar código QR?",
+        text: `Se enviará al correo ${item.cliente.correo}`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Sí, enviar",
+        cancelButtonText: "Cancelar",
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+
+        enviandoQr.value = item.id;
+
+        router.post(
+            route("inscripcions.enviarQr", item.id),
+            {},
+            {
+                preserveScroll: true,
+
+                onSuccess: (page) => {
+                    const flash = page.props.flash;
+
+                    if (flash?.bien) {
+                        Swal.fire("¡Correcto!", flash.bien, "success");
+                    } else if (flash?.error) {
+                        Swal.fire("Atención", flash.error, "warning");
+                    }
+                },
+
+                onError: (errors) => {
+                    const mensaje = Object.values(errors).flat().join("\n");
+
+                    Swal.fire(
+                        "Error",
+                        mensaje || "Ocurrió un error al procesar la solicitud.",
+                        "error",
+                    );
+                },
+
+                onFinish: () => {
+                    enviandoQr.value = null;
+                },
+            },
+        );
+    });
 };
 </script>
 <template>
@@ -580,6 +627,27 @@ const asignarProductos = (item) => {
                                     >
                                         <i class="fas fa-eye me-1"></i>
                                         Ver
+                                    </button>
+                                    <!-- ENVIAR QR -->
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-dark"
+                                        :disabled="
+                                            !item.cliente?.correo ||
+                                            item.estado != 1 ||
+                                            enviandoQr === item.id
+                                        "
+                                        @click="enviarQr(item)"
+                                    >
+                                        <i class="fas fa-qrcode me-1"></i>
+
+                                        {{
+                                            enviandoQr === item.id
+                                                ? "Enviando..."
+                                                : item.qr_enviado_at
+                                                  ? "Reenviar código QR"
+                                                  : "Enviar código QR"
+                                        }}
                                     </button>
 
                                     <!-- PAUSAR -->

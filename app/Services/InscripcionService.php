@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Configuracion;
 use App\Services\HistorialAccionService;
 use App\Models\Inscripcion;
 use App\Models\Producto;
@@ -15,6 +16,9 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use App\Models\InscripcionPausa;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class InscripcionService
 {
@@ -115,6 +119,405 @@ class InscripcionService
         return $inscripcion;
     }
 
+    public function generarQr(Inscripcion $inscripcion): string
+    {
+        $codigo = $inscripcion->user_cliente ?? NULL;
+        if (!$codigo) {
+            throw new \RuntimeException("No se encontró el código de usuario del cliente");
+        }
+        $configuracion = Configuracion::first();
+        $logo = "/imgs/" . $configuracion->logo;
+        // debido a la configuracion de QrCode que ya apunta a la ruta principal del sistema
+        if (!file_exists(public_path($logo))) {
+            throw new \RuntimeException('No se encontró el logo del gimnasio.');
+        }
+
+        return QrCode::format('png')
+            ->errorCorrection('H')
+            ->size(500)
+            ->margin(2)
+            // debido a la configuracion de QrCode que ya apunta a la ruta principal del sistema
+            ->merge("/public/" . $logo, 0.20)
+            ->generate($codigo);
+    }
+
+    public function generarTarjeta(Inscripcion $inscripcion): string
+    {
+        $codigo = $inscripcion->user_cliente->codigo ?? NULL;
+        if (!$codigo) {
+            throw new \RuntimeException("No se encontró el código de usuario del cliente");
+        }
+
+        // ==========================================
+        // CONFIGURACIÓN
+        // ==========================================
+
+        $ancho = 900;
+        $alto = 1200;
+
+        $logoPath = public_path('imgs/logo.png');
+
+        $fontRegular = public_path('imgs/fonts/DejaVuSans.ttf');
+        $fontBold = public_path('imgs/fonts/DejaVuSans-Bold.ttf');
+
+        foreach ([$logoPath, $fontRegular, $fontBold] as $archivo) {
+            if (!file_exists($archivo)) {
+                throw new \RuntimeException(
+                    "No se encontró el archivo: {$archivo}"
+                );
+            }
+        }
+
+        if (!function_exists('imagettftext')) {
+            throw new \RuntimeException(
+                'GD necesita estar compilado con soporte FreeType.'
+            );
+        }
+
+        // ==========================================
+        // GENERAR QR
+        // ==========================================
+
+        $qrPng = QrCode::format('png')
+            ->errorCorrection('H')
+            ->size(600)
+            ->margin(3)
+            ->generate($codigo);
+
+        $qr = imagecreatefromstring($qrPng);
+
+        if (!$qr) {
+            throw new \RuntimeException('No se pudo generar el QR.');
+        }
+
+        // ==========================================
+        // CREAR LIENZO
+        // ==========================================
+
+        $imagen = imagecreatetruecolor($ancho, $alto);
+
+        imagealphablending($imagen, true);
+        imagesavealpha($imagen, true);
+
+        $blanco = imagecolorallocate($imagen, 255, 255, 255);
+        $negro = imagecolorallocate($imagen, 25, 29, 33);
+        $gris = imagecolorallocate($imagen, 110, 115, 120);
+        $grisClaro = imagecolorallocate($imagen, 245, 246, 247);
+        $verde = imagecolorallocate($imagen, 42, 174, 70);
+
+        imagefill($imagen, 0, 0, $blanco);
+
+        // Franja superior
+        imagefilledrectangle(
+            $imagen,
+            0,
+            0,
+            $ancho,
+            18,
+            $verde
+        );
+
+        // ==========================================
+        // LOGO DEL GIMNASIO
+        // ==========================================
+
+        $logo = imagecreatefrompng($logoPath);
+
+        if (!$logo) {
+            throw new \RuntimeException('No se pudo abrir el logo.');
+        }
+
+        $logoW = imagesx($logo);
+        $logoH = imagesy($logo);
+
+        $maxLogoW = 330;
+        $maxLogoH = 170;
+
+        $ratio = min(
+            $maxLogoW / $logoW,
+            $maxLogoH / $logoH
+        );
+
+        $newLogoW = (int) ($logoW * $ratio);
+        $newLogoH = (int) ($logoH * $ratio);
+
+        $logoRedimensionado = imagecreatetruecolor(
+            $newLogoW,
+            $newLogoH
+        );
+
+        imagealphablending($logoRedimensionado, false);
+        imagesavealpha($logoRedimensionado, true);
+
+        $transparente = imagecolorallocatealpha(
+            $logoRedimensionado,
+            255,
+            255,
+            255,
+            127
+        );
+
+        imagefill($logoRedimensionado, 0, 0, $transparente);
+
+        imagecopyresampled(
+            $logoRedimensionado,
+            $logo,
+            0,
+            0,
+            0,
+            0,
+            $newLogoW,
+            $newLogoH,
+            $logoW,
+            $logoH
+        );
+
+        imagecopy(
+            $imagen,
+            $logoRedimensionado,
+            (int) (($ancho - $newLogoW) / 2),
+            55,
+            0,
+            0,
+            $newLogoW,
+            $newLogoH
+        );
+
+        // ==========================================
+        // ENCABEZADO
+        // ==========================================
+
+        $this->textoCentrado(
+            $imagen,
+            'IDENTIFICACIÓN DE CLIENTE',
+            270,
+            25,
+            $negro,
+            $fontBold
+        );
+
+        $this->textoCentrado(
+            $imagen,
+            'Tu acceso al gimnasio',
+            310,
+            17,
+            $gris,
+            $fontRegular
+        );
+
+        // ==========================================
+        // QR CON MARCO
+        // ==========================================
+
+        $qrSize = 490;
+        $qrX = (int) (($ancho - $qrSize) / 2);
+        $qrY = 355;
+
+        // Fondo verde del marco
+        imagefilledrectangle(
+            $imagen,
+            $qrX - 12,
+            $qrY - 12,
+            $qrX + $qrSize + 12,
+            $qrY + $qrSize + 12,
+            $verde
+        );
+
+        // Fondo blanco
+        imagefilledrectangle(
+            $imagen,
+            $qrX - 5,
+            $qrY - 5,
+            $qrX + $qrSize + 5,
+            $qrY + $qrSize + 5,
+            $blanco
+        );
+
+        imagecopyresampled(
+            $imagen,
+            $qr,
+            $qrX,
+            $qrY,
+            0,
+            0,
+            $qrSize,
+            $qrSize,
+            imagesx($qr),
+            imagesy($qr)
+        );
+
+        // ==========================================
+        // LOGO CENTRAL DEL QR
+        // ==========================================
+
+        // Fondo blanco para proteger el logo
+        $centroX = (int) ($ancho / 2);
+        $centroY = (int) ($qrY + $qrSize / 2);
+
+        imagefilledellipse(
+            $imagen,
+            $centroX,
+            $centroY,
+            115,
+            115,
+            $blanco
+        );
+
+        $logoCentroW = 85;
+        $logoCentroH = (int) (
+            $logoCentroW * $logoH / $logoW
+        );
+
+        $logoCentroH = min($logoCentroH, 75);
+
+        imagecopyresampled(
+            $imagen,
+            $logo,
+            $centroX - (int) ($logoCentroW / 2),
+            $centroY - (int) ($logoCentroH / 2),
+            0,
+            0,
+            $logoCentroW,
+            $logoCentroH,
+            $logoW,
+            $logoH
+        );
+
+        // ==========================================
+        // CÓDIGO DEL CLIENTE
+        // ==========================================
+
+        // El código está almacenado en User
+        $codigoCliente = $inscripcion->user_cliente?->codigo
+            ?? 'SIN CÓDIGO';
+
+        $codigoY = 910;
+
+        imagefilledrectangle(
+            $imagen,
+            100,
+            885,
+            800,
+            1015,
+            $negro
+        );
+
+        $this->textoCentrado(
+            $imagen,
+            'CÓDIGO DE CLIENTE',
+            935,
+            20,
+            $blanco,
+            $fontBold
+        );
+
+        $this->textoCentrado(
+            $imagen,
+            $codigoCliente,
+            985,
+            40,
+            $blanco,
+            $fontBold
+        );
+
+        // ==========================================
+        // INFORMACIÓN DEL PLAN
+        // ==========================================
+
+        imagefilledrectangle(
+            $imagen,
+            60,
+            1040,
+            840,
+            1135,
+            $grisClaro
+        );
+
+        $plan = $inscripcion->producto?->nombre ?? 'Sin plan';
+
+        $this->textoCentrado(
+            $imagen,
+            $plan,
+            1078,
+            20,
+            $negro,
+            $fontBold
+        );
+
+        $fechaInicio = $inscripcion->fecha_inicio ?? '-';
+
+        $fechaFin = $inscripcion->producto?->indefinido == 1
+            ? 'VIGENCIA INDEFINIDA'
+            : ($inscripcion->fecha_fin ?? '-');
+
+        $this->textoCentrado(
+            $imagen,
+            "Inicio: {$fechaInicio}  |  Fin: {$fechaFin}",
+            1115,
+            15,
+            $gris,
+            $fontRegular
+        );
+
+        // ==========================================
+        // PIE DE TARJETA
+        // ==========================================
+
+        $this->textoCentrado(
+            $imagen,
+            'PRESENTA ESTE CÓDIGO AL INGRESAR',
+            1170,
+            17,
+            $verde,
+            $fontBold
+        );
+
+        // ==========================================
+        // EXPORTAR PNG EN MEMORIA
+        // ==========================================
+
+        ob_start();
+
+        imagepng($imagen, null, 9);
+
+        $resultado = ob_get_clean();
+
+        // Liberar memoria
+        imagedestroy($imagen);
+        imagedestroy($qr);
+        imagedestroy($logo);
+        imagedestroy($logoRedimensionado);
+
+        return $resultado;
+    }
+
+    private function textoCentrado(
+        $imagen,
+        string $texto,
+        int $y,
+        int $size,
+        int $color,
+        string $font
+    ): void {
+        $bbox = imagettfbbox($size, 0, $font, $texto);
+
+        $textoAncho = $bbox[2] - $bbox[0];
+
+        $x = (int) (
+            (imagesx($imagen) - $textoAncho) / 2
+        );
+
+        imagettftext(
+            $imagen,
+            $size,
+            0,
+            $x,
+            $y,
+            $color,
+            $font,
+            $texto
+        );
+    }
     /**
      * Actualizar inscripcion
      *

@@ -20,6 +20,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 class VentaService
 {
@@ -33,7 +34,8 @@ class VentaService
         private MovimientoCajaService $movimiento_caja_service,
         private TipoVentaService $tipo_venta_service,
         private UserService $user_service,
-        private VentaLoteService $venta_lote_service
+        private VentaLoteService $venta_lote_service,
+        private InscripcionService $inscripcion_service
     ) {}
 
     public function listado($fecha_ini = null, $fecha_fin = null): Collection
@@ -331,7 +333,9 @@ class VentaService
                     $cliente = Cliente::find($elem["cliente_id"]);
                     $user_cliente = $this->user_service->existeUserCliente($cliente->ci, $cliente->ci_exp);
                     if (!$user_cliente) {
+                        $codigo = $cliente->id . '-' . $cliente->ci;
                         $user_cliente = $this->user_service->crear([
+                            "codigo" => $codigo,
                             "nombre" => mb_strtoupper($cliente->nombre),
                             "paterno" => mb_strtoupper($cliente->paterno),
                             "materno" => mb_strtoupper($cliente->materno),
