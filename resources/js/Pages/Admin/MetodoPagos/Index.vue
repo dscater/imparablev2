@@ -25,6 +25,11 @@ const headers = [
         sortable: true,
     },
     {
+        label: "AFECTA EFECTIVO",
+        key: "afecta_efectivo",
+        sortable: true,
+    },
+    {
         label: "DESCRIPCIÓN",
         key: "descripcion",
         sortable: true,
@@ -199,6 +204,19 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #afecta_efectivo="{ item }">
+                                <span
+                                    class="badge text-xs"
+                                    :class="{
+                                        bgDarkPrincipal:
+                                            item.afecta_efectivo == 0,
+                                        bgActivo: item.afecta_efectivo == 1,
+                                    }"
+                                    >{{
+                                        item.afecta_efectivo == 1 ? "SI" : "NO"
+                                    }}</span
+                                >
+                            </template>
                             <template #icon="{ item }">
                                 <span class="fs-5"
                                     ><i :class="item.icon"></i

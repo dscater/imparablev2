@@ -2,6 +2,8 @@
 import MiModal from "@/Components/MiModal.vue";
 import { useForm, usePage } from "@inertiajs/vue3";
 import { watch, ref, computed, onMounted, nextTick } from "vue";
+import { ElPopover } from "element-plus";
+import "element-plus/es/components/popover/style/css";
 const props = defineProps({
     muestra_formulario: {
         type: Boolean,
@@ -158,6 +160,102 @@ onMounted(() => {});
                             </li>
                         </ul>
                     </div>
+                    <div class="col-md-6 mt-2">
+                        <label class=""
+                            >Afecta efectivo
+                            <el-popover :width="300" trigger="click">
+                                <template #reference>
+                                    <i
+                                        class="fa fa-info-circle cursor-pointer text-primary fs-6"
+                                    ></i>
+                                </template>
+                                <template #default>
+                                    <div
+                                        class="demo-rich-conent"
+                                        style="
+                                            display: flex;
+                                            gap: 16px;
+                                            flex-direction: column;
+                                        "
+                                    >
+                                        AFECTA EFECTIVO
+                                        <div>
+                                            <p
+                                                class="demo-rich-content__name"
+                                                style="
+                                                    margin: 0;
+                                                    font-weight: 500;
+                                                    color: var(--bgActivo);
+                                                "
+                                            >
+                                                <i class="fa fa-circle"></i>
+                                                SI
+                                            </p>
+                                            <p
+                                                class="demo-rich-content__mention"
+                                                style="
+                                                    margin: 0;
+                                                    font-size: 14px;
+                                                    color: var(--el-color-info);
+                                                "
+                                            >
+                                                El monto manejado existe
+                                                fisicamente en la CAJA
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p
+                                                class="demo-rich-content__name"
+                                                style="
+                                                    margin: 0;
+                                                    font-weight: 500;
+                                                    color: var(
+                                                        --bgDarkPrincipal
+                                                    );
+                                                "
+                                            >
+                                                <i class="fa fa-circle"></i>
+                                                NO
+                                            </p>
+                                            <p
+                                                class="demo-rich-content__mention"
+                                                style="
+                                                    margin: 0;
+                                                    font-size: 14px;
+                                                    color: var(--el-color-info);
+                                                "
+                                            >
+                                                El monto manejado no se
+                                                encuentra fisicamente en la CAJA
+                                            </p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </el-popover></label
+                        >
+                        <br />
+                        <el-switch
+                            size="large"
+                            active-text="SI"
+                            inactive-text="NO"
+                            v-model="form.afecta_efectivo"
+                            :active-value="1"
+                            :inactive-value="0"
+                            style="
+                                --el-switch-on-color: #13ce66;
+                                --el-switch-off-color: #1d1f21;
+                            "
+                        />
+                        <ul
+                            v-if="form.errors?.afecta_efectivo"
+                            class="d-block text-danger list-unstyled"
+                        >
+                            <li class="parsley-required">
+                                {{ form.errors?.afecta_efectivo }}
+                            </li>
+                        </ul>
+                    </div>
+
                     <div class="col-md-6 mt-2">
                         <label class="">Descripción del Método de Pago</label>
                         <el-input

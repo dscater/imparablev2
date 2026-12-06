@@ -8,7 +8,16 @@ class MetodoPago extends Model
 {
     protected $fillable = [
         "nombre",
+        "afecta_efectivo",
         "descripcion",
         "icon"
     ];
+
+    public function movimiento_metodos()
+    {
+        return $this->hasMany(
+            MovimientoMetodo::class,
+            'metodo_pago_id'
+        );
+    }
 }

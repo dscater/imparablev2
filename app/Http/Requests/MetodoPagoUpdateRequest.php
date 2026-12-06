@@ -24,6 +24,7 @@ class MetodoPagoUpdateRequest extends FormRequest
     {
         return [
             "nombre" => "required|unique:metodo_pagos,nombre," . $this->metodo_pago->id,
+            "afecta_efectivo" => "required",
             "descripcion" => "nullable|string",
             "icon" => "nullable|string",
         ];
@@ -33,6 +34,7 @@ class MetodoPagoUpdateRequest extends FormRequest
     {
         return [
             "nombre.required" => "Debes completar este campo",
+            "afecta_efectivo.required" => "Debes completar este campo",
             "descripcion.required" => "Debes completar este campo",
             "descripcion.string" => "Debes ingresar un texto valido",
             "icon.required" => "Debes completar este campo",

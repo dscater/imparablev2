@@ -84,6 +84,7 @@ class MetodoPagoService
     {
         $metodo_pago = MetodoPago::create([
             "nombre" => mb_strtoupper($datos["nombre"]),
+            "afecta_efectivo" => $datos["afecta_efectivo"],
             "descripcion" => mb_strtoupper($datos["descripcion"]),
             "icon" => $datos["icon"] ?? 'fa fa-minus',
         ]);
@@ -107,6 +108,7 @@ class MetodoPagoService
 
         $metodo_pago->update([
             "nombre" => mb_strtoupper($datos["nombre"]),
+            "afecta_efectivo" => $datos["afecta_efectivo"],
             "descripcion" => mb_strtoupper($datos["descripcion"]),
             "icon" => $datos["icon"] ?? 'fa fa-minus',
         ]);

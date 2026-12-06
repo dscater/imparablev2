@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('metodo_pagos', function (Blueprint $table) {
             $table->id();
             $table->string("nombre")->unique();
+            $table->boolean("afecta_efectivo")->default(false);
             $table->string("descripcion", 300)->nullable();
             $table->string("icon")->nullable();
             $table->timestamps();

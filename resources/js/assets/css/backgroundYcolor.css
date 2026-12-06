@@ -228,6 +228,10 @@ table .bg-principal,
     background-color: var(--bg5);
 }
 
+.bgDarkPrincipal {
+    background-color: var(--bgDarkPrincipal);
+}
+
 table .bg-dark-principal,
 .bg-dark-principal {
     background-color: var(--bgDarkPrincipal);
