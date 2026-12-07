@@ -16,6 +16,9 @@ return new class extends Migration
             $table->unsignedBigInteger("movimiento_caja_id");
             $table->unsignedBigInteger("metodo_pago_id");
             $table->decimal("monto", 24, 2);
+            $table->boolean('afecta_efectivo')
+                ->default(false)
+                ->after('monto');
             $table->timestamps();
 
             $table->foreign("movimiento_caja_id")->on("movimiento_cajas")->references("id");

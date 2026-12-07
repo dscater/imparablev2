@@ -13,6 +13,10 @@ class MetodoPago extends Model
         "icon"
     ];
 
+    protected $casts = [
+        'afecta_efectivo' => 'boolean',
+    ];
+
     public function movimiento_metodos()
     {
         return $this->hasMany(

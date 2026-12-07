@@ -244,63 +244,19 @@ onUnmounted(() => {
                         :ruta="'ventas.index'"
                         :icon="'fa fa-list-alt'"
                     ></ItemMenu>
-                    <li
-                        class="nav-item"
+                    <ItemMenu
                         v-if="
                             permisos == '*' ||
-                            permisos.includes('proformas.index') ||
-                            permisos.includes('proformas.create')
+                            permisos.includes('operacion_cajas.index')
                         "
-                        :class="{ 'menu-open': openMenus.proformas }"
-                    >
-                        <a
-                            href="#"
-                            class="nav-link"
-                            :class="[
-                                route_current == 'proformas.index' ||
-                                route_current == 'proformas.create' ||
-                                route_current == 'proformas.edit'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
-                            @click.prevent="toggleSubMenu('proformas')"
-                        >
-                            <i class="nav-icon fa fa-clipboard-list"></i>
-                            <p>
-                                Proformas
-                                <i class="nav-arrow fa fa-chevron-right"></i>
-                            </p>
-                        </a>
-                        <ul
-                            class="nav nav-treeview"
-                            role="navigation"
-                            aria-label="Navigation 4"
-                            :style="{
-                                maxHeight: openMenus.proformas
-                                    ? '500px'
-                                    : '0px',
-                            }"
-                        >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('proformas.index')
-                                "
-                                :label="'Lista de Proformas'"
-                                :ruta="'proformas.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('proformas.create')
-                                "
-                                :label="'Nueva Proforma'"
-                                :ruta="'proformas.create'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                        </ul>
-                    </li>
+                        :label="'Operación de Cajas'"
+                        :array-ruta-class-active="[
+                            'operacion_cajas.index',
+                            'operacion_cajas.edit',
+                        ]"
+                        :ruta="'operacion_cajas.index'"
+                        :icon="'fa fa-list-alt'"
+                    ></ItemMenu>
                     <li
                         class="nav-item"
                         v-if="
@@ -375,6 +331,63 @@ onUnmounted(() => {
                                 "
                                 :label="'Pago de Compras'"
                                 :ruta="'ingreso_productos.pagos'"
+                                :icon="'fa fa-angle-right'"
+                            ></ItemMenu>
+                        </ul>
+                    </li>
+                    <li
+                        class="nav-item"
+                        v-if="
+                            permisos == '*' ||
+                            permisos.includes('proformas.index') ||
+                            permisos.includes('proformas.create')
+                        "
+                        :class="{ 'menu-open': openMenus.proformas }"
+                    >
+                        <a
+                            href="#"
+                            class="nav-link"
+                            :class="[
+                                route_current == 'proformas.index' ||
+                                route_current == 'proformas.create' ||
+                                route_current == 'proformas.edit'
+                                    ? 'active menu-is-opening menu-open'
+                                    : '',
+                            ]"
+                            @click.prevent="toggleSubMenu('proformas')"
+                        >
+                            <i class="nav-icon fa fa-clipboard-list"></i>
+                            <p>
+                                Proformas
+                                <i class="nav-arrow fa fa-chevron-right"></i>
+                            </p>
+                        </a>
+                        <ul
+                            class="nav nav-treeview"
+                            role="navigation"
+                            aria-label="Navigation 4"
+                            :style="{
+                                maxHeight: openMenus.proformas
+                                    ? '500px'
+                                    : '0px',
+                            }"
+                        >
+                            <ItemMenu
+                                v-if="
+                                    permisos == '*' ||
+                                    permisos.includes('proformas.index')
+                                "
+                                :label="'Lista de Proformas'"
+                                :ruta="'proformas.index'"
+                                :icon="'fa fa-angle-right'"
+                            ></ItemMenu>
+                            <ItemMenu
+                                v-if="
+                                    permisos == '*' ||
+                                    permisos.includes('proformas.create')
+                                "
+                                :label="'Nueva Proforma'"
+                                :ruta="'proformas.create'"
                                 :icon="'fa fa-angle-right'"
                             ></ItemMenu>
                         </ul>
@@ -550,6 +563,7 @@ onUnmounted(() => {
                             permisos == '*' ||
                             permisos.includes('usuarios.index') ||
                             permisos.includes('clientes.index') ||
+                            permisos.includes('cajas.index') ||
                             permisos.includes('sucursals.index') ||
                             permisos.includes('metodo_pagos.index') ||
                             permisos.includes('productos.index') ||
@@ -596,6 +610,14 @@ onUnmounted(() => {
                         :label="'Proveedores'"
                         :ruta="'proveedors.index'"
                         :icon="'fa fa-truck'"
+                    ></ItemMenu>
+                    <ItemMenu
+                        v-if="
+                            permisos == '*' || permisos.includes('cajas.index')
+                        "
+                        :label="'Cajas'"
+                        :ruta="'cajas.index'"
+                        :icon="'fa fa-list'"
                     ></ItemMenu>
                     <ItemMenu
                         v-if="

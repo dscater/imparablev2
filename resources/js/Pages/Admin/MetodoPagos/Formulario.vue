@@ -239,8 +239,8 @@ onMounted(() => {});
                             active-text="SI"
                             inactive-text="NO"
                             v-model="form.afecta_efectivo"
-                            :active-value="1"
-                            :inactive-value="0"
+                            :active-value="true"
+                            :inactive-value="false"
                             style="
                                 --el-switch-on-color: #13ce66;
                                 --el-switch-off-color: #1d1f21;

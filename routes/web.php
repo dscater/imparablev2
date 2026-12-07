@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AperturaCajaController;
+use App\Http\Controllers\CajaController;
 use Illuminate\Support\Facades\DB;
 
 Route::get('/prueba-db', function () {
@@ -333,6 +335,24 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::resource("salida_productos", SalidaProductoController::class)->only(
         ["index", "create", "store", "edit", "show", "update", "destroy"]
     );
+
+    // CAJAS
+    Route::get("cajas/paginado", [CajaController::class, 'paginado'])->name("cajas.paginado");
+    Route::get("cajas/listado", [CajaController::class, 'listado'])->name("cajas.listado");
+    Route::resource("cajas", CajaController::class)->only(
+        ["index", "create", "store", "edit", "show", "update", "destroy"]
+    );
+
+    // Operaciones de caja
+    Route::prefix('operacion_cajas')
+        ->name('operacion_cajas.')
+        ->controller(AperturaCajaController::class)
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/abrir', 'abrir')->name('abrir');
+            Route::get('/{apertura}/arqueo', 'arqueo')->name('arqueo');
+            Route::post('/{apertura}/cerrar', 'cerrar')->name('cerrar');
+        });
 
     // MOVIMIENTO CAJAS
     Route::get("movimiento_cajas/paginado", [MovimientoCajaController::class, 'paginado'])->name("movimiento_cajas.paginado");

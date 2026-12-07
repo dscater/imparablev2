@@ -10,7 +10,15 @@ class MovimientoMetodo extends Model
         "movimiento_caja_id",
         "metodo_pago_id",
         "monto",
+        "afecta_efectivo",
     ];
+
+
+    protected $casts = [
+        'afecta_efectivo' => 'boolean',
+        'monto' => 'decimal:2',
+    ];
+
 
     public function movimiento_caja()
     {

@@ -27,15 +27,16 @@ class VentaService
     private $modulo = "VENTAS";
 
     public function __construct(
-        private  CargarArchivoService $cargarArchivoService,
+        // private  CargarArchivoService $cargarArchivoService,
         private HistorialAccionService $historialAccionService,
         private KardexProductoService $kardex_producto_service,
         private ProductoService $producto_service,
         private MovimientoCajaService $movimiento_caja_service,
-        private TipoVentaService $tipo_venta_service,
+        // private TipoVentaService $tipo_venta_service,
         private UserService $user_service,
-        private VentaLoteService $venta_lote_service,
-        private InscripcionService $inscripcion_service
+        // private VentaLoteService $venta_lote_service,
+        // private InscripcionService $inscripcion_service,
+        private CajaService $cajaService
     ) {}
 
     public function listado($fecha_ini = null, $fecha_fin = null): Collection
@@ -377,19 +378,22 @@ class VentaService
 
         // MOVIMIENTO CAJA
         if ((float)$total_cancelado > 0) {
-            $movimiento_caja = [
-                "sucursal_id" => $venta->sucursal_id,
-                "tipo" => "VENTA",
-                "modulo" => "Venta",
-                "registro_id" => $venta->id,
-                "monto_total" => $venta->cancelado,
-                "tipo_movimiento" => "INGRESO",
-                "descripcion" => "INGRESO POR VENTA",
-                "fecha" => $venta->fecha,
-                "hora" => $venta->hora,
-                "movimiento_metodos" => $venta->venta_metodos->toArray()
-            ];
-            $this->movimiento_caja_service->crear($movimiento_caja);
+            $this->cajaService->registrarMovimiento(
+                $datos["caja_id"],
+                [
+                    "sucursal_id" => $venta->sucursal_id,
+                    "tipo" => "VENTA",
+                    "modulo" => "Venta",
+                    "registro_id" => $venta->id,
+                    "monto_total" => $venta->cancelado,
+                    "tipo_movimiento" => "INGRESO",
+                    "descripcion" => "INGRESO POR VENTA",
+                    "fecha" => $venta->fecha,
+                    "hora" => $venta->hora,
+                    "movimiento_metodos" => $venta->venta_metodos->toArray()
+                ],
+                $user
+            );
         }
 
         // registrar accion

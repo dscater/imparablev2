@@ -5,7 +5,7 @@ export const useMetodoPagos = () => {
     const initialState = {
         id: 0,
         nombre: "",
-        afecta_efectivo: 0,
+        afecta_efectivo: false,
         descripcion: "",
         icon: "",
         _method: "POST",

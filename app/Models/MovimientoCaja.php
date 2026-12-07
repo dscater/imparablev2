@@ -8,6 +8,7 @@ class MovimientoCaja extends Model
 {
     protected $fillable = [
         "sucursal_id",
+        "apertura_caja_id",
         "tipo",
         "modulo",
         "registro_id",
@@ -35,6 +36,11 @@ class MovimientoCaja extends Model
     public function sucursal()
     {
         return $this->belongsTo(Sucursal::class, 'sucursal_id');
+    }
+
+    public function apertura_caja()
+    {
+        return $this->belongsTo(AperturaCaja::class, 'apertura_caja_id');
     }
 
     public function movimiento_metodos()
