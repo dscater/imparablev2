@@ -24,6 +24,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+
+        // Gate::define('operar-sucursal', function (
+        //     User $user,
+        //     $sucursalId
+        // ) {
+        //     // Adaptar a la relación real de sucursales de tu sistema.
+        //     return $user->sucursals()
+        //         ->where('sucursals.id', $sucursalId)
+        //         ->exists();
+        // });
+
         // DB::listen(function (QueryExecuted $query) {
         //     if (
         //         str_contains(strtolower($query->sql), 'users')

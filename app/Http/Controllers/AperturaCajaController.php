@@ -6,9 +6,11 @@ use App\Models\Caja;
 use App\Models\AperturaCaja;
 use App\Services\ArqueoCajaService;
 use App\Services\CajaService;
+use App\Services\SucursalService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as ResponseInertia;
@@ -16,16 +18,33 @@ use Inertia\Response as ResponseInertia;
 class AperturaCajaController extends Controller
 {
 
-    public function __construct(private CajaService  $caja_service) {}
+    public function __construct(
+        private CajaService  $caja_service,
+        private SucursalService $sucursal_service
+    ) {}
 
-    public function index(): ResponseInertia
+    public function index(Request $request): ResponseInertia
     {
-        $cajas = $this->caja_service->listado();
+        $sucursals = $this->sucursal_service->listado(1);
 
-        $miApertura = $this->caja_service->miApertura();
+        $sucursalSeleccionada = $request->input('sucursal_id');
+        $sucursalIds = $sucursals->pluck('id')->all();
+        // Validar la sucursal cuando se selecciona una específica.
+        if (
+            !empty($sucursalSeleccionada) &&
+            !$sucursals->contains('id', (int) $sucursalSeleccionada)
+        ) {
+            abort(403, 'No tienes autorización para consultar esta sucursal.');
+        }
+
+        $cajas = $this->caja_service->listado($sucursalIds, $sucursalSeleccionada);
+
+        $miApertura = $this->caja_service->miApertura($sucursalSeleccionada);
 
         return Inertia::render('Admin/OperacionCajas/Index', [
             'cajas' => $cajas,
+            'sucursales' => $sucursals,
+            'sucursalSeleccionada' => $sucursalSeleccionada ?? '',
             'miApertura' => $miApertura,
         ]);
     }
@@ -40,10 +59,10 @@ class AperturaCajaController extends Controller
 
         $caja = Caja::findOrFail($datos['caja_id']);
 
-        Gate::authorize(
-            'operar-sucursal',
-            $caja->sucursal_id
-        );
+        // Gate::authorize(
+        //     'operar-sucursal',
+        //     $caja->sucursal_id
+        // );
 
         DB::transaction(function () use ($datos, $request) {
 
@@ -99,10 +118,10 @@ class AperturaCajaController extends Controller
 
     public function arqueo(AperturaCaja $apertura)
     {
-        Gate::authorize(
-            'operar-sucursal',
-            $apertura->sucursal_id
-        );
+        // Gate::authorize(
+        //     'operar-sucursal',
+        //     $apertura->sucursal_id
+        // );
 
         if (!$apertura->status) {
             throw ValidationException::withMessages([

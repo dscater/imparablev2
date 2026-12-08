@@ -1,27 +1,35 @@
 <script setup>
-import Content from "@/Components/Content.vue";
 import { ref, computed } from "vue";
 import { Head, Link, router } from "@inertiajs/vue3";
+import { ElMessage } from "element-plus";
 
 import TarjetaCaja from "./Components/TarjetaCaja.vue";
 import ModalApertura from "./Components/ModalApertura.vue";
 import ResumenSesion from "./Components/ResumenSesion.vue";
 import ModalArqueo from "./Components/ModalArqueo.vue";
 import ModalCierre from "./Components/ModalCierre.vue";
-import { ElMessage } from "element-plus";
-import { ElButton } from "element-plus";
-import "element-plus/es/components/button/style/css";
+import Content from "@/Components/Content.vue";
 
 const props = defineProps({
     cajas: {
         type: Array,
         default: () => [],
     },
+    sucursales: {
+        type: Array,
+        default: () => [],
+    },
+    sucursalSeleccionada: {
+        type: Number,
+        default: null,
+    },
     miApertura: {
         type: Object,
         default: null,
     },
 });
+
+const filtroSucursal = ref(props.sucursalSeleccionada ?? "");
 
 const cajaSeleccionada = ref(null);
 const aperturaSeleccionada = ref(null);
@@ -30,6 +38,7 @@ const visibleApertura = ref(false);
 const visibleArqueo = ref(false);
 const visibleCierre = ref(false);
 
+// Indicadores según las cajas filtradas
 const cajasDisponibles = computed(() => {
     return props.cajas.filter((caja) => !caja.apertura_activa).length;
 });
@@ -38,6 +47,22 @@ const cajasOcupadas = computed(() => {
     return props.cajas.filter((caja) => !!caja.apertura_activa).length;
 });
 
+// Cambiar sucursal
+const filtrarSucursal = () => {
+    router.get(
+        route("operacion_cajas.index"),
+        {
+            sucursal_id: filtroSucursal.value || null,
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        },
+    );
+};
+
+// Seleccionar caja para apertura
 const seleccionarCaja = (caja) => {
     if (props.miApertura) {
         ElMessage.warning("Ya tienes una sesión de caja abierta.");
@@ -48,19 +73,22 @@ const seleccionarCaja = (caja) => {
     visibleApertura.value = true;
 };
 
+// Consultar arqueo
 const consultarArqueo = (apertura) => {
     aperturaSeleccionada.value = apertura;
     visibleArqueo.value = true;
 };
 
+// Cerrar caja
 const cerrarCaja = (apertura) => {
     aperturaSeleccionada.value = apertura;
     visibleCierre.value = true;
 };
 
+// Actualizar datos
 const actualizarDatos = () => {
     router.reload({
-        only: ["cajas", "miApertura"],
+        only: ["cajas", "miApertura", "sucursalSeleccionada"],
         preserveScroll: true,
     });
 };
@@ -97,6 +125,55 @@ const actualizarDatos = () => {
         </template>
 
         <div class="container-fluid">
+            <div class="row">
+                <div class="col-12">
+                    <!-- Filtro por sucursal -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-body">
+                            <div class="row align-items-end g-3">
+                                <div class="col-md-5">
+                                    <label class="form-label fw-semibold">
+                                        <i class="fa fa-building me-1"></i>
+                                        Filtrar por sucursal
+                                    </label>
+
+                                    <el-select
+                                        v-model="filtroSucursal"
+                                        placeholder="Todas las sucursales"
+                                        clearable
+                                        filterable
+                                        class="w-100"
+                                        @change="filtrarSucursal"
+                                    >
+                                        <el-option
+                                            label="Todas las sucursales"
+                                            value=""
+                                        />
+
+                                        <el-option
+                                            v-for="sucursal in sucursales"
+                                            :key="sucursal.id"
+                                            :label="sucursal.nombre"
+                                            :value="sucursal.id"
+                                        />
+                                    </el-select>
+                                </div>
+
+                                <div class="col-md-7 text-md-end">
+                                    <small class="text-muted">
+                                        Mostrando {{ cajas.length }} cajas
+                                        {{
+                                            filtroSucursal
+                                                ? "de la sucursal seleccionada"
+                                                : "de todas las sucursales"
+                                        }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- Indicadores -->
             <div class="row g-3 mb-4">
                 <div class="col-12">
@@ -117,7 +194,7 @@ const actualizarDatos = () => {
                             </div>
 
                             <i
-                                class="bi bi-cash-register fs-1 text-primary"
+                                class="fa fa-cash-register fs-1 text-primary"
                             ></i>
                         </div>
                     </div>
@@ -133,7 +210,7 @@ const actualizarDatos = () => {
                                 </h3>
                             </div>
 
-                            <i class="bi bi-unlock fs-1 text-success"></i>
+                            <i class="fa fa-unlock fs-1 text-success"></i>
                         </div>
                     </div>
                 </div>
@@ -148,7 +225,7 @@ const actualizarDatos = () => {
                                 </h3>
                             </div>
 
-                            <i class="bi bi-lock fs-1 text-warning"></i>
+                            <i class="fa fa-lock fs-1 text-warning"></i>
                         </div>
                     </div>
                 </div>
@@ -189,7 +266,7 @@ const actualizarDatos = () => {
 
             <div v-else class="card">
                 <div class="card-body text-center py-5">
-                    <i class="bi bi-cash-register fs-1 text-muted"></i>
+                    <i class="fa fa-cash-register fs-1 text-muted"></i>
 
                     <h5 class="mt-3">No hay cajas registradas</h5>
 

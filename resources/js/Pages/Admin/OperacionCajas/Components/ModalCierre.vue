@@ -2,22 +2,6 @@
 import { ref, watch } from "vue";
 import { useForm } from "@inertiajs/vue3";
 import axios from "axios";
-import { ElForm } from "element-plus";
-import "element-plus/es/components/form/style/css";
-import { ElFormItem } from "element-plus";
-import "element-plus/es/components/form-item/style/css";
-import { ElInputNumber } from "element-plus";
-import "element-plus/es/components/input-number/style/css";
-import { ElIcon } from "element-plus";
-import "element-plus/es/components/icon/style/css";
-import { ElAlert } from "element-plus";
-import "element-plus/es/components/alert/style/css";
-import { ElButton } from "element-plus";
-import "element-plus/es/components/button/style/css";
-import { ElDialog } from "element-plus";
-import "element-plus/es/components/dialog/style/css";
-import { ElMessage } from "element-plus";
-import { Loading } from "@element-plus/icons-vue";
 
 const props = defineProps({
     visible: Boolean,
@@ -51,7 +35,7 @@ const cargarArqueo = async () => {
 
     try {
         const response = await axios.get(
-            route("operacion_caja.arqueo", props.apertura.id),
+            route("operacion_cajas.arqueo", props.apertura.id),
         );
 
         resumen.value = response.data.resumen;
@@ -84,7 +68,7 @@ const cerrar = () => {
 const guardar = () => {
     if (!props.apertura) return;
 
-    form.post(route("operacion_caja.cerrar", props.apertura.id), {
+    form.post(route("operacion_cajas.cerrar", props.apertura.id), {
         preserveScroll: true,
         onSuccess: () => {
             cerrar();

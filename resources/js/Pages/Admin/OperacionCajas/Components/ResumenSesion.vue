@@ -14,7 +14,7 @@ const emit = defineEmits(["arqueo", "cerrar"]);
         <div class="card-header bg-primary text-white">
             <div class="d-flex justify-content-between align-items-center">
                 <span class="fw-semibold">
-                    <i class="bi bi-unlock me-2"></i>
+                    <i class="fa fa-unlock me-2"></i>
                     Mi sesión de caja
                 </span>
 
@@ -57,12 +57,12 @@ const emit = defineEmits(["arqueo", "cerrar"]);
 
             <div class="d-flex justify-content-end gap-2 flex-wrap">
                 <el-button type="primary" @click="emit('arqueo', apertura)">
-                    <i class="bi bi-calculator me-1"></i>
+                    <i class="fa fa-calculator me-1"></i>
                     Consultar arqueo
                 </el-button>
 
                 <el-button type="danger" @click="emit('cerrar', apertura)">
-                    <i class="bi bi-lock me-1"></i>
+                    <i class="fa fa-lock me-1"></i>
                     Cerrar caja
                 </el-button>
             </div>

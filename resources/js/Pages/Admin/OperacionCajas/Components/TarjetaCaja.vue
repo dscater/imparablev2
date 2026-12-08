@@ -1,15 +1,4 @@
 <script setup>
-import { ElIcon } from "element-plus";
-import "element-plus/es/components/icon/style/css";
-import { ElAlert } from "element-plus";
-import "element-plus/es/components/alert/style/css";
-import { ElButton } from "element-plus";
-import "element-plus/es/components/button/style/css";
-import { ElDialog } from "element-plus";
-import "element-plus/es/components/dialog/style/css";
-import { ElMessage } from "element-plus";
-import { Loading } from "@element-plus/icons-vue";
-
 defineProps({
     caja: {
         type: Object,
@@ -22,21 +11,16 @@ defineProps({
 });
 
 const emit = defineEmits(["abrir", "arqueo", "cerrar"]);
-
-const esMiCaja = (caja) => {
-    return caja.apertura_activa?.id === null
-        ? false
-        : caja.apertura_activa?.user_id === caja.apertura_activa?.usuario?.id;
-};
 </script>
 
 <template>
     <div class="card h-100 shadow-sm">
         <div class="card-body">
+            <!-- Nombre y estado -->
             <div class="d-flex justify-content-between align-items-start mb-3">
                 <div>
                     <div class="d-flex align-items-center gap-2">
-                        <i class="bi bi-cash-register fs-4 text-primary"></i>
+                        <i class="fa fa-cash-register fs-4 text-primary"></i>
                         <h5 class="mb-0">{{ caja.nombre }}</h5>
                     </div>
 
@@ -55,8 +39,24 @@ const esMiCaja = (caja) => {
                 <span v-else class="badge text-bg-warning"> Ocupada </span>
             </div>
 
+            <!-- Sucursal -->
+            <div class="rounded bg-light p-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa fa-geo-alt-fill text-primary"></i>
+
+                    <div>
+                        <small class="text-muted d-block"> Sucursal </small>
+
+                        <strong>
+                            {{ caja.sucursal?.nombre ?? "Sin sucursal" }}
+                        </strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Caja ocupada -->
             <template v-if="caja.apertura_activa">
-                <div class="border rounded p-3 bg-light">
+                <div class="border rounded p-3">
                     <div class="small text-muted mb-1">Responsable</div>
 
                     <div class="fw-semibold">
@@ -79,7 +79,7 @@ const esMiCaja = (caja) => {
                         class="w-100 mb-2"
                         @click="emit('arqueo', miApertura)"
                     >
-                        <i class="bi bi-calculator me-1"></i>
+                        <i class="fa fa-calculator me-1"></i>
                         Consultar arqueo
                     </el-button>
 
@@ -89,7 +89,7 @@ const esMiCaja = (caja) => {
                         class="w-100 ms-0"
                         @click="emit('cerrar', miApertura)"
                     >
-                        <i class="bi bi-lock me-1"></i>
+                        <i class="fa fa-lock me-1"></i>
                         Cerrar caja
                     </el-button>
                 </div>
@@ -99,6 +99,7 @@ const esMiCaja = (caja) => {
                 </div>
             </template>
 
+            <!-- Caja disponible -->
             <template v-else>
                 <div class="text-muted small mb-3">
                     Esta caja se encuentra disponible para iniciar una sesión.
@@ -107,9 +108,10 @@ const esMiCaja = (caja) => {
                 <el-button
                     type="success"
                     class="w-100"
+                    :disabled="!!miApertura"
                     @click="emit('abrir', caja)"
                 >
-                    <i class="bi bi-unlock me-1"></i>
+                    <i class="fa fa-unlock me-1"></i>
                     Abrir caja
                 </el-button>
             </template>

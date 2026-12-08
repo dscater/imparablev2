@@ -49,7 +49,16 @@ import {
     ElRadioButton,
     ElRadioGroup,
     ElCheckbox,
+    ElInputNumber,
+    ElButton,
+    ElForm,
+    ElFormItem,
+    ElDialog,
+    ElAlert,
+    ElIcon,
 } from "element-plus";
+
+import { Loading } from "@element-plus/icons-vue";
 
 // Import CSS de cada componente individual
 import "element-plus/es/components/select/style/css";
@@ -64,6 +73,12 @@ import "element-plus/es/components/carousel/style/css";
 import "element-plus/es/components/carousel-item/style/css";
 import "element-plus/es/components/skeleton/style/css";
 import "element-plus/es/components/skeleton-item/style/css";
+import "element-plus/es/components/input-number/style/css";
+import "element-plus/es/components/button/style/css";
+import "element-plus/es/components/form/style/css";
+import "element-plus/es/components/form-item/style/css";
+import "element-plus/es/components/dialog/style/css";
+import "element-plus/es/components/alert/style/css";
 
 // Default Layout
 import App from "@/Layouts/App.vue";
@@ -103,6 +118,14 @@ createInertiaApp({
         vueApp.component("ElRadioButton", ElRadioButton);
         vueApp.component("ElRadioGroup", ElRadioGroup);
         vueApp.component("ElCheckbox", ElCheckbox);
+        vueApp.component("ElInputNumber", ElInputNumber);
+        vueApp.component("ElButton", ElButton);
+        vueApp.component("ElForm", ElForm);
+        vueApp.component("ElFormItem", ElFormItem);
+        vueApp.component("ElDialog", ElDialog);
+        vueApp.component("ElAlert", ElAlert);
+        vueApp.component("ElIcon", ElIcon);
+        vueApp.component("Loading", Loading);
 
         vueApp.mount(el);
         return vueApp;

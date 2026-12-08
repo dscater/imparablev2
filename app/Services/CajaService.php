@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class CajaService
 {
@@ -168,11 +169,12 @@ class CajaService
         return $movimiento;
     }
 
-    public function listado()
+    public function listado($sucursal_ids = [], $sucursal_id = null)
     {
         $cajas = Caja::select("cajas.*")
             ->with([
                 'aperturaActiva.usuario',
+                'sucursal:id,nombre',
             ]);
 
 
@@ -180,6 +182,13 @@ class CajaService
         if ($user->tipo == 'EMPLEADO') {
             $cajas->whereIn('sucursal_id', $user->sucursal_ids);
         }
+        $cajas->whereIn('sucursal_id', $sucursal_ids);
+
+
+        if (!empty($sucursal_id)) {
+            $cajas->where('sucursal_id', $sucursal_id);
+        }
+
 
         $cajas->where('status', true)
             ->orderBy('nombre');
@@ -189,16 +198,23 @@ class CajaService
         return $cajas;
     }
 
-    public function miApertura(): AperturaCaja|null
+    public function miApertura($sucursal_id = null): AperturaCaja|null
     {
         $apertura_caja = AperturaCaja::with([
             'caja',
+            'sucursal:id,nombre',
         ]);
 
         $user = Auth::user()->append("sucursal_ids");
         if ($user->tipo == 'EMPLEADO') {
             $apertura_caja->whereIn('sucursal_id', $user->sucursal_ids);
         }
+
+
+        if (!empty($sucursal_id)) {
+            $apertura_caja->where('sucursal_id', $sucursal_id);
+        }
+
         $apertura_caja = $apertura_caja->where('user_id', $user->id)
             ->where('status', true)
             ->first();

@@ -1,16 +1,6 @@
 <script setup>
 import { ref, watch } from "vue";
 import axios from "axios";
-import { ElIcon } from "element-plus";
-import "element-plus/es/components/icon/style/css";
-import { ElAlert } from "element-plus";
-import "element-plus/es/components/alert/style/css";
-import { ElButton } from "element-plus";
-import "element-plus/es/components/button/style/css";
-import { ElDialog } from "element-plus";
-import "element-plus/es/components/dialog/style/css";
-import { ElMessage } from "element-plus";
-import { Loading } from "@element-plus/icons-vue";
 
 const props = defineProps({
     visible: Boolean,
@@ -42,7 +32,7 @@ const consultar = async () => {
 
     try {
         const response = await axios.get(
-            route("operacion_caja.arqueo", props.apertura.id),
+            route("operacion_cajas.arqueo", props.apertura.id),
         );
 
         resumen.value = response.data.resumen;

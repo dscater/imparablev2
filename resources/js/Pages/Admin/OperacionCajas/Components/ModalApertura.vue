@@ -1,16 +1,6 @@
 <script setup>
 import { watch } from "vue";
 import { useForm } from "@inertiajs/vue3";
-import { ElInputNumber } from "element-plus";
-import "element-plus/es/components/input-number/style/css";
-import { ElButton } from "element-plus";
-import "element-plus/es/components/button/style/css";
-import { ElForm } from "element-plus";
-import "element-plus/es/components/form/style/css";
-import { ElFormItem } from "element-plus";
-import "element-plus/es/components/form-item/style/css";
-import { ElDialog } from "element-plus";
-import "element-plus/es/components/dialog/style/css";
 
 const props = defineProps({
     visible: Boolean,
@@ -44,7 +34,7 @@ const cerrar = () => {
 };
 
 const guardar = () => {
-    form.post(route("operacion_caja.abrir"), {
+    form.post(route("operacion_cajas.abrir"), {
         preserveScroll: true,
         onSuccess: () => {
             cerrar();
@@ -65,7 +55,7 @@ const guardar = () => {
     >
         <div v-if="caja">
             <div class="alert alert-info">
-                <i class="bi bi-cash-register me-2"></i>
+                <i class="fa fa-cash-register me-2"></i>
                 Estás por abrir:
                 <strong>{{ caja.nombre }}</strong>
             </div>

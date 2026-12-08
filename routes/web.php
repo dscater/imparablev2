@@ -349,9 +349,14 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
         ->controller(AperturaCajaController::class)
         ->group(function () {
             Route::get('/', 'index')->name('index');
+
             Route::post('/abrir', 'abrir')->name('abrir');
-            Route::get('/{apertura}/arqueo', 'arqueo')->name('arqueo');
-            Route::post('/{apertura}/cerrar', 'cerrar')->name('cerrar');
+
+            Route::get('/{apertura}/arqueo', 'arqueo')
+                ->name('arqueo');
+
+            Route::post('/{apertura}/cerrar', 'cerrar')
+                ->name('cerrar');
         });
 
     // MOVIMIENTO CAJAS
