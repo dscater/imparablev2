@@ -30,15 +30,54 @@ class CajaService
      * Debe ejecutarse dentro de una transacción.
      */
     public function registrarMovimiento(
-        int $cajaId,
         array $datos,
         $usuario
     ) {
 
-        // Bloquear primero la caja.
-        $caja = Caja::where('id', $cajaId)
+        if (empty($datos['sucursal_id'])) {
+            throw ValidationException::withMessages([
+                'sucursal_id' => 'La sucursal es obligatoria.',
+            ]);
+        }
+
+        /*
+         * Buscar la apertura activa del usuario en la sucursal.
+         * Se bloquea para evitar movimientos simultáneos sobre la misma apertura.
+         */
+        $aperturas = AperturaCaja::query()
+            ->where('sucursal_id', $datos['sucursal_id'])
+            ->where('user_id', $usuario->id)
+            ->where('status', 1)
             ->lockForUpdate()
-            ->firstOrFail();
+            ->get();
+
+        if ($aperturas->isEmpty()) {
+            throw ValidationException::withMessages([
+                'caja_id' => 'El usuario no tiene una apertura de caja activa en esta sucursal.',
+            ]);
+        }
+
+        if ($aperturas->count() > 1) {
+            throw ValidationException::withMessages([
+                'caja_id' => 'El usuario tiene más de una apertura activa en esta sucursal.',
+            ]);
+        }
+
+        $apertura = $aperturas->first();
+
+        /*
+         * Bloquear la caja asociada a la apertura.
+         */
+        $caja = Caja::query()
+            ->whereKey($apertura->caja_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$caja) {
+            throw ValidationException::withMessages([
+                'caja_id' => 'La caja asociada a la apertura no existe.',
+            ]);
+        }
 
         if (!$caja->status) {
             throw ValidationException::withMessages([
@@ -46,39 +85,30 @@ class CajaService
             ]);
         }
 
+        /*
+         * Validar autorización sobre la sucursal.
+         */
         // Gate::forUser($usuario)->authorize(
         //     'operar-sucursal',
         //     $caja->sucursal_id
         // );
 
-        // Buscar y bloquear apertura.
-        $apertura = AperturaCaja::where('caja_id', $caja->id)
-            ->where('status', 1)
-            ->lockForUpdate()
-            ->first();
+        $metodos = $datos['metodos'] ?? [];
 
-        if (!$apertura) {
-            throw ValidationException::withMessages([
-                'caja_id' => 'No existe una apertura activa.',
-            ]);
-        }
-
-
-        if ($apertura->user_id != $usuario->id) {
-            throw ValidationException::withMessages([
-                'caja_id' => 'Esta caja está asignada a otro usuario.',
-            ]);
-        }
-
-        // Comprobar que todos los métodos de pago sean válidos.
-        if (empty($datos['metodos'])) {
+        if (empty($metodos)) {
             throw ValidationException::withMessages([
                 'metodos' => 'Debe registrar al menos un método de pago.',
             ]);
         }
 
-        $idsMetodos = collect($datos['metodos'])
+        $idsMetodos = collect($metodos)
             ->pluck('metodo_pago_id');
+
+        if ($idsMetodos->contains(null)) {
+            throw ValidationException::withMessages([
+                'metodos' => 'Cada método debe tener un método de pago válido.',
+            ]);
+        }
 
         if ($idsMetodos->unique()->count() !== $idsMetodos->count()) {
             throw ValidationException::withMessages([
@@ -86,12 +116,12 @@ class CajaService
             ]);
         }
 
-        $metodos = MetodoPago::whereIn(
-            'id',
-            $idsMetodos
-        )->get()->keyBy('id');
+        $metodosDb = MetodoPago::query()
+            ->whereIn('id', $idsMetodos)
+            ->get()
+            ->keyBy('id');
 
-        if ($metodos->count() !== $idsMetodos->count()) {
+        if ($metodosDb->count() !== $idsMetodos->count()) {
             throw ValidationException::withMessages([
                 'metodos' => 'Uno o varios métodos de pago no existen.',
             ]);
@@ -99,8 +129,7 @@ class CajaService
 
         $sumaMetodosCentavos = 0;
 
-        foreach ($datos['metodos'] as $item) {
-
+        foreach ($metodos as $item) {
             $monto = (float) $item['monto'];
 
             if ($monto <= 0) {
@@ -113,7 +142,7 @@ class CajaService
         }
 
         $montoTotalCentavos = (int) round(
-            (float) $datos['monto_total'] * 100
+            ((float) $datos['monto_total']) * 100
         );
 
         if ($sumaMetodosCentavos !== $montoTotalCentavos) {
@@ -122,49 +151,42 @@ class CajaService
             ]);
         }
 
-        $tipoMovimiento = strtoupper(
-            $datos['tipo_movimiento']
-        );
+        $tipoMovimiento = strtoupper($datos['tipo_movimiento'] ?? '');
 
-        if (!in_array($tipoMovimiento, ['INGRESO', 'EGRESO'])) {
+        if (!in_array($tipoMovimiento, ['INGRESO', 'EGRESO'], true)) {
             throw ValidationException::withMessages([
                 'tipo_movimiento' => 'Tipo de movimiento inválido.',
             ]);
         }
 
-        // Crear movimiento general.
+        $montoTotal = $montoTotalCentavos / 100;
+
         $movimiento = $this->movimiento_caja_service->crear([
             'sucursal_id' => $caja->sucursal_id,
             'apertura_caja_id' => $apertura->id,
             'tipo' => $datos['tipo'] ?? null,
             'modulo' => $datos['modulo'] ?? null,
             'registro_id' => $datos['registro_id'] ?? null,
-            'monto_total' => $montoTotalCentavos,
+            'monto_total' => $montoTotal,
             'tipo_movimiento' => $tipoMovimiento,
-            'descripcion' => $datos['descripcion'],
-            'fecha' => $datos["fecha"] ?? now()->toDateString(),
-            'hora' => $datos["hora"] ?? now()->format('H:i:s'),
+            'descripcion' => $datos['descripcion'] ?? null,
+            'fecha' => $datos['fecha'] ?? now()->toDateString(),
+            'hora' => $datos['hora'] ?? now()->format('H:i:s'),
             'user_id' => $usuario->id,
             'status' => 1,
+            "movimiento_metodos" => $datos["metodos"],
         ]);
 
-        // Registrar los detalles de métodos de pago.
-        foreach ($datos['metodos'] as $item) {
+        // foreach ($metodos as $item) {
+        //     $metodo = $metodosDb[$item['metodo_pago_id']];
 
-            $metodo = $metodos[$item['metodo_pago_id']];
-
-            MovimientoMetodo::create([
-
-                'movimiento_caja_id' => $movimiento->id,
-
-                'metodo_pago_id' => $metodo->id,
-
-                'monto' => $item['monto'],
-
-                // Guardar configuración histórica.
-                'afecta_efectivo' => $metodo->afecta_efectivo,
-            ]);
-        }
+        //     MovimientoMetodo::create([
+        //         'movimiento_caja_id' => $movimiento->id,
+        //         'metodo_pago_id' => $metodo->id,
+        //         'monto' => $item['monto'],
+        //         'afecta_efectivo' => $metodo->afecta_efectivo,
+        //     ]);
+        // }
 
         return $movimiento;
     }
@@ -201,8 +223,7 @@ class CajaService
     public function miApertura($sucursal_id = null): AperturaCaja|null
     {
         $apertura_caja = AperturaCaja::with([
-            'caja',
-            'sucursal:id,nombre',
+            'caja.sucursal',
         ]);
 
         $user = Auth::user()->append("sucursal_ids");

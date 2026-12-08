@@ -33,8 +33,8 @@ class AperturaCaja extends Model
     ];
 
     protected $casts = [
-        'fecha_apertura' => 'date',
-        'fecha_cierre' => 'date',
+        'fecha_apertura' => 'date:Y-m-d',
+        'fecha_cierre' => 'date:Y-m-d',
 
         'monto_apertura' => 'decimal:2',
         'total_ingresos' => 'decimal:2',

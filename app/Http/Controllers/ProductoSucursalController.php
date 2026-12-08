@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProductoSucursalStoreRequest;
 use App\Http\Requests\ProductoSucursalUpdateRequest;
+use App\Models\Producto;
 use App\Models\ProductoSucursal;
 use App\Models\User;
 use App\Services\CategoriaService;
@@ -50,6 +51,73 @@ class ProductoSucursalController extends Controller
         ]);
     }
 
+    public function buscarVenta(Request $request)
+    {
+        $request->validate([
+            'sucursal_id' => 'required|exists:sucursals,id',
+            'q' => 'required|string|min:2|max:100',
+        ]);
+
+        $sucursalId = $request->sucursal_id;
+        $busqueda = trim($request->q);
+
+        if (
+            Auth::user()->tipo !== 'ADMINISTRACIÓN' &&
+            (int) $sucursalId !== (int) Auth::user()->sucursal_id
+        ) {
+            abort(403, 'No tienes permiso para consultar esta sucursal.');
+        }
+
+        // Subconsulta para obtener el stock total por producto
+        $stockQuery = DB::table('producto_sucursals')
+            ->select(
+                'producto_id',
+                DB::raw('COALESCE(SUM(stock_actual), 0) as stock_total')
+            )
+            ->where('sucursal_id', $sucursalId)
+            ->when(
+                Auth::user()->tipo !== 'ADMINISTRACIÓN',
+                function ($query) {
+                    $query->where('sucursal_id', Auth::user()->sucursal_id);
+                }
+            )
+            ->groupBy('producto_id');
+
+        $productos = Producto::query()
+            ->select(
+                'productos.id',
+                'productos.codigo',
+                'productos.nombre',
+                'productos.tipo',
+                'productos.precio',
+                'productos.stock_min',
+                DB::raw('COALESCE(stock_totales.stock_total, 0) as stock_total')
+            )
+            ->leftJoinSub($stockQuery, 'stock_totales', function ($join) {
+                $join->on('productos.id', '=', 'stock_totales.producto_id');
+            })
+            ->where('productos.activo', 1)
+            ->where(function ($query) use ($busqueda) {
+                $query->where('productos.nombre', 'LIKE', "%{$busqueda}%")
+                    ->orWhere('productos.codigo', 'LIKE', "%{$busqueda}%");
+            })
+            ->limit(20)
+            ->get();
+
+        return response()->json(
+            $productos->map(function ($producto) {
+                return [
+                    'id' => $producto->id,
+                    'codigo' => $producto->codigo,
+                    'nombre' => $producto->nombre,
+                    'tipo' => $producto->tipo,
+                    'precio' => (float) $producto->precio,
+                    'stock_total' => (float) $producto->stock_total,
+                    'stock_min' => (float) $producto->stock_min,
+                ];
+            })
+        );
+    }
     /**
      * Listado de producto_sucursals sin ids: 1 y 2
      *

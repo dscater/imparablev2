@@ -208,6 +208,9 @@ class PromocionService
         // Obtener promociones activas aplicables al tipo de producto.
         $promociones = Promocion::whereIn("tipo", ["TODOS", $producto->tipo])
             ->where("estado", 1)
+            ->whereHas("producto_promocions", function ($q) use ($producto) {
+                $q->where("producto_id", $producto->id);
+            })
             ->get();
 
         // Array donde almacenaremos las promociones válidas.

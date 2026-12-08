@@ -88,7 +88,6 @@ const cancelarVenta = () => {
                 router.get(route("ventas.index"));
             } else {
                 form.reset();
-                cargarProductos();
             }
         }
     });
@@ -122,7 +121,6 @@ const enviarFormulario = () => {
                 window.open(url_blank, "_blank");
             }
 
-            cargarProductos();
             emits("envio-formulario");
         },
         onError: (err, code) => {
@@ -170,67 +168,109 @@ const tipo_venta_id_default = ref("");
 const listProductoSucursals = ref([]);
 const loadingLista = ref(true);
 const sucursal_id = ref("");
-const categoria_id = ref("todos");
-const marca_id = ref("todos");
-const nombreProducto = ref("");
-const currentPage = ref(1);
-const perPage = ref(24);
-const total_registros = ref(0);
-const cambioDePagina = async (value) => {
-    loadingLista.value = true;
-    currentPage.value = value;
-    cargarProductos();
-};
-const cargarProductos = async () => {
-    loadingLista.value = true;
-    try {
-        const res = await axios.get(route("producto_sucursals.paginado"), {
-            params: {
-                perPage: perPage.value,
-                page: currentPage.value,
-                sucursal_id: sucursal_id.value,
-                categoria_id: categoria_id.value,
-                marca_id: marca_id.value,
-                nombreProducto: nombreProducto.value,
-                activo: 1,
-            },
-        });
-        listProductoSucursals.value = res.data.data.map((item) => ({
-            ...item,
-            cantidad: 1,
-            precio_venta: item.precio,
-            stock_aux: item.stock_total,
-            tipo_venta_id: tipo_venta_id_default.value,
-        }));
 
-        if (form.id != 0 && sucursal_id.value != form.sucursal_id) {
-            const ids = form.venta_detalles
-                .filter((detalle) => detalle.id)
-                .map((detalle) => detalle.id);
+// BUSCADOR REMOTO DE PRODUCTOS
+const productosEncontrados = ref([]);
+const productoSeleccionado = ref(null);
+const buscandoProductos = ref(false);
 
-            form.eliminados = [...form.eliminados, ...ids];
+let temporizadorProductos = null;
+let ultimaBusquedaProducto = 0;
 
-            form.venta_detalles = [];
-        }
-        total_registros.value = res.data.total;
-    } catch (e) {
-        console.log(e);
-    } finally {
-        loadingLista.value = false;
+const buscarProductosVenta = (texto) => {
+    clearTimeout(temporizadorProductos);
+
+    const busqueda = texto?.trim() ?? "";
+    const peticion = ++ultimaBusquedaProducto;
+
+    if (!sucursal_id.value) {
+        productosEncontrados.value = [];
+        return;
     }
+
+    if (busqueda.length < 2) {
+        productosEncontrados.value = [];
+        return;
+    }
+
+    temporizadorProductos = setTimeout(async () => {
+        buscandoProductos.value = true;
+
+        try {
+            const response = await axios.get(
+                route("producto_sucursals.buscarVenta"),
+                {
+                    params: {
+                        q: busqueda,
+                        sucursal_id: sucursal_id.value,
+                        activo: 1,
+                    },
+                },
+            );
+
+            if (peticion === ultimaBusquedaProducto) {
+                productosEncontrados.value = response.data.map((item) => ({
+                    ...item,
+                    cantidad: 1,
+                    precio_venta: Number(item.precio),
+                    stock_aux: Number(item.stock_total),
+                    tipo_venta_id: tipo_venta_id_default.value,
+                }));
+
+                // Mantener los productos disponibles para
+                // recalcular correctamente el stock.
+                productosEncontrados.value.forEach((producto) => {
+                    const existe = listProductoSucursals.value.find(
+                        (p) => p.id == producto.id,
+                    );
+
+                    if (existe) {
+                        Object.assign(existe, producto);
+                    } else {
+                        listProductoSucursals.value.push(producto);
+                    }
+                });
+            }
+        } catch (error) {
+            console.error("Error buscando productos:", error);
+            productosEncontrados.value = [];
+        } finally {
+            if (peticion === ultimaBusquedaProducto) {
+                buscandoProductos.value = false;
+            }
+        }
+    }, 350);
 };
 
-const detectarCambioSelect = () => {
-    currentPage.value = 1;
-    cargarProductos();
+const seleccionarProductoVenta = async (productoId) => {
+    if (!productoId) return;
+
+    const item = productosEncontrados.value.find(
+        (producto) => producto.id === productoId,
+    );
+
+    if (!item) return;
+
+    await agregarProductoVenta(item);
+
+    productoSeleccionado.value = null;
 };
 
-const intervalNombre = ref(null);
-const filtrarNombres = () => {
-    clearInterval(intervalNombre.value);
-    intervalNombre.value = setTimeout(() => {
-        cargarProductos();
-    }, 370);
+const cambiarSucursalVenta = () => {
+    productosEncontrados.value = [];
+    listProductoSucursals.value = [];
+    productoSeleccionado.value = null;
+
+    ultimaBusquedaProducto++;
+
+    if (form.id != 0 && sucursal_id.value != form.sucursal_id) {
+        const ids = form.venta_detalles
+            .filter((detalle) => detalle.id)
+            .map((detalle) => detalle.id);
+
+        form.eliminados = [...form.eliminados, ...ids];
+        form.venta_detalles = [];
+    }
 };
 
 const cargarListas = () => {};
@@ -313,72 +353,118 @@ const reasignarPreciosPorClienteProductos = () => {
     });
 };
 
+const sonidoCorrecto = new Audio("/sounds/success.mp3");
+const sonidoError = new Audio("/sounds/error.mp3");
+
+sonidoCorrecto.volume = 0.35;
+sonidoError.volume = 0.35;
+
+const reproducirSonido = (tipo) => {
+    const audio = tipo === "success" ? sonidoCorrecto : sonidoError;
+
+    audio.pause();
+    audio.currentTime = 0;
+
+    audio.play().catch(() => {
+        // El navegador puede bloquear el audio
+        // hasta que exista una interacción del usuario.
+    });
+};
+
+const mostrarErrorVenta = (mensaje) => {
+    reproducirSonido("error");
+    toast.error(mensaje);
+};
+
 const agregandoProducto = ref(false);
 const agregarProductoVenta = async (item) => {
     agregandoProducto.value = true;
+
     const stock_total = Number(item.stock_total);
+
     let precio = Number(item.precio_venta);
-    let cliente_producto_precio = obtenerPrecioClienteProducto(item.id);
+
+    const cliente_producto_precio = obtenerPrecioClienteProducto(item.id);
+
     if (cliente_producto_precio > -1) {
         precio = cliente_producto_precio;
     }
+
     const cantidad = Number(item.cantidad);
 
-    if (item.tipo == "PRODUCTO" && (!stock_total || stock_total < cantidad)) {
-        toast.error("Stock insuficiente para agregar el producto");
+    if (item.tipo === "PRODUCTO" && (!stock_total || stock_total < cantidad)) {
+        mostrarErrorVenta("Stock insuficiente para agregar el producto");
+
         agregandoProducto.value = false;
-        return;
+        return false;
     }
+
     if (!precio || precio <= 0) {
-        toast.error("Debe ingresar un precio valido");
+        mostrarErrorVenta("Debe ingresar un precio válido");
+
         agregandoProducto.value = false;
-        return;
+        return false;
     }
 
     if (!cantidad || cantidad <= 0) {
-        toast.error("Debe ingresar una cantidad valido");
+        mostrarErrorVenta("Debe ingresar una cantidad válida");
+
         agregandoProducto.value = false;
-        return;
+        return false;
     }
 
     try {
         let resp = null;
         let producto = null;
         let venta_lotes = [];
-        if (item.tipo != "PRODUCTO") {
+
+        if (item.tipo !== "PRODUCTO") {
             resp = await axios.get(route("productos.show", item.id));
+
             producto = resp.data;
         } else {
             resp = await axios.get(
                 route("producto_sucursals.getCantidadLotesProducto"),
                 {
                     params: {
-                        sucursal_id: form.sucursal_id,
+                        sucursal_id: sucursal_id.value,
                         producto_id: item.id,
                         cantidad: cantidad,
                     },
                 },
             );
+
             producto = resp.data.producto;
             venta_lotes = resp.data.venta_lotes;
         }
+
+        const mensajeError =
+            resp.data?.error ||
+            resp.data?.mensaje_error ||
+            resp.data?.errors?.message;
+
+        if (mensajeError) {
+            mostrarErrorVenta(mensajeError);
+            return false;
+        }
+
         const subtotal = cantidad * precio;
+
         const indexExiste = form.venta_detalles.findIndex(
             (elem) => elem.producto_id == producto.id,
         );
-        // console.log(indexExiste);
-        if (indexExiste < 0) {
-            // no existe
 
-            // buscar promociones
+        if (indexExiste < 0) {
             const detalle_promocions = await obtenerPromocionesProducto(
                 item.id,
                 cantidad,
             );
+
             const inscripcions = await verificaInscripcionesPlan(
                 item,
                 cantidad,
             );
+
             form.venta_detalles.push({
                 id: 0,
                 venta_id: "",
@@ -406,18 +492,20 @@ const agregarProductoVenta = async (item) => {
                 detalle_promocions: detalle_promocions,
                 inscripcions: inscripcions,
             });
+
             calcularDescuentosYTotalesFila(form.venta_detalles.length - 1);
         } else {
-            // existe
             const cantidadFila = form.venta_detalles[indexExiste].cantidad;
+
             const nuevaCantidad =
                 parseFloat(cantidad) + parseFloat(cantidadFila);
-            // buscar promociones
+
             const detalle_promocions = await obtenerPromocionesProducto(
                 item.id,
                 nuevaCantidad,
                 indexExiste,
             );
+
             const inscripcions = await verificaInscripcionesPlan(
                 item,
                 nuevaCantidad,
@@ -428,21 +516,36 @@ const agregarProductoVenta = async (item) => {
 
             form.venta_detalles[indexExiste].detalle_promocions =
                 detalle_promocions;
+
             form.venta_detalles[indexExiste].inscripcions = inscripcions;
 
             calcularDescuentosYTotalesFila(indexExiste);
         }
-        // console.log(item);
+
         item.cantidad = 1;
-        toast.success("Producto Agregado!!!", {
+        item.stock_total = stock_total - cantidad;
+
+        reproducirSonido("success");
+
+        toast.success("Producto agregado correctamente", {
             autoClose: 250,
         });
-        item.stock_total = stock_total - cantidad;
+
+        return true;
     } catch (e) {
-        console.log(e);
-        toast.error(
-            "Ocurrió un error al intentar agregar el producto; intente nuevamente",
+        console.error(e);
+
+        const mensajeError =
+            e.response?.data?.message ||
+            e.response?.data?.error ||
+            e.response?.data?.mensaje_error;
+
+        mostrarErrorVenta(
+            mensajeError ||
+                "Ocurrió un error al intentar agregar el producto. Intente nuevamente.",
         );
+
+        return false;
     } finally {
         agregandoProducto.value = false;
     }
@@ -927,7 +1030,6 @@ onMounted(() => {
     // edit
     if (form.id != 0) {
         sucursal_id.value = form.sucursal_id;
-        cargarProductos();
         buscarClientes(form.cliente.nombre);
     }
 });
@@ -945,11 +1047,12 @@ onMounted(() => {
 
         <div class="container-fluid py-3 bg-light">
             <div class="row g-3">
-                <!-- CATALOGO -->
+                <!-- PRODUCTOS Y CONCEPTOS -->
                 <div class="col-12 col-md-7">
-                    <div class="card h-100 border-0 shadow-sm">
+                    <div class="card product-concepts-card border-0 shadow-sm">
+                        <!-- CABECERA -->
                         <div
-                            class="card-header text-white border-0 px-3 py-3"
+                            class="card-header product-concepts-header text-white border-0"
                             style="
                                 background: linear-gradient(
                                     135deg,
@@ -958,317 +1061,775 @@ onMounted(() => {
                                 );
                             "
                         >
-                            <div class="row g-3 align-items-end">
-                                <div class="col-12 col-md-5">
-                                    <div
-                                        class="d-flex align-items-center gap-2"
-                                    >
-                                        <div
-                                            class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-white text-primary"
-                                            style="width: 42px; height: 42px"
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="product-concepts-header-icon">
+                                    <i class="fas fa-shopping-bag"></i>
+                                </div>
+
+                                <div class="min-width-0">
+                                    <div class="fw-bold text-truncate">
+                                        Productos y conceptos
+                                    </div>
+
+                                    <small class="text-white-50">
+                                        Busca y agrega productos, servicios o
+                                        planes
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SUCURSAL Y BUSCADOR -->
+                        <div class="product-search-panel">
+                            <div class="row g-2 align-items-end">
+                                <!-- SUCURSAL -->
+                                <div class="col-12 col-lg-4">
+                                    <div class="sale-field sale-branch-field">
+                                        <label class="product-field-label">
+                                            <span class="field-label-icon">
+                                                <i class="fas fa-store"></i>
+                                            </span>
+
+                                            <span>
+                                                Sucursal
+                                                <small
+                                                    >Ubicación de la
+                                                    venta</small
+                                                >
+                                            </span>
+                                        </label>
+
+                                        <el-select
+                                            v-model="sucursal_id"
+                                            class="w-100 custom-sucursal-select"
+                                            popper-class="sucursal-select-popper"
+                                            size="large"
+                                            placeholder="Seleccionar sucursal"
+                                            no-data-text="Sin datos"
+                                            filterable
+                                            @change="cambiarSucursalVenta"
                                         >
-                                            <i class="fas fa-store"></i>
-                                        </div>
-                                        <div>
-                                            <div class="fw-semibold text-white">
-                                                Nueva venta
-                                            </div>
-                                            <small class="text-white-50"
-                                                >Selecciona los productos para
-                                                agregar</small
-                                            >
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="col-12 col-md-7">
-                                    <label
-                                        class="form-label small fw-semibold text-white mb-1"
-                                        >Sucursal</label
-                                    >
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white"
-                                            ><i
-                                                class="fas fa-building text-primary"
-                                            ></i
-                                        ></span>
-                                        <div class="form-control p-0 border-0">
-                                            <el-select
-                                                v-model="sucursal_id"
-                                                class="w-100"
-                                                no-data-text="Sin datos"
-                                                no-match-text="Sin resultados"
-                                                placeholder="Seleccionar sucursal"
-                                                filterable
-                                                @change="detectarCambioSelect"
-                                            >
-                                                <el-option
-                                                    v-for="item in sucursals"
-                                                    :key="item.id"
-                                                    :value="item.id"
-                                                    :label="item.nombre"
-                                                />
-                                            </el-select>
-                                        </div>
-                                    </div>
-                                    <ul
-                                        v-if="form.errors?.sucursal_id"
-                                        class="text-warning list-unstyled mt-1 mb-0"
-                                    >
-                                        <li class="small">
-                                            {{ form.errors.sucursal_id }}
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div
-                            v-if="sucursal_id"
-                            class="card-body bg-light border-bottom py-2 px-3 catalog-search-body"
-                        >
-                            <div
-                                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1"
-                            >
-                                <div>
-                                    <div class="fw-bold text-dark">
-                                        <i class="fas fa-box-open me-2"></i
-                                        >Productos
-                                    </div>
-                                    <small class="text-muted"
-                                        >Busca por código o nombre</small
-                                    >
-                                </div>
-                                <button
-                                    type="button"
-                                    class="btn btn-outline-secondary btn-sm"
-                                    @click.prevent="cargarProductos"
-                                >
-                                    <i class="fas fa-sync me-1"></i>Actualizar
-                                </button>
-                            </div>
-
-                            <div class="input-group">
-                                <span class="input-group-text bg-white"
-                                    ><i class="fas fa-search"></i
-                                ></span>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    v-model="nombreProducto"
-                                    placeholder="Código o nombre del producto"
-                                    @keyup="filtrarNombres"
-                                />
-                                <button
-                                    v-if="nombreProducto"
-                                    type="button"
-                                    class="btn btn-outline-secondary"
-                                    title="Limpiar búsqueda"
-                                    @click.prevent="
-                                        nombreProducto = '';
-                                        cargarProductos();
-                                    "
-                                >
-                                    <i class="fas fa-times"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div
-                            v-else
-                            class="px-3 py-1 bg-light border-bottom catalog-search-empty"
-                        >
-                            <small class="text-muted">
-                                <i class="fas fa-info-circle me-1"></i>
-                                Selecciona una sucursal para buscar productos.
-                            </small>
-                        </div>
-
-                        <div class="card-body p-0">
-                            <div
-                                v-if="!sucursal_id"
-                                class="text-center text-muted py-5 px-3"
-                            >
-                                <i
-                                    class="fas fa-building fa-2x mb-3 text-secondary"
-                                ></i>
-                                <div class="fw-bold">
-                                    Selecciona una sucursal
-                                </div>
-                                <small
-                                    >Primero selecciona una sucursal para ver
-                                    sus productos.</small
-                                >
-                            </div>
-
-                            <div
-                                v-else-if="loadingLista"
-                                class="text-center text-muted py-5 px-3"
-                            >
-                                <i
-                                    class="fas fa-spinner fa-spin fa-2x mb-3 text-primary"
-                                ></i>
-                                <div>Cargando productos...</div>
-                            </div>
-
-                            <div
-                                v-else-if="
-                                    !listProductoSucursals ||
-                                    listProductoSucursals.length === 0
-                                "
-                                class="text-center text-muted py-5 px-3"
-                            >
-                                <i
-                                    class="fas fa-box-open fa-2x mb-3 text-secondary"
-                                ></i>
-                                <div class="fw-bold">
-                                    No hay productos disponibles
-                                </div>
-                                <small
-                                    >Intenta actualizar o cambiar la
-                                    búsqueda.</small
-                                >
-                            </div>
-
-                            <div v-else class="list-group list-group-flush">
-                                <div
-                                    v-for="item in listProductoSucursals"
-                                    :key="item.id"
-                                    class="list-group-item px-3 py-3 product-row"
-                                    :class="{
-                                        'catalog-stock-insufficient':
-                                            item.tipo == 'PRODUCTO' &&
-                                            Number(item.stock_total || 0) <
-                                                Number(item.cantidad || 1),
-                                    }"
-                                >
-                                    <div class="row g-2 align-items-center">
-                                        <div class="col-12 col-lg">
-                                            <div
-                                                class="fw-bold text-dark text-truncate"
-                                                :title="item.nombre"
-                                            >
-                                                {{ item.nombre }}
-                                            </div>
-                                            <div
-                                                class="d-flex flex-wrap gap-3 mt-1 text-muted small"
-                                            >
-                                                <span
-                                                    ><i
-                                                        class="fas fa-barcode me-1"
-                                                    ></i
-                                                    >{{ item.codigo }}</span
-                                                >
-                                                <span
-                                                    ><i
-                                                        class="fas fa-cubes me-1"
-                                                    ></i
-                                                    >Stock:
-                                                    <strong
-                                                        v-if="
-                                                            item.tipo ==
-                                                            'PRODUCTO'
-                                                        "
-                                                        :class="{
-                                                            'text-danger':
-                                                                item.stock_total <
-                                                                item.stock_min,
-                                                            'text-warning':
-                                                                item.stock_total ==
-                                                                item.stock_min,
-                                                            'text-success':
-                                                                item.stock_total >
-                                                                item.stock_min,
-                                                        }"
-                                                        >{{
-                                                            item.stock_total
-                                                        }}</strong
-                                                    >
-                                                    <strong
-                                                        v-else
-                                                        class="text-success"
-                                                        >1</strong
-                                                    >
-                                                </span>
-                                                <span
-                                                    v-if="
-                                                        item.tipo ==
-                                                            'PRODUCTO' &&
-                                                        Number(
-                                                            item.stock_total ||
-                                                                0,
-                                                        ) <
-                                                            Number(
-                                                                item.cantidad ||
-                                                                    1,
-                                                            )
-                                                    "
-                                                    class="stock-warning"
-                                                >
-                                                    <i
-                                                        class="fas fa-exclamation-triangle me-1"
-                                                    ></i>
-                                                    Stock insuficiente
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="col-6 col-sm-4 col-lg-auto">
-                                            <div class="text-muted small">
-                                                Precio
-                                            </div>
-                                            <strong
-                                                >Bs. {{ item.precio }}</strong
-                                            >
-                                        </div>
-                                        <div class="col-6 col-sm-4 col-lg-auto">
-                                            <label
-                                                class="form-label text-muted small mb-1"
-                                                >Cant.</label
-                                            >
-                                            <input
-                                                type="number"
-                                                class="form-control form-control-sm text-center catalog-quantity"
-                                                v-model="item.cantidad"
-                                                min="1"
+                                            <el-option
+                                                v-for="item in sucursals"
+                                                :key="item.id"
+                                                :value="item.id"
+                                                :label="item.nombre"
                                             />
-                                        </div>
-                                        <div
-                                            class="col-12 col-sm-4 col-lg-auto d-flex align-items-end justify-content-lg-end"
+                                        </el-select>
+                                    </div>
+                                </div>
+
+                                <!-- BUSCADOR -->
+                                <div class="col-12 col-lg-8">
+                                    <div class="sale-field sale-product-field">
+                                        <label class="product-field-label">
+                                            <span class="field-label-icon">
+                                                <i class="fas fa-search"></i>
+                                            </span>
+
+                                            <span>
+                                                Buscar concepto
+                                                <small>
+                                                    Producto, servicio o plan
+                                                </small>
+                                            </span>
+                                        </label>
+
+                                        <el-select
+                                            v-model="productoSeleccionado"
+                                            class="w-100 venta-producto-select"
+                                            popper-class="producto-select-popper"
+                                            filterable
+                                            remote
+                                            clearable
+                                            reserve-keyword
+                                            :remote-method="
+                                                buscarProductosVenta
+                                            "
+                                            :loading="buscandoProductos"
+                                            :disabled="
+                                                !sucursal_id ||
+                                                agregandoProducto
+                                            "
+                                            placeholder="Escribe el nombre o código..."
+                                            no-data-text="No se encontraron resultados"
+                                            no-match-text="No se encontraron coincidencias"
+                                            loading-text="Buscando productos..."
+                                            @change="seleccionarProductoVenta"
                                         >
-                                            <button
-                                                type="button"
-                                                class="btn btn-primary btn-sm catalog-add-button"
-                                                title="Agregar producto"
-                                                :disabled="agregandoProducto"
-                                                @click.prevent="
-                                                    agregarProductoVenta(item)
+                                            <template #prefix>
+                                                <i class="fas fa-search"></i>
+                                            </template>
+
+                                            <el-option
+                                                v-for="item in productosEncontrados"
+                                                :key="item.id"
+                                                :value="item.id"
+                                                :label="`${item.nombre} - ${item.codigo}`"
+                                                :disabled="
+                                                    item.tipo === 'PRODUCTO' &&
+                                                    Number(item.stock_total) <=
+                                                        0
                                                 "
                                             >
-                                                <i class="fas fa-plus"></i>
-                                                <span class="catalog-add-label"
-                                                    >Agregar</span
+                                                <div
+                                                    class="product-search-result"
                                                 >
-                                            </button>
-                                        </div>
+                                                    <div
+                                                        class="product-result-main"
+                                                    >
+                                                        <span
+                                                            class="product-result-icon"
+                                                            :class="{
+                                                                'result-product':
+                                                                    item.tipo ===
+                                                                    'PRODUCTO',
+                                                                'result-service':
+                                                                    item.tipo ===
+                                                                    'SERVICIO',
+                                                                'result-plan':
+                                                                    item.tipo ===
+                                                                    'PLAN',
+                                                            }"
+                                                        >
+                                                            <i
+                                                                :class="{
+                                                                    'fas fa-box':
+                                                                        item.tipo ===
+                                                                        'PRODUCTO',
+                                                                    'fas fa-concierge-bell':
+                                                                        item.tipo ===
+                                                                        'SERVICIO',
+                                                                    'fas fa-id-card':
+                                                                        item.tipo ===
+                                                                        'PLAN',
+                                                                }"
+                                                            ></i>
+                                                        </span>
+
+                                                        <div
+                                                            class="product-result-content"
+                                                        >
+                                                            <div
+                                                                class="product-result-name"
+                                                                :title="
+                                                                    item.nombre
+                                                                "
+                                                            >
+                                                                {{
+                                                                    item.nombre
+                                                                }}
+                                                            </div>
+
+                                                            <small
+                                                                class="text-muted"
+                                                            >
+                                                                {{
+                                                                    item.codigo ||
+                                                                    "Sin código"
+                                                                }}
+                                                                ·
+                                                                {{ item.tipo }}
+                                                            </small>
+                                                        </div>
+                                                    </div>
+
+                                                    <div
+                                                        class="product-result-info"
+                                                    >
+                                                        <strong>
+                                                            Bs.
+                                                            {{
+                                                                Number(
+                                                                    item.precio ||
+                                                                        0,
+                                                                ).toFixed(2)
+                                                            }}
+                                                        </strong>
+
+                                                        <small
+                                                            v-if="
+                                                                item.tipo ===
+                                                                'PRODUCTO'
+                                                            "
+                                                            :class="
+                                                                Number(
+                                                                    item.stock_total,
+                                                                ) > 0
+                                                                    ? 'text-success'
+                                                                    : 'text-danger'
+                                                            "
+                                                        >
+                                                            <i
+                                                                class="fas fa-cubes me-1"
+                                                            ></i>
+                                                            Stock:
+                                                            {{
+                                                                item.stock_total
+                                                            }}
+                                                        </small>
+
+                                                        <small
+                                                            v-else
+                                                            class="text-muted"
+                                                        >
+                                                            No requiere stock
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </el-option>
+                                        </el-select>
+
+                                        <small class="product-search-hint">
+                                            <i
+                                                class="fas fa-info-circle me-1"
+                                            ></i>
+                                            Escribe al menos 2 caracteres para
+                                            buscar.
+                                        </small>
                                     </div>
                                 </div>
                             </div>
+
+                            <div
+                                v-if="!sucursal_id"
+                                class="product-branch-warning"
+                            >
+                                <i class="fas fa-exclamation-circle"></i>
+
+                                <span>
+                                    Selecciona una sucursal para comenzar a
+                                    agregar productos.
+                                </span>
+                            </div>
                         </div>
 
-                        <div
-                            v-if="sucursal_id"
-                            class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2"
-                        >
-                            <small class="text-muted"
-                                >Total registros: {{ total_registros }}</small
+                        <!-- CONCEPTOS AGREGADOS -->
+                        <div class="card-body p-0">
+                            <div class="section-heading-primary">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="section-heading-icon">
+                                        <i class="fas fa-shopping-basket"></i>
+                                    </span>
+
+                                    <div class="min-width-0">
+                                        <strong class="d-block text-truncate">
+                                            Conceptos agregados
+                                        </strong>
+
+                                        <small>
+                                            Productos, servicios y planes
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <span class="badge section-heading-badge">
+                                    {{ form.venta_detalles.length }}
+                                </span>
+                            </div>
+
+                            <!-- LISTA DE CONCEPTOS -->
+                            <div
+                                v-if="form.venta_detalles.length > 0"
+                                class="concept-list"
                             >
-                            <MiPaginacion
-                                :pagination-class="'mb-0'"
-                                :total-data="total_registros"
-                                :current-page="currentPage"
-                                :per-page="perPage"
-                                @updatePage="cambioDePagina"
-                            />
+                                <div
+                                    v-for="(item, index) in form.venta_detalles"
+                                    :key="index"
+                                    class="concept-row"
+                                    :class="{
+                                        'concept-row-product':
+                                            item.producto.tipo === 'PRODUCTO',
+                                        'concept-row-service':
+                                            item.producto.tipo === 'SERVICIO',
+                                        'concept-row-plan':
+                                            item.producto.tipo === 'PLAN',
+                                    }"
+                                >
+                                    <!-- INFORMACIÓN DEL PRODUCTO -->
+                                    <div class="concept-main">
+                                        <div
+                                            class="d-flex align-items-center gap-2"
+                                        >
+                                            <span
+                                                class="concept-icon"
+                                                :class="{
+                                                    'concept-icon-product':
+                                                        item.producto.tipo ===
+                                                        'PRODUCTO',
+                                                    'concept-icon-service':
+                                                        item.producto.tipo ===
+                                                        'SERVICIO',
+                                                    'concept-icon-plan':
+                                                        item.producto.tipo ===
+                                                        'PLAN',
+                                                }"
+                                            >
+                                                <i
+                                                    :class="{
+                                                        'fas fa-box':
+                                                            item.producto
+                                                                .tipo ===
+                                                            'PRODUCTO',
+                                                        'fas fa-concierge-bell':
+                                                            item.producto
+                                                                .tipo ===
+                                                            'SERVICIO',
+                                                        'fas fa-id-card':
+                                                            item.producto
+                                                                .tipo ===
+                                                            'PLAN',
+                                                    }"
+                                                ></i>
+                                            </span>
+
+                                            <div class="concept-info">
+                                                <div
+                                                    class="d-flex align-items-center gap-2"
+                                                >
+                                                    <strong
+                                                        class="concept-name"
+                                                        :title="
+                                                            item.producto.nombre
+                                                        "
+                                                    >
+                                                        {{
+                                                            item.producto.nombre
+                                                        }}
+                                                    </strong>
+
+                                                    <span
+                                                        class="badge rounded-pill concept-badge"
+                                                        :class="{
+                                                            'concept-badge-product':
+                                                                item.producto
+                                                                    .tipo ===
+                                                                'PRODUCTO',
+                                                            'concept-badge-service':
+                                                                item.producto
+                                                                    .tipo ===
+                                                                'SERVICIO',
+                                                            'concept-badge-plan':
+                                                                item.producto
+                                                                    .tipo ===
+                                                                'PLAN',
+                                                        }"
+                                                    >
+                                                        {{
+                                                            item.producto
+                                                                .tipo ||
+                                                            "PRODUCTO"
+                                                        }}
+                                                    </span>
+                                                </div>
+
+                                                <div class="concept-meta">
+                                                    <span>
+                                                        <i
+                                                            class="fas fa-barcode"
+                                                        ></i>
+                                                        {{
+                                                            item.producto.codigo
+                                                        }}
+                                                    </span>
+
+                                                    <span
+                                                        v-if="
+                                                            item.producto
+                                                                .tipo ===
+                                                            'PRODUCTO'
+                                                        "
+                                                    >
+                                                        <i
+                                                            class="fas fa-cubes"
+                                                        ></i>
+                                                        Stock:
+                                                        {{
+                                                            item.producto
+                                                                .stock_total
+                                                        }}
+                                                    </span>
+
+                                                    <span
+                                                        v-if="
+                                                            item.producto
+                                                                .tipo ===
+                                                            'SERVICIO'
+                                                        "
+                                                    >
+                                                        <i
+                                                            class="fas fa-clock"
+                                                        ></i>
+                                                        Servicio
+                                                    </span>
+
+                                                    <span
+                                                        v-if="
+                                                            item.producto
+                                                                .tipo === 'PLAN'
+                                                        "
+                                                    >
+                                                        <i
+                                                            class="fas fa-calendar"
+                                                        ></i>
+                                                        Plan
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- CANTIDAD -->
+                                    <div
+                                        class="concept-control concept-quantity"
+                                    >
+                                        <label>Cant.</label>
+
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            class="form-control form-control-sm text-center fw-bold"
+                                            v-model.number="item.cantidad"
+                                            @change="
+                                                detectarCambioFila(item, index)
+                                            "
+                                        />
+                                    </div>
+
+                                    <!-- PRECIO -->
+                                    <div class="concept-control concept-price">
+                                        <label>Precio Bs.</label>
+
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            class="form-control form-control-sm text-end"
+                                            v-model.number="item.precio"
+                                            @change="
+                                                detectarCambioFila(item, index)
+                                            "
+                                        />
+                                    </div>
+
+                                    <!-- TOTAL -->
+                                    <div class="concept-control concept-total">
+                                        <label>Total</label>
+
+                                        <div
+                                            class="form-control form-control-sm text-end fw-bold subtotal-box"
+                                        >
+                                            Bs.
+                                            {{
+                                                Number(
+                                                    item.total_sd || 0,
+                                                ).toFixed(2)
+                                            }}
+                                        </div>
+                                    </div>
+
+                                    <!-- ELIMINAR -->
+                                    <div class="concept-remove">
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-danger border-0"
+                                            title="Quitar concepto"
+                                            @click="quitarFila(item, index)"
+                                        >
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- RESUMEN FINANCIERO -->
+                                    <div class="concept-financial-summary">
+                                        <div>
+                                            <span>Desc. concepto</span>
+
+                                            <strong class="text-discount">
+                                                -Bs.
+                                                {{
+                                                    Number(
+                                                        item.tm_descuento_uni ||
+                                                            0,
+                                                    ).toFixed(2)
+                                                }}
+                                                ({{
+                                                    Number(
+                                                        item.tp_descuento_uni ||
+                                                            0,
+                                                    ).toFixed(2)
+                                                }}%)
+                                            </strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Precio final</span>
+
+                                            <strong class="text-total">
+                                                Bs.
+                                                {{
+                                                    Number(
+                                                        item.total_uni ||
+                                                            item.precio_venta ||
+                                                            0,
+                                                    ).toFixed(2)
+                                                }}
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- PROMOCIONES -->
+                                    <details class="discount-details">
+                                        <summary>
+                                            <span>
+                                                <i class="fas fa-tags me-1"></i>
+                                                Promociones y descuentos
+                                            </span>
+
+                                            <span
+                                                class="d-flex align-items-center gap-2"
+                                            >
+                                                <span
+                                                    class="badge discount-count-badge"
+                                                >
+                                                    {{
+                                                        item.detalle_promocions
+                                                            .length
+                                                    }}
+                                                    aplicados
+                                                </span>
+
+                                                <i
+                                                    class="fas fa-chevron-down details-arrow"
+                                                ></i>
+                                            </span>
+                                        </summary>
+
+                                        <div class="concept-details-body">
+                                            <div
+                                                v-for="item_promocion in item.detalle_promocions"
+                                                :key="item_promocion.id"
+                                                class="discount-item discount-item-promotion"
+                                            >
+                                                <span>
+                                                    <i
+                                                        class="fas fa-tag me-1"
+                                                    ></i>
+                                                    {{
+                                                        item_promocion.promocion
+                                                            .nombre
+                                                    }}
+                                                </span>
+
+                                                <strong
+                                                    v-if="
+                                                        item_promocion.porcentaje_monto ===
+                                                        'PORCENTAJE'
+                                                    "
+                                                >
+                                                    -{{
+                                                        item_promocion.porcentaje
+                                                    }}%
+                                                </strong>
+
+                                                <strong v-else>
+                                                    -{{ item_promocion.monto }}
+                                                    Bs.
+                                                </strong>
+                                            </div>
+
+                                            <div
+                                                class="discount-item discount-item-manual"
+                                            >
+                                                <span>
+                                                    <i
+                                                        class="fas fa-hand-pointer me-1"
+                                                    ></i>
+                                                    Descuento independiente
+                                                </span>
+
+                                                <div
+                                                    class="input-group input-group-sm discount-manual-input"
+                                                >
+                                                    <span
+                                                        class="input-group-text"
+                                                    >
+                                                        Bs.
+                                                    </span>
+
+                                                    <input
+                                                        v-model="
+                                                            item.descuento_uni
+                                                        "
+                                                        type="number"
+                                                        class="form-control text-end"
+                                                        min="0"
+                                                        step="0.01"
+                                                        placeholder="0.00"
+                                                        @keyup="
+                                                            detectarCambioFila(
+                                                                item,
+                                                                index,
+                                                            )
+                                                        "
+                                                        @change="
+                                                            detectarCambioFila(
+                                                                item,
+                                                                index,
+                                                            )
+                                                        "
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </details>
+
+                                    <!-- PLAN -->
+                                    <details
+                                        v-if="item.producto.tipo === 'PLAN'"
+                                        class="plan-assignment"
+                                    >
+                                        <summary>
+                                            <span>
+                                                <i
+                                                    class="fas fa-users me-1"
+                                                ></i>
+                                                Beneficiarios del plan
+                                            </span>
+
+                                            <span
+                                                class="d-flex align-items-center gap-2"
+                                            >
+                                                <span
+                                                    class="badge bg-success-subtle text-success"
+                                                >
+                                                    {{
+                                                        totalBeneficiariosFila(
+                                                            index,
+                                                        )
+                                                    }}
+                                                    / {{ item.cantidad }} cupos
+                                                </span>
+
+                                                <i
+                                                    class="fas fa-chevron-down details-arrow"
+                                                ></i>
+                                            </span>
+                                        </summary>
+
+                                        <div class="plan-assignment-body">
+                                            <div
+                                                v-for="(
+                                                    item_inscripcion,
+                                                    index_inscripcion
+                                                ) in item.inscripcions"
+                                                :key="index_inscripcion"
+                                                class="row g-2"
+                                            >
+                                                <div class="col-7">
+                                                    <label
+                                                        class="form-label compact-label"
+                                                    >
+                                                        <i
+                                                            class="fa fa-user"
+                                                        ></i>
+                                                        Beneficiario
+                                                        {{
+                                                            index_inscripcion +
+                                                            1
+                                                        }}
+                                                    </label>
+
+                                                    <el-select
+                                                        v-model="
+                                                            item_inscripcion.cliente_id
+                                                        "
+                                                        class="w-100"
+                                                        size="small"
+                                                        no-data-text="Sin datos"
+                                                        no-match-text="Sin resultados"
+                                                        loading-text="Buscando..."
+                                                        placeholder="Seleccionar cliente"
+                                                        filterable
+                                                        remote
+                                                        clearable
+                                                        :remote-method="
+                                                            buscarClientes
+                                                        "
+                                                        :loading="
+                                                            cargandoClientes
+                                                        "
+                                                        reserve-keyword
+                                                        @change="
+                                                            detectarCambioFila(
+                                                                item,
+                                                                index,
+                                                            )
+                                                        "
+                                                    >
+                                                        <el-option
+                                                            v-for="cliente in listClientes"
+                                                            :key="cliente.id"
+                                                            :value="cliente.id"
+                                                            :label="`${cliente.full_name} - ${cliente.full_ci}`"
+                                                        />
+                                                    </el-select>
+                                                </div>
+
+                                                <div class="col-5">
+                                                    <label
+                                                        class="form-label compact-label"
+                                                    >
+                                                        <i
+                                                            class="fa fa-calendar-alt"
+                                                        ></i>
+                                                        Inicio
+                                                    </label>
+
+                                                    <input
+                                                        type="date"
+                                                        class="form-control form-control-sm"
+                                                        v-model="
+                                                            item_inscripcion.fecha_inicio
+                                                        "
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </details>
+
+                                    <!-- SERVICIO -->
+                                    <details
+                                        v-if="item.producto.tipo === 'SERVICIO'"
+                                        class="service-info"
+                                    >
+                                        <summary>
+                                            <span>
+                                                <i
+                                                    class="fas fa-info-circle me-1"
+                                                ></i>
+                                                Configurar servicio
+                                            </span>
+
+                                            <i
+                                                class="fas fa-chevron-down details-arrow"
+                                            ></i>
+                                        </summary>
+
+                                        <div class="service-info-body">
+                                            Aquí se podrán configurar la fecha,
+                                            duración y horario.
+                                        </div>
+                                    </details>
+                                </div>
+                            </div>
+
+                            <!-- ESTADO VACÍO -->
+                            <div v-else class="empty-concepts-state">
+                                <i class="fas fa-shopping-basket"></i>
+
+                                <div>Aún no hay conceptos agregados</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1318,24 +1879,7 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <div class="card-body border-bottom pb-2">
-                            <div class="section-heading section-heading-info">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="section-heading-icon"
-                                        ><i class="fas fa-info-circle"></i
-                                    ></span>
-                                    <div>
-                                        <strong class="d-block"
-                                            >Datos básicos</strong
-                                        >
-                                        <small
-                                            >Información general de la
-                                            venta</small
-                                        >
-                                    </div>
-                                </div>
-                            </div>
-
+                        <div class="card-body border-bottom pb-2 pt-1">
                             <div class="row g-2">
                                 <div class="col-6">
                                     <label class="form-label small fw-bold"
@@ -1458,565 +2002,6 @@ onMounted(() => {
                                 />
                             </div> -->
                         </div>
-
-                        <!-- CONCEPTOS AGREGADOS -->
-                        <div class="card-body p-0">
-                            <div
-                                class="section-heading section-heading-primary"
-                            >
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="section-heading-icon"
-                                        ><i class="fas fa-shopping-basket"></i
-                                    ></span>
-                                    <div>
-                                        <strong class="d-block"
-                                            >Conceptos agregados</strong
-                                        ><small
-                                            >Productos, servicios y
-                                            planes</small
-                                        >
-                                    </div>
-                                </div>
-                                <span class="badge section-heading-badge">{{
-                                    form.venta_detalles.length
-                                }}</span>
-                            </div>
-
-                            <div
-                                v-if="form.venta_detalles.length > 0"
-                                class="concept-list"
-                            >
-                                <div
-                                    v-for="(item, index) in form.venta_detalles"
-                                    :key="index"
-                                    class="list-group-item px-3 py-3 concept-row"
-                                    :class="{
-                                        'concept-row-product':
-                                            item.producto.tipo === 'PRODUCTO',
-                                        'concept-row-service':
-                                            item.producto.tipo === 'SERVICIO',
-                                        'concept-row-plan':
-                                            item.producto.tipo === 'PLAN',
-                                    }"
-                                >
-                                    <div class="row g-2 align-items-center">
-                                        <div class="col-12 col-lg">
-                                            <div
-                                                class="d-flex align-items-center gap-2 min-width-0"
-                                            >
-                                                <span
-                                                    class="concept-icon d-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
-                                                    :class="{
-                                                        'concept-icon-product':
-                                                            item.producto
-                                                                .tipo ===
-                                                            'PRODUCTO',
-                                                        'concept-icon-service':
-                                                            item.producto
-                                                                .tipo ===
-                                                            'SERVICIO',
-                                                        'concept-icon-plan':
-                                                            item.producto
-                                                                .tipo ===
-                                                            'PLAN',
-                                                    }"
-                                                >
-                                                    <i
-                                                        :class="{
-                                                            'fas fa-box':
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'PRODUCTO',
-                                                            'fas fa-concierge-bell':
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'SERVICIO',
-                                                            'fas fa-id-card':
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'PLAN',
-                                                        }"
-                                                    ></i>
-                                                </span>
-                                                <div class="min-width-0">
-                                                    <div
-                                                        class="d-flex flex-wrap align-items-center gap-2"
-                                                    >
-                                                        <strong
-                                                            class="text-dark text-truncate"
-                                                            :title="
-                                                                item.producto
-                                                                    .nombre
-                                                            "
-                                                            >{{
-                                                                item.producto
-                                                                    .nombre
-                                                            }}</strong
-                                                        >
-                                                        <span
-                                                            class="badge rounded-pill concept-badge"
-                                                            :class="{
-                                                                'concept-badge-product':
-                                                                    item
-                                                                        .producto
-                                                                        .tipo ===
-                                                                    'PRODUCTO',
-                                                                'concept-badge-service':
-                                                                    item
-                                                                        .producto
-                                                                        .tipo ===
-                                                                    'SERVICIO',
-                                                                'concept-badge-plan':
-                                                                    item
-                                                                        .producto
-                                                                        .tipo ===
-                                                                    'PLAN',
-                                                            }"
-                                                            >{{
-                                                                item.producto
-                                                                    .tipo ||
-                                                                "PRODUCTO"
-                                                            }}</span
-                                                        >
-                                                    </div>
-                                                    <div
-                                                        class="d-flex flex-wrap gap-3 mt-1 text-muted small"
-                                                    >
-                                                        <span
-                                                            ><i
-                                                                class="fas fa-barcode me-1"
-                                                            ></i
-                                                            >{{
-                                                                item.producto
-                                                                    .codigo
-                                                            }}</span
-                                                        >
-                                                        <span
-                                                            v-if="
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'PRODUCTO'
-                                                            "
-                                                            ><i
-                                                                class="fas fa-cubes me-1"
-                                                            ></i
-                                                            >Stock:
-                                                            {{
-                                                                item.producto
-                                                                    .stock_total
-                                                            }}</span
-                                                        >
-                                                        <span
-                                                            v-if="
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'SERVICIO'
-                                                            "
-                                                            ><i
-                                                                class="fas fa-clock me-1"
-                                                            ></i
-                                                            >Servicio</span
-                                                        >
-                                                        <span
-                                                            v-if="
-                                                                item.producto
-                                                                    .tipo ===
-                                                                'PLAN'
-                                                            "
-                                                            ><i
-                                                                class="fas fa-calendar me-1"
-                                                            ></i
-                                                            >Plan</span
-                                                        >
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="col-4 col-sm-3 col-lg-2">
-                                            <label
-                                                class="form-label text-muted small mb-1"
-                                                >Cant.</label
-                                            >
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                class="form-control form-control-sm text-center fw-bold"
-                                                v-model.number="item.cantidad"
-                                                @change="
-                                                    detectarCambioFila(
-                                                        item,
-                                                        index,
-                                                    )
-                                                "
-                                            />
-                                        </div>
-
-                                        <div class="col-8 col-sm-3 col-lg-2">
-                                            <label
-                                                class="form-label text-muted small mb-1"
-                                                >Precio Bs.</label
-                                            >
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
-                                                class="form-control text-end"
-                                                v-model.number="item.precio"
-                                                @change="
-                                                    detectarCambioFila(
-                                                        item,
-                                                        index,
-                                                    )
-                                                "
-                                            />
-                                        </div>
-                                        <div class="col-8 col-sm-4 col-lg-2">
-                                            <label
-                                                class="form-label text-muted small mb-1"
-                                                >Total</label
-                                            >
-                                            <div
-                                                class="form-control form-control-sm text-end fw-bold subtotal-box"
-                                            >
-                                                Bs.
-                                                {{
-                                                    Number(
-                                                        item.total_sd || 0,
-                                                    ).toFixed(2)
-                                                }}
-                                            </div>
-                                        </div>
-
-                                        <div
-                                            class="col-4 col-sm-2 col-lg-auto text-end"
-                                        >
-                                            <button
-                                                type="button"
-                                                class="btn btn-sm btn-outline-danger border-0"
-                                                title="Quitar concepto"
-                                                @click="quitarFila(item, index)"
-                                            >
-                                                <i class="fas fa-trash-alt"></i>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <div class="concept-financial-summary">
-                                        <div>
-                                            <span>Desc. concepto</span>
-                                            <strong
-                                                class="text-discount fw-bold"
-                                                >-Bs.
-                                                {{
-                                                    Number(
-                                                        item.tm_descuento_uni,
-                                                    ).toFixed(2)
-                                                }}
-                                                ({{
-                                                    Number(
-                                                        item.tp_descuento_uni,
-                                                    ).toFixed(2) || 0
-                                                }}%)</strong
-                                            >
-                                        </div>
-                                        <div>
-                                            <span>Precio final</span>
-                                            <strong class="text-total"
-                                                >Bs.
-                                                {{
-                                                    Number(
-                                                        item.total_uni ||
-                                                            item.precio_venta ||
-                                                            0,
-                                                    ).toFixed(2)
-                                                }}</strong
-                                            >
-                                        </div>
-                                    </div>
-
-                                    <!-- PROMOCIONES / DESCUENTOS: EJEMPLO VISUAL -->
-                                    <details class="discount-details mt-2">
-                                        <summary
-                                            class="d-flex align-items-center justify-content-between gap-2"
-                                        >
-                                            <span
-                                                class="d-flex align-items-center gap-2 text-danger small fw-semibold"
-                                            >
-                                                <i class="fas fa-tags"></i>
-                                                Promociones y descuentos
-                                            </span>
-                                            <span
-                                                class="d-flex align-items-center gap-2"
-                                            >
-                                                <span
-                                                    class="badge discount-count-badge"
-                                                    >{{
-                                                        item.detalle_promocions
-                                                            .length
-                                                    }}
-                                                    aplicados</span
-                                                >
-                                                <i
-                                                    class="fas fa-chevron-down text-muted details-arrow"
-                                                ></i>
-                                            </span>
-                                        </summary>
-
-                                        <div class="concept-details-body">
-                                            <div
-                                                class="discount-item discount-item-promotion"
-                                                v-for="item_promocion in item.detalle_promocions"
-                                            >
-                                                <span
-                                                    ><i
-                                                        class="fas fa-tag me-2"
-                                                    ></i
-                                                    >{{
-                                                        item_promocion.promocion
-                                                            .nombre
-                                                    }}</span
-                                                >
-                                                <strong
-                                                    v-if="
-                                                        item_promocion.porcentaje_monto ==
-                                                        'PORCENTAJE'
-                                                    "
-                                                    >-
-                                                    {{
-                                                        item_promocion.porcentaje
-                                                    }}
-                                                    %</strong
-                                                >
-                                                <strong v-else
-                                                    >-
-                                                    {{ item_promocion.monto }}
-                                                    Bs.</strong
-                                                >
-                                            </div>
-                                            <div
-                                                class="discount-item discount-item-manual"
-                                            >
-                                                <span
-                                                    ><i
-                                                        class="fas fa-hand-pointer me-2"
-                                                    ></i
-                                                    >Descuento
-                                                    independiente</span
-                                                >
-                                                <div
-                                                    class="input-group input-group-sm discount-manual-input"
-                                                >
-                                                    <span
-                                                        class="input-group-text"
-                                                        >Bs.</span
-                                                    >
-                                                    <!-- FUTURO: conectar con descuento_uni -->
-                                                    <input
-                                                        v-model="
-                                                            item.descuento_uni
-                                                        "
-                                                        type="number"
-                                                        class="form-control text-end"
-                                                        min="0"
-                                                        step="0.01"
-                                                        placeholder="0.00"
-                                                        @keyup="
-                                                            detectarCambioFila(
-                                                                item,
-                                                                index,
-                                                            )
-                                                        "
-                                                        @change="
-                                                            detectarCambioFila(
-                                                                item,
-                                                                index,
-                                                            )
-                                                        "
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            <!-- FUTURO: conectar con agregarPromocion -->
-                                            <!-- <button
-                                                type="button"
-                                                class="btn btn-sm btn-outline-danger mt-2 compact-action-btn"
-                                            >
-                                                <i class="fas fa-sync me-1"></i>
-                                                Buscar promociones
-                                            </button> -->
-                                        </div>
-                                    </details>
-
-                                    <!-- PLAN: BLOQUE PLEGABLE VISUAL -->
-                                    <div
-                                        v-if="item.producto.tipo === 'PLAN'"
-                                        class="mt-2"
-                                    >
-                                        <details class="plan-assignment">
-                                            <summary
-                                                class="d-flex align-items-center justify-content-between gap-2"
-                                            >
-                                                <span
-                                                    class="d-flex align-items-center gap-2 text-success small fw-semibold"
-                                                    ><i class="fas fa-users"></i
-                                                    >Beneficiarios del
-                                                    plan</span
-                                                >
-                                                <span
-                                                    class="d-flex align-items-center gap-2"
-                                                    ><span
-                                                        class="badge bg-success-subtle text-success"
-                                                    >
-                                                        {{
-                                                            totalBeneficiariosFila(
-                                                                index,
-                                                            )
-                                                        }}
-                                                        /
-                                                        {{ item.cantidad }}
-                                                        cupos </span
-                                                    ><i
-                                                        class="fas fa-chevron-down text-muted details-arrow"
-                                                    ></i
-                                                ></span>
-                                            </summary>
-                                            <div
-                                                class="plan-assignment-body mt-2 p-2 pt-0 rounded"
-                                            >
-                                                <div
-                                                    class="d-flex justify-content-between align-items-center gap-2 mb-1"
-                                                >
-                                                    <!-- FUTURO: conectar con agregarAsignacionPlan -->
-                                                    <!-- <button
-                                                        type="button"
-                                                        class="btn btn-sm btn-outline-success compact-action-btn"
-                                                    >
-                                                        <i
-                                                            class="fas fa-user-plus me-1"
-                                                        ></i
-                                                        >Agregar
-                                                    </button> -->
-                                                </div>
-                                                <!-- FUTURO: reemplazar por las asignaciones reales -->
-                                                <div
-                                                    class="row g-2 align-items-center"
-                                                    v-for="(
-                                                        item_inscripcion,
-                                                        index_inscripcion
-                                                    ) in item.inscripcions"
-                                                >
-                                                    <div class="col-7">
-                                                        <!-- abrir selector de cliente o modal de asignación -->
-                                                        <label
-                                                            data-v-c9b569fb=""
-                                                            class="form-label text-muted small mb-1"
-                                                            ><i
-                                                                class="fa fa-user"
-                                                            ></i>
-                                                            Beneficiario
-                                                            {{
-                                                                index_inscripcion +
-                                                                1
-                                                            }}
-                                                        </label>
-                                                        <el-select
-                                                            v-model="
-                                                                item_inscripcion.cliente_id
-                                                            "
-                                                            class="w-100"
-                                                            size="small"
-                                                            no-data-text="Sin datos"
-                                                            no-match-text="Sin resultados"
-                                                            loading-text="Buscando..."
-                                                            placeholder="Seleccionar cliente"
-                                                            filterable
-                                                            remote
-                                                            clearable
-                                                            :remote-method="
-                                                                buscarClientes
-                                                            "
-                                                            :loading="
-                                                                cargandoClientes
-                                                            "
-                                                            :reserve-keyword="
-                                                                true
-                                                            "
-                                                            @change="
-                                                                detectarCambioFila(
-                                                                    item,
-                                                                    index,
-                                                                )
-                                                            "
-                                                        >
-                                                            <el-option
-                                                                v-for="item in listClientes"
-                                                                :key="item.id"
-                                                                :value="item.id"
-                                                                :label="`${item.full_name} - ${item.full_ci}`"
-                                                            />
-                                                        </el-select>
-                                                    </div>
-                                                    <div class="col-5">
-                                                        <label
-                                                            data-v-c9b569fb=""
-                                                            class="form-label text-muted small mb-1"
-                                                            ><i
-                                                                class="fa fa-calendar-alt"
-                                                            ></i>
-                                                            Inicio</label
-                                                        >
-                                                        <input
-                                                            type="date"
-                                                            class="form-control form-control-sm text-center"
-                                                            v-model="
-                                                                item_inscripcion.fecha_inicio
-                                                            "
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </details>
-                                    </div>
-
-                                    <!-- SERVICIO: BLOQUE PLEGABLE VISUAL -->
-                                    <div
-                                        v-if="item.producto.tipo === 'SERVICIO'"
-                                        class="mt-2"
-                                    >
-                                        <details class="service-info">
-                                            <summary
-                                                class="d-flex align-items-center gap-2 text-info small fw-semibold"
-                                            >
-                                                <i
-                                                    class="fas fa-info-circle"
-                                                ></i
-                                                >Configurar servicio<i
-                                                    class="fas fa-chevron-down text-muted details-arrow ms-auto"
-                                                ></i>
-                                            </summary>
-                                            <div
-                                                class="service-info-body mt-2 p-2 rounded small text-muted"
-                                            >
-                                                <!-- FUTURO: agregar fecha, horario o duración -->
-                                                Aquí se podrán configurar la
-                                                fecha, duración y horario.
-                                            </div>
-                                        </details>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div v-else class="text-center text-muted py-4">
-                                <i
-                                    class="fas fa-shopping-basket fa-2x mb-2 text-secondary"
-                                ></i>
-                                <div class="small">
-                                    Aún no hay conceptos agregados
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- TIPO DE VENTA -->
                         <details class="section-details">
                             <summary

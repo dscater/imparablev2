@@ -25,7 +25,7 @@ class MovimientoMetodo extends Model
         return $this->belongsTo(MovimientoCaja::class, 'movimiento_caja_id');
     }
 
-    public function metodo_pgo()
+    public function metodo_pago()
     {
         return $this->belongsTo(MetodoPago::class, 'metodo_pgo_id');
     }

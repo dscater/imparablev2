@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\CertificadoDetalle;
+use App\Models\MetodoPago;
 use App\Models\MovimientoCaja;
+use App\Models\MovimientoMetodo;
 use App\Models\Sucursal;
 use App\Services\HistorialAccionService;
 use Carbon\Carbon;
@@ -191,6 +193,7 @@ class MovimientoCajaService
         $monto_total = $datos["monto_total"];
         $movimiento_caja = MovimientoCaja::create([
             "sucursal_id" => $datos["sucursal_id"],
+            'apertura_caja_id' => $datos["apertura_caja_id"],
             "tipo" => $datos["tipo"],
             "modulo" => $datos["modulo"],
             "registro_id" => $datos["registro_id"] ?? NULL,
@@ -208,14 +211,26 @@ class MovimientoCajaService
         if ($sum_total != $monto_total) {
             throw new Exception("Ocurrió un error, el monto total recibido no coincide con la suma de los métodos de pago");
         }
-        $datos_movimientos = array_map(function ($item) use ($movimiento_caja) {
-            return [
-                "metodo_pago_id" => $item["metodo_pago_id"],
-                "monto" => $item["monto"],
-            ];
-        }, $movimiento_metodos);
 
-        $movimiento_caja->movimiento_metodos()->createMany($datos_movimientos);
+        $idsMetodos = collect($datos["movimiento_metodos"])
+            ->pluck('metodo_pago_id');
+
+        $metodos = $datos['movimiento_metodos'] ?? [];
+        $metodosDb = MetodoPago::query()
+            ->whereIn('id', $idsMetodos)
+            ->get()
+            ->keyBy('id');
+
+        foreach ($metodos as $item) {
+            $metodo = $metodosDb[$item['metodo_pago_id']];
+
+            MovimientoMetodo::create([
+                'movimiento_caja_id' => $movimiento_caja->id,
+                'metodo_pago_id' => $metodo->id,
+                'monto' => $item['monto'],
+                'afecta_efectivo' => $metodo->afecta_efectivo,
+            ]);
+        }
 
         // registrar accion
         $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total;

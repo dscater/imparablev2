@@ -1,5 +1,7 @@
 <script setup>
-defineProps({
+import { computed } from "vue";
+
+const props = defineProps({
     apertura: {
         type: Object,
         required: true,
@@ -7,64 +9,91 @@ defineProps({
 });
 
 const emit = defineEmits(["arqueo", "cerrar"]);
+const fechaApertura = computed(() => {
+    console.log(props.apertura.fecha_apertura);
+    console.log(props.apertura.hora_apertura);
+    const fecha = props.apertura?.fecha_apertura;
+    const hora = props.apertura?.hora_apertura;
+
+    if (!fecha) return "No disponible";
+
+    const [year, month, day] = fecha.split("-");
+
+    const horaFormato = hora ? hora.substring(0, 5) : "";
+
+    return horaFormato
+        ? `${day}/${month}/${year} ${horaFormato}`
+        : `${day}/${month}/${year}`;
+});
+
+const montoApertura = computed(() => {
+    return Number(props.apertura?.monto_apertura ?? 0).toLocaleString("es-BO", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+});
 </script>
 
 <template>
-    <div class="card border-primary mb-4">
+    <div v-if="apertura" class="card border-primary mb-3">
         <div class="card-header bg-primary text-white">
-            <div class="d-flex justify-content-between align-items-center">
-                <span class="fw-semibold">
-                    <i class="fa fa-unlock me-2"></i>
-                    Mi sesión de caja
-                </span>
-
-                <span class="badge text-bg-light text-primary"> ABIERTA </span>
+            <div class="d-flex align-items-center">
+                <i class="fa fa-money-bill-alt me-2"></i>
+                <strong>Mi sesión de caja activa</strong>
             </div>
         </div>
 
         <div class="card-body">
             <div class="row g-3">
-                <div class="col-md-3">
-                    <small class="text-muted d-block"> Caja </small>
-                    <strong>{{ apertura.caja?.nombre }}</strong>
+                <div class="col-md-6">
+                    <small class="text-muted d-block">Caja</small>
+                    <strong>{{ apertura.caja?.nombre ?? "Sin nombre" }}</strong>
                 </div>
 
-                <div class="col-md-3">
-                    <small class="text-muted d-block">
-                        Fecha de apertura
-                    </small>
+                <div class="col-md-6">
+                    <small class="text-muted d-block">Sucursal</small>
                     <strong>
-                        {{ apertura.fecha_apertura }}
+                        <i class="fa fa-geo-alt-fill text-primary me-1"></i>
+                        {{ apertura.caja?.sucursal?.nombre ?? "Sin sucursal" }}
                     </strong>
                 </div>
 
-                <div class="col-md-3">
-                    <small class="text-muted d-block"> Hora de apertura </small>
+                <div class="col-md-6">
+                    <small class="text-muted d-block">Fecha de apertura</small>
                     <strong>
-                        {{ apertura.hora_apertura }}
+                        <i class="fa fa-calendar-event me-1"></i>
+                        {{ fechaApertura }}
                     </strong>
                 </div>
 
-                <div class="col-md-3">
-                    <small class="text-muted d-block"> Monto inicial </small>
-                    <strong>
-                        Bs. {{ Number(apertura.monto_apertura).toFixed(2) }}
+                <div class="col-md-6">
+                    <small class="text-muted d-block">Monto inicial</small>
+                    <strong class="text-success">
+                        Bs {{ montoApertura }}
                     </strong>
                 </div>
             </div>
 
             <hr />
 
-            <div class="d-flex justify-content-end gap-2 flex-wrap">
-                <el-button type="primary" @click="emit('arqueo', apertura)">
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+                <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    @click="emit('arqueo', apertura)"
+                >
                     <i class="fa fa-calculator me-1"></i>
                     Consultar arqueo
-                </el-button>
+                </button>
 
-                <el-button type="danger" @click="emit('cerrar', apertura)">
+                <button
+                    type="button"
+                    class="btn btn-danger"
+                    @click="emit('cerrar', apertura)"
+                >
                     <i class="fa fa-lock me-1"></i>
                     Cerrar caja
-                </el-button>
+                </button>
             </div>
         </div>
     </div>

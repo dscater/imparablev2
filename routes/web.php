@@ -407,6 +407,10 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     );
 
     // PRODUCTOS SUCURSAL
+    Route::get(
+        'producto_sucursals/buscarVenta',
+        [ProductoSucursalController::class, 'buscarVenta']
+    )->name('producto_sucursals.buscarVenta');
     Route::get("producto_sucursals/getCantidadLotesProducto", [ProductoSucursalController::class, 'getCantidadLotesProducto'])->name("producto_sucursals.getCantidadLotesProducto");
     Route::get("producto_sucursals/getLotesProductoSucursal", [ProductoSucursalController::class, 'getLotesProductoSucursal'])->name("producto_sucursals.getLotesProductoSucursal");
     Route::get("producto_sucursals/paginado", [ProductoSucursalController::class, 'paginado'])->name("producto_sucursals.paginado");

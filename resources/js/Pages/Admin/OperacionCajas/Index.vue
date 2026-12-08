@@ -20,7 +20,7 @@ const props = defineProps({
         default: () => [],
     },
     sucursalSeleccionada: {
-        type: Number,
+        type: [Number, String],
         default: null,
     },
     miApertura: {

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Sucursal;
 use App\Models\Cliente;
+use App\Models\IngresoDetalle;
 use App\Models\MovimientoCaja;
 use App\Models\Producto;
 use App\Services\HistorialAccionService;
@@ -31,6 +32,7 @@ class VentaService
         private HistorialAccionService $historialAccionService,
         private KardexProductoService $kardex_producto_service,
         private ProductoService $producto_service,
+        private ProductoSucursalService $producto_sucursal_service,
         private MovimientoCajaService $movimiento_caja_service,
         // private TipoVentaService $tipo_venta_service,
         private UserService $user_service,
@@ -247,6 +249,7 @@ class VentaService
                 "total_uni" => $item["total_uni"],
                 "desc_final_monto" => $item["desc_final_monto"],
                 "desc_final_porcentaje" => $item["desc_final_porcentaje"],
+                "costo_total" => 0,
                 "total" => $item["total"],
             ];
 
@@ -279,7 +282,7 @@ class VentaService
 
             // REGISTRAR EGRESO STOCK LOTE SI ES UN PRODUCTO
             if ($producto->tipo == 'PRODUCTO') {
-                $salidasFIFO = $this->producto_service->obtenerLotesFIFO(
+                $salidasFIFO = $this->producto_sucursal_service->obtenerLotesFIFO(
                     sucursalId: $venta->sucursal_id,
                     productoId: $producto->id,
                     cantidadSolicitada: $venta_detalle->cantidad
@@ -301,7 +304,6 @@ class VentaService
 
                     $costoUnitario = (float) $lote->costo;
                     $costoTotal = $cantidadSalida * $costoUnitario;
-
                     $lote->update([
                         'cantidad_salida' => (float) $lote->cantidad_salida
                             + $cantidadSalida,
@@ -379,7 +381,6 @@ class VentaService
         // MOVIMIENTO CAJA
         if ((float)$total_cancelado > 0) {
             $this->cajaService->registrarMovimiento(
-                $datos["caja_id"],
                 [
                     "sucursal_id" => $venta->sucursal_id,
                     "tipo" => "VENTA",
@@ -390,7 +391,7 @@ class VentaService
                     "descripcion" => "INGRESO POR VENTA",
                     "fecha" => $venta->fecha,
                     "hora" => $venta->hora,
-                    "movimiento_metodos" => $venta->venta_metodos->toArray()
+                    "metodos" => $venta->venta_metodos->toArray()
                 ],
                 $user
             );

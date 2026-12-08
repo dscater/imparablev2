@@ -3,84 +3,72 @@
 namespace App\Services;
 
 use App\Models\AperturaCaja;
+use App\Models\MovimientoCaja;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ArqueoCajaService
 {
     public function calcular(AperturaCaja $apertura): array
     {
-        $resumen = DB::table('movimiento_metodos as mm')
-            ->join(
-                'movimiento_cajas as mc',
-                'mc.id',
-                '=',
-                'mm.movimiento_caja_id'
-            )
-            ->where('mc.apertura_caja_id', $apertura->id)
-            ->where('mc.status', 1)
-            ->select(
-                'mm.metodo_pago_id',
-                'mm.afecta_efectivo',
-                'mc.tipo_movimiento',
-                DB::raw('SUM(mm.monto) as total')
-            )
-            ->groupBy(
-                'mm.metodo_pago_id',
-                'mm.afecta_efectivo',
-                'mc.tipo_movimiento'
-            )
+        $movimientos = MovimientoCaja::query()
+            ->with([
+                'movimiento_metodos.metodo_pago',
+            ])
+            ->where('apertura_caja_id', $apertura->id)
+            ->where('status', 1)
+            ->orderBy('id')
             ->get();
-
-        // Obtener nombres de los métodos.
-        $metodosPago = DB::table('metodo_pagos')
-            ->whereIn(
-                'id',
-                $resumen->pluck('metodo_pago_id')->unique()
-            )
-            ->pluck('nombre', 'id');
 
         $metodos = [];
 
-        $totalIngresos = 0;
-        $totalEgresos = 0;
+        $totalIngresos = 0.0;
+        $totalEgresos = 0.0;
 
-        $ingresosEfectivo = 0;
-        $egresosEfectivo = 0;
+        $ingresosEfectivo = 0.0;
+        $egresosEfectivo = 0.0;
 
-        foreach ($resumen as $item) {
+        foreach ($movimientos as $movimiento) {
+            $montoMovimiento = (float) $movimiento->monto_total;
 
-            $monto = (float) $item->total;
-
-            $idMetodo = $item->metodo_pago_id;
-
-            if (!isset($metodos[$idMetodo])) {
-
-                $metodos[$idMetodo] = [
-                    'metodo_pago_id' => $idMetodo,
-                    'metodo' => $metodosPago[$idMetodo] ?? 'Desconocido',
-                    'afecta_efectivo' => (bool) $item->afecta_efectivo,
-                    'ingresos' => 0,
-                    'egresos' => 0,
-                ];
+            if ($movimiento->tipo_movimiento === 'INGRESO') {
+                $totalIngresos += $montoMovimiento;
             }
 
-            if ($item->tipo_movimiento === 'INGRESO') {
+            if ($movimiento->tipo_movimiento === 'EGRESO') {
+                $totalEgresos += $montoMovimiento;
+            }
 
-                $metodos[$idMetodo]['ingresos'] += $monto;
+            foreach ($movimiento->movimiento_metodos as $movimientoMetodo) {
+                $metodoId = $movimientoMetodo->metodo_pago_id;
+                $montoMetodo = (float) $movimientoMetodo->monto;
+                $afectaEfectivo = (bool) $movimientoMetodo->afecta_efectivo;
 
-                $totalIngresos += $monto;
-
-                if ($item->afecta_efectivo) {
-                    $ingresosEfectivo += $monto;
+                if (!isset($metodos[$metodoId])) {
+                    $metodos[$metodoId] = [
+                        'metodo_pago_id' => $metodoId,
+                        'metodo' => optional($movimientoMetodo->metodo_pago)
+                            ->nombre ?? 'Desconocido',
+                        'afecta_efectivo' => $afectaEfectivo,
+                        'ingresos' => 0.0,
+                        'egresos' => 0.0,
+                    ];
                 }
-            } elseif ($item->tipo_movimiento === 'EGRESO') {
 
-                $metodos[$idMetodo]['egresos'] += $monto;
+                if ($movimiento->tipo_movimiento === 'INGRESO') {
+                    $metodos[$metodoId]['ingresos'] += $montoMetodo;
 
-                $totalEgresos += $monto;
+                    if ($afectaEfectivo) {
+                        $ingresosEfectivo += $montoMetodo;
+                    }
+                }
 
-                if ($item->afecta_efectivo) {
-                    $egresosEfectivo += $monto;
+                if ($movimiento->tipo_movimiento === 'EGRESO') {
+                    $metodos[$metodoId]['egresos'] += $montoMetodo;
+
+                    if ($afectaEfectivo) {
+                        $egresosEfectivo += $montoMetodo;
+                    }
                 }
             }
         }
@@ -91,8 +79,18 @@ class ArqueoCajaService
             + $ingresosEfectivo
             - $egresosEfectivo;
 
+        $metodos = array_values(array_map(
+            function ($metodo) {
+                $metodo['ingresos'] = round($metodo['ingresos'], 2);
+                $metodo['egresos'] = round($metodo['egresos'], 2);
+
+                return $metodo;
+            },
+            $metodos
+        ));
+
         return [
-            'metodos' => array_values($metodos),
+            'metodos' => $metodos,
 
             'total_ingresos' => round($totalIngresos, 2),
             'total_egresos' => round($totalEgresos, 2),
@@ -100,8 +98,7 @@ class ArqueoCajaService
             'ingresos_efectivo' => round($ingresosEfectivo, 2),
             'egresos_efectivo' => round($egresosEfectivo, 2),
 
-            'monto_apertura' => $montoApertura,
-
+            'monto_apertura' => round($montoApertura, 2),
             'saldo_efectivo' => round($saldoEfectivo, 2),
         ];
     }
