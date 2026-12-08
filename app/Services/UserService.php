@@ -60,7 +60,6 @@ class UserService
                     $users->where("status", 1);
                 }
 
-                Log::debug($hidden);
                 return $users->get()->makeHidden($hidden);
             }
         );

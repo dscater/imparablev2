@@ -64,7 +64,7 @@ const headers = [
         width: "4%",
     },
     {
-        label: "ALMACÉN-SUCURSAL",
+        label: "SUCURSAL",
         key: "ubicacion",
         sortable: true,
     },
@@ -279,7 +279,7 @@ function tablaConError() {
                                 <span class="text-muted text-xs">Sucursal</span>
                                 <div class="input-group">
                                     <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
+                                        <i class="fa fa-building"></i>
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
@@ -287,20 +287,20 @@ function tablaConError() {
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
-                                            placeholder="Todos los sucursales"
+                                            placeholder="Todas los sucursales"
                                             filterable
                                             clearable
                                             @change="actualizarResumen"
                                         >
                                             <el-option
                                                 value=""
-                                                label="Todos los sucursales"
+                                                label="Todas los sucursales"
                                             />
                                             <el-option
                                                 v-for="item in sucursals"
                                                 :key="item.id"
                                                 :value="item.id"
-                                                :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                                :label="`${item.nombre}`"
                                             ></el-option>
                                         </el-select>
                                     </div>
@@ -328,19 +328,6 @@ function tablaConError() {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body text-success">
-                                        <div class="row">
-                                            <div class="col-6 text-center">
-                                                {{ resumen.ingresos_qr }}<br />
-                                                <i class="fa fa-qrcode"></i>
-                                            </div>
-                                            <div class="col-6 text-center">
-                                                {{ resumen.ingresos_efectivo
-                                                }}<br />
-                                                <i class="fa fa-money-bill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-4 mb-2">
@@ -359,19 +346,6 @@ function tablaConError() {
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="card-body text-danger">
-                                        <div class="row">
-                                            <div class="col-6 text-center">
-                                                {{ resumen.egresos_qr }}<br />
-                                                <i class="fa fa-qrcode"></i>
-                                            </div>
-                                            <div class="col-6 text-center">
-                                                {{ resumen.egresos_efectivo
-                                                }}<br />
-                                                <i class="fa fa-money-bill"></i>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                             <div class="col-md-4 mb-2">
@@ -387,20 +361,6 @@ function tablaConError() {
                                                 class="col-6 text-end fw-bold fs-5"
                                             >
                                                 {{ resumen.total_caja }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="card-body text-primary">
-                                        <div class="row">
-                                            <div class="col-6 text-center">
-                                                {{ resumen.total_caja_qr
-                                                }}<br />
-                                                <i class="fa fa-qrcode"></i>
-                                            </div>
-                                            <div class="col-6 text-center">
-                                                {{ resumen.total_caja_efectivo
-                                                }}<br />
-                                                <i class="fa fa-money-bill"></i>
                                             </div>
                                         </div>
                                     </div>
@@ -446,10 +406,6 @@ function tablaConError() {
                             @load-error="tablaConError"
                         >
                             <template #ubicacion="{ item }">
-                                <span class="text-dark text-sm">{{
-                                    item.sucursal?.nombre
-                                }}</span>
-                                -
                                 <span class="text-dark text-sm">{{
                                     item.sucursal?.nombre
                                 }}</span>

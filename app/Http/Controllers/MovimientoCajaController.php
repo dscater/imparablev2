@@ -48,7 +48,6 @@ class MovimientoCajaController extends Controller
             'ci',
             'ci_exp',
             'role_id',
-            'sucursal_id',
             'sucursal_todos',
             'status'
         ], [
