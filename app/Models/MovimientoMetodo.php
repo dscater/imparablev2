@@ -13,7 +13,6 @@ class MovimientoMetodo extends Model
         "afecta_efectivo",
     ];
 
-
     protected $casts = [
         'afecta_efectivo' => 'boolean',
         'monto' => 'decimal:2',
@@ -27,6 +26,6 @@ class MovimientoMetodo extends Model
 
     public function metodo_pago()
     {
-        return $this->belongsTo(MetodoPago::class, 'metodo_pgo_id');
+        return $this->belongsTo(MetodoPago::class, 'metodo_pago_id');
     }
 }

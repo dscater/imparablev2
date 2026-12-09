@@ -10,8 +10,6 @@ const props = defineProps({
 
 const emit = defineEmits(["arqueo", "cerrar"]);
 const fechaApertura = computed(() => {
-    console.log(props.apertura.fecha_apertura);
-    console.log(props.apertura.hora_apertura);
     const fecha = props.apertura?.fecha_apertura;
     const hora = props.apertura?.hora_apertura;
 

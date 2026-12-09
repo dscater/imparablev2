@@ -1086,17 +1086,8 @@ onMounted(() => {
                                 <div class="col-12 col-lg-4">
                                     <div class="sale-field sale-branch-field">
                                         <label class="product-field-label">
-                                            <span class="field-label-icon">
-                                                <i class="fas fa-store"></i>
-                                            </span>
-
-                                            <span>
-                                                Sucursal
-                                                <small
-                                                    >Ubicación de la
-                                                    venta</small
-                                                >
-                                            </span>
+                                            <span> Sucursal </span>
+                                            <small>Ubicación de la venta</small>
                                         </label>
 
                                         <el-select
@@ -1109,6 +1100,9 @@ onMounted(() => {
                                             filterable
                                             @change="cambiarSucursalVenta"
                                         >
+                                            <template #prefix>
+                                                <i class="fas fa-building"></i>
+                                            </template>
                                             <el-option
                                                 v-for="item in sucursals"
                                                 :key="item.id"
@@ -1123,16 +1117,10 @@ onMounted(() => {
                                 <div class="col-12 col-lg-8">
                                     <div class="sale-field sale-product-field">
                                         <label class="product-field-label">
-                                            <span class="field-label-icon">
-                                                <i class="fas fa-search"></i>
-                                            </span>
-
-                                            <span>
-                                                Buscar concepto
-                                                <small>
-                                                    Producto, servicio o plan
-                                                </small>
-                                            </span>
+                                            <span> Buscar concepto </span>
+                                            <small>
+                                                Producto, servicio o plan
+                                            </small>
                                         </label>
 
                                         <el-select

@@ -350,6 +350,10 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
         ->group(function () {
             Route::get('/', 'index')->name('index');
 
+            // Obtener último cierre de una caja
+            Route::get('/{caja}/ultimo-cierre', 'ultimoCierre')
+                ->name('ultimo_cierre');
+
             Route::post('/abrir', 'abrir')->name('abrir');
 
             Route::get('/{apertura}/arqueo', 'arqueo')
@@ -357,6 +361,9 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
 
             Route::post('/{apertura}/cerrar', 'cerrar')
                 ->name('cerrar');
+
+            Route::get('/{apertura}/reporte', 'reporte')
+                ->name('reporte');
         });
 
     // MOVIMIENTO CAJAS
