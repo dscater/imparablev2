@@ -42,6 +42,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    caja_abierta: {
+        type: Object,
+        default: null,
+    },
 });
 
 const enviando = ref(false);
@@ -1027,10 +1031,13 @@ const buscarClienteProductos = () => {
 
 onMounted(() => {
     cargarListas();
-    // edit
     if (form.id != 0) {
+        // Edición de venta
         sucursal_id.value = form.sucursal_id;
         buscarClientes(form.cliente.nombre);
+    } else if (props.caja_abierta) {
+        // Nueva venta: utilizar la sucursal de la caja abierta
+        sucursal_id.value = props.caja_abierta.sucursal_id;
     }
 });
 </script>
@@ -1079,6 +1086,49 @@ onMounted(() => {
                             </div>
                         </div>
 
+                        <!-- INFORMACIÓN DE CAJA ABIERTA -->
+                        <div
+                            v-if="caja_abierta"
+                            class="alert alert-success d-flex align-items-center gap-3 rounded-3 mx-3 mt-3 mb-0"
+                        >
+                            <div class="fs-3">
+                                <i class="fas fa-cash-register"></i>
+                            </div>
+
+                            <div class="flex-grow-1">
+                                <strong class="d-block">
+                                    {{ caja_abierta.caja?.nombre }}
+                                </strong>
+
+                                <small>
+                                    {{ caja_abierta.sucursal?.nombre }}
+                                    · Caja abierta
+                                </small>
+                            </div>
+
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i>
+                                Activa
+                            </span>
+                        </div>
+
+                        <div
+                            v-else-if="form.id == 0"
+                            class="alert alert-warning d-flex align-items-center gap-2 rounded-3 mx-3 mt-3 mb-0"
+                        >
+                            <i class="fas fa-exclamation-triangle fs-5"></i>
+
+                            <div>
+                                <strong class="d-block"
+                                    >No tienes una caja abierta</strong
+                                >
+                                <small>
+                                    Debes abrir una caja para realizar
+                                    operaciones que requieran registrar
+                                    movimientos de efectivo.
+                                </small>
+                            </div>
+                        </div>
                         <!-- SUCURSAL Y BUSCADOR -->
                         <div class="product-search-panel">
                             <div class="row g-2 align-items-end">
@@ -1093,11 +1143,12 @@ onMounted(() => {
                                         <el-select
                                             v-model="sucursal_id"
                                             class="w-100 custom-sucursal-select"
-                                            popper-class="sucursal-select-popper"
                                             size="large"
                                             placeholder="Seleccionar sucursal"
-                                            no-data-text="Sin datos"
                                             filterable
+                                            :disabled="
+                                                !caja_abierta && form.id == 0
+                                            "
                                             @change="cambiarSucursalVenta"
                                         >
                                             <template #prefix>
@@ -1294,24 +1345,20 @@ onMounted(() => {
 
                         <!-- CONCEPTOS AGREGADOS -->
                         <div class="card-body p-0">
-                            <div class="section-heading-primary">
+                            <div
+                                class="section-heading-primary bg-primary-subtle"
+                            >
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="section-heading-icon">
-                                        <i class="fas fa-shopping-basket"></i>
-                                    </span>
-
                                     <div class="min-width-0">
-                                        <strong class="d-block text-truncate">
-                                            Conceptos agregados
+                                        <strong
+                                            class="d-block text-truncate text8 fs-6"
+                                        >
+                                            Productos agregados
                                         </strong>
-
-                                        <small>
-                                            Productos, servicios y planes
-                                        </small>
                                     </div>
                                 </div>
 
-                                <span class="badge section-heading-badge">
+                                <span class="badge section-heading-badge fs-6">
                                     {{ form.venta_detalles.length }}
                                 </span>
                             </div>

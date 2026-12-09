@@ -30,6 +30,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    caja_abierta: {
+        type: Object,
+        default: null,
+    },
 });
 
 const { setVenta, limpiarVenta, form } = useVentas();
@@ -78,6 +82,7 @@ onUnmounted(() => {
                     :tipo_ventas="tipo_ventas"
                     :metodo_pagos="metodo_pagos"
                     :tipo_productos="tipo_productos"
+                    :caja_abierta="caja_abierta"
                     @envio-formulario="limpiarVenta"
                 ></Formulario>
             </div>

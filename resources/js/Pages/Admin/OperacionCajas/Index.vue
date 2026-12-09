@@ -29,7 +29,9 @@ const props = defineProps({
     },
 });
 
-const filtroSucursal = ref(props.sucursalSeleccionada ?? "");
+const filtroSucursal = ref(
+    props.sucursalSeleccionada ? String(props.sucursalSeleccionada) : "",
+);
 
 const cajaSeleccionada = ref(null);
 const aperturaSeleccionada = ref(null);
@@ -136,7 +138,6 @@ const actualizarDatos = () => {
                                         <i class="fa fa-building me-1"></i>
                                         Filtrar por sucursal
                                     </label>
-
                                     <el-select
                                         v-model="filtroSucursal"
                                         placeholder="Todas las sucursales"
@@ -154,7 +155,7 @@ const actualizarDatos = () => {
                                             v-for="sucursal in sucursales"
                                             :key="sucursal.id"
                                             :label="sucursal.nombre"
-                                            :value="sucursal.id"
+                                            :value="String(sucursal.id)"
                                         />
                                     </el-select>
                                 </div>

@@ -48,7 +48,9 @@ class AperturaCajaController extends Controller
         return Inertia::render('Admin/OperacionCajas/Index', [
             'cajas' => $cajas,
             'sucursales' => $sucursals,
-            'sucursalSeleccionada' => $sucursalSeleccionada ?? '',
+            'sucursalSeleccionada' => $sucursalSeleccionada
+                ? (string) $sucursalSeleccionada
+                : '',
             'miApertura' => $miApertura,
         ]);
     }
