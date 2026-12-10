@@ -1089,24 +1089,23 @@ onMounted(() => {
                         <!-- INFORMACIÓN DE CAJA ABIERTA -->
                         <div
                             v-if="caja_abierta"
-                            class="alert alert-success d-flex align-items-center gap-3 rounded-3 mx-3 mt-3 mb-0"
+                            class="alert alert-success d-flex align-items-center gap-3 rounded-3 mx-3 mt-1 mb-0"
                         >
                             <div class="fs-3">
                                 <i class="fas fa-cash-register"></i>
                             </div>
 
                             <div class="flex-grow-1">
-                                <strong class="d-block">
+                                <strong class="d-block text-sm">
                                     {{ caja_abierta.caja?.nombre }}
                                 </strong>
 
-                                <small>
+                                <small class="text-xs">
                                     {{ caja_abierta.sucursal?.nombre }}
                                     · Caja abierta
                                 </small>
                             </div>
-
-                            <span class="badge bg-success">
+                            <span class="badge bg-success text-sm">
                                 <i class="fas fa-check-circle me-1"></i>
                                 Activa
                             </span>
@@ -1131,7 +1130,7 @@ onMounted(() => {
                         </div>
                         <!-- SUCURSAL Y BUSCADOR -->
                         <div class="product-search-panel">
-                            <div class="row g-2 align-items-end">
+                            <div class="row g-2 align-items-start">
                                 <!-- SUCURSAL -->
                                 <div class="col-12 col-lg-4">
                                     <div class="sale-field sale-branch-field">
@@ -1143,7 +1142,7 @@ onMounted(() => {
                                         <el-select
                                             v-model="sucursal_id"
                                             class="w-100 custom-sucursal-select"
-                                            size="large"
+                                            size="medium"
                                             placeholder="Seleccionar sucursal"
                                             filterable
                                             :disabled="
@@ -1161,6 +1160,13 @@ onMounted(() => {
                                                 :label="item.nombre"
                                             />
                                         </el-select>
+                                        <small class="product-search-hint">
+                                            <i
+                                                class="fas fa-info-circle me-1"
+                                            ></i>
+                                            El usuario debe tener su caja
+                                            abierta aquí
+                                        </small>
                                     </div>
                                 </div>
 
@@ -1318,7 +1324,6 @@ onMounted(() => {
                                                 </div>
                                             </el-option>
                                         </el-select>
-
                                         <small class="product-search-hint">
                                             <i
                                                 class="fas fa-info-circle me-1"
@@ -1348,17 +1353,20 @@ onMounted(() => {
                             <div
                                 class="section-heading-primary bg-primary-subtle"
                             >
+                                <div class="section-heading-icon">
+                                    <i class="fa fa-shopping-basket"></i>
+                                </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <div class="min-width-0">
                                         <strong
-                                            class="d-block text-truncate text8 fs-6"
+                                            class="d-block text-truncate fs-6"
                                         >
-                                            Productos agregados
+                                            Productos/Conceptos Agregados
                                         </strong>
                                     </div>
                                 </div>
 
-                                <span class="badge section-heading-badge fs-6">
+                                <span class="badge section-heading-badge">
                                     {{ form.venta_detalles.length }}
                                 </span>
                             </div>
@@ -1752,7 +1760,7 @@ onMounted(() => {
                                             </span>
                                         </summary>
 
-                                        <div class="plan-assignment-body">
+                                        <div class="plan-assignment-body pt-0">
                                             <div
                                                 v-for="(
                                                     item_inscripcion,
@@ -1774,41 +1782,61 @@ onMounted(() => {
                                                             1
                                                         }}
                                                     </label>
+                                                    <div class="input-group">
+                                                        <div
+                                                            class="form-control border-0 p-0"
+                                                        >
+                                                            <el-select
+                                                                v-model="
+                                                                    item_inscripcion.cliente_id
+                                                                "
+                                                                class="w-100 el-select-input-group-left"
+                                                                size="small"
+                                                                no-data-text="Sin datos"
+                                                                no-match-text="Sin resultados"
+                                                                loading-text="Buscando..."
+                                                                placeholder="Seleccionar cliente"
+                                                                filterable
+                                                                remote
+                                                                clearable
+                                                                :remote-method="
+                                                                    buscarClientes
+                                                                "
+                                                                :loading="
+                                                                    cargandoClientes
+                                                                "
+                                                                reserve-keyword
+                                                                @change="
+                                                                    detectarCambioFila(
+                                                                        item,
+                                                                        index,
+                                                                    )
+                                                                "
+                                                            >
+                                                                <el-option
+                                                                    v-for="cliente in listClientes"
+                                                                    :key="
+                                                                        cliente.id
+                                                                    "
+                                                                    :value="
+                                                                        cliente.id
+                                                                    "
+                                                                    :label="`${cliente.nombre} ${cliente.paterno} ${cliente.materno} - ${cliente.ci} ${cliente.ci_exp}`"
+                                                                />
+                                                            </el-select>
+                                                        </div>
 
-                                                    <el-select
-                                                        v-model="
-                                                            item_inscripcion.cliente_id
-                                                        "
-                                                        class="w-100"
-                                                        size="small"
-                                                        no-data-text="Sin datos"
-                                                        no-match-text="Sin resultados"
-                                                        loading-text="Buscando..."
-                                                        placeholder="Seleccionar cliente"
-                                                        filterable
-                                                        remote
-                                                        clearable
-                                                        :remote-method="
-                                                            buscarClientes
-                                                        "
-                                                        :loading="
-                                                            cargandoClientes
-                                                        "
-                                                        reserve-keyword
-                                                        @change="
-                                                            detectarCambioFila(
-                                                                item,
-                                                                index,
-                                                            )
-                                                        "
-                                                    >
-                                                        <el-option
-                                                            v-for="cliente in listClientes"
-                                                            :key="cliente.id"
-                                                            :value="cliente.id"
-                                                            :label="`${cliente.full_name} - ${cliente.full_ci}`"
-                                                        />
-                                                    </el-select>
+                                                        <button
+                                                            class="btn btn-sm btn-outline-success text-xs p-0 px-1"
+                                                            @click.prevent="
+                                                                nuevoCliente
+                                                            "
+                                                        >
+                                                            <i
+                                                                class="fa fa-plus"
+                                                            ></i>
+                                                        </button>
+                                                    </div>
                                                 </div>
 
                                                 <div class="col-5">
@@ -1877,8 +1905,8 @@ onMounted(() => {
                             style="
                                 background: linear-gradient(
                                     135deg,
-                                    var(--bgSuccess),
-                                    var(--bg2)
+                                    var(--bg2),
+                                    var(--bg1)
                                 );
                             "
                         >
@@ -1889,7 +1917,7 @@ onMounted(() => {
                                     class="d-flex align-items-center gap-2 min-width-0"
                                 >
                                     <div
-                                        class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-white text-success"
+                                        class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0 bg-white text-primary"
                                         style="width: 42px; height: 42px"
                                     >
                                         <i class="fas fa-shopping-cart"></i>
@@ -2455,7 +2483,7 @@ onMounted(() => {
                                     ><i class="fas fa-wallet me-2"></i>Saldo
                                     pendiente</span
                                 >
-                                <strong class="text-balance"
+                                <strong class="text-balance fs-7"
                                     >Bs. {{ saldoVenta.toFixed(2) }}</strong
                                 >
                             </div>

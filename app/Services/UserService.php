@@ -273,6 +273,7 @@ class UserService
 
         $user = User::create([
             "usuario" => $this->getNombreUsuario($datos["nombre"], $datos["paterno"]),
+            "codigo" => $datos["codigo"] ? mb_strtoupper($datos["codigo"]) : NULL,
             "nombre" => mb_strtoupper($datos["nombre"]),
             "paterno" => mb_strtoupper($datos["paterno"]),
             "materno" => mb_strtoupper($datos["materno"]),
@@ -326,6 +327,7 @@ class UserService
 
         $user->update([
             "usuario" => $this->getNombreUsuario($datos["nombre"], $datos["paterno"]),
+            "codigo" => $datos["codigo"] ? mb_strtoupper($datos["codigo"]) : NULL,
             "nombre" => mb_strtoupper($datos["nombre"]),
             "paterno" => mb_strtoupper($datos["paterno"]),
             "materno" => mb_strtoupper($datos["materno"]),

@@ -300,7 +300,6 @@ class VentaController extends Controller
         $metodo_pagos = $this->metodo_pago_service->listado();
         $tipo_productos = $this->tipo_producto_service->listado();
 
-
         $cajaAbierta = AperturaCaja::with(['caja', 'sucursal'])
             ->where('user_id', auth()->id())
             ->where('status', true)
@@ -312,7 +311,7 @@ class VentaController extends Controller
             "tipo_ventas" => $tipo_ventas,
             "tipo_productos" => $tipo_productos,
             "metodo_pagos" => $metodo_pagos,
-            "cajaAbierta" => $cajaAbierta
+            "caja_abierta" => $cajaAbierta
         ]);
     }
 

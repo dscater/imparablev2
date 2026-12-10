@@ -202,21 +202,7 @@ const enviarQr = (item) => {
         <div class="row">
             <div class="col-md-12">
                 <div class="row">
-                    <div class="col-md-4">
-                        <button
-                            v-if="
-                                props_page.auth?.user.permisos == '*' ||
-                                props_page.auth?.user.permisos.includes(
-                                    'inscripcions.create',
-                                )
-                            "
-                            type="button"
-                            class="btn btn-primary text-sm"
-                            @click="agregarRegistro"
-                        >
-                            <i class="fa fa-plus"></i> Nueva Inscripción
-                        </button>
-                    </div>
+                    <div class="col-md-4"></div>
                     <div class="col-md-8 my-1">
                         <div class="row justify-content-end">
                             <div class="col-md-5">

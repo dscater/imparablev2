@@ -133,15 +133,15 @@ const cerrarFormulario = () => {
     document.getElementsByTagName("body")[0].classList.remove("modal-open");
 };
 
-const listTipoDocumentos = ref([]);
-const cargarTipoDocumentos = () => {
-    axios.get(route("tipo_documentos.listado")).then((response) => {
-        listTipoDocumentos.value = response.data.tipo_documentos;
+const listExpedidos = ref([]);
+const cargarListaExpedidos = () => {
+    axios.get(route("lista_expedidos.listado")).then((response) => {
+        listExpedidos.value = response.data.lista_expedidos;
     });
 };
 
 const cargarListas = () => {
-    cargarTipoDocumentos();
+    cargarListaExpedidos();
 };
 
 onMounted(() => {

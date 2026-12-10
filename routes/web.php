@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AperturaCajaController;
+use App\Http\Controllers\AsistenciaController;
 use App\Http\Controllers\CajaController;
 use Illuminate\Support\Facades\DB;
 
@@ -101,6 +102,21 @@ Route::get('/login', function () {
     return Inertia::render('Auth/Login');
 })->name("login");
 
+Route::prefix('control-asistencia')
+    ->name('asistencia.')
+    ->group(function () {
+
+        Route::get('/', [AsistenciaController::class, 'index'])
+            ->name('index');
+
+        Route::post('/validar', [AsistenciaController::class, 'validar'])
+            ->middleware('throttle:30,1')
+            ->name('validar');
+
+        Route::get('/historial', [AsistenciaController::class, 'historial'])
+            ->middleware('throttle:30,1')
+            ->name('historial');
+    });
 
 Route::get("configuracions/getConfiguracion", [ConfiguracionController::class, 'getConfiguracion'])->name("configuracions.getConfiguracion");
 

@@ -58,6 +58,7 @@ import {
     ElIcon,
     ElMessage,
     ElMessageBox,
+    ElTag,
 } from "element-plus";
 
 import { Loading } from "@element-plus/icons-vue";
@@ -83,6 +84,7 @@ import "element-plus/es/components/dialog/style/css";
 import "element-plus/es/components/alert/style/css";
 import "element-plus/es/components/message/style/css";
 import "element-plus/es/components/message-box/style/css";
+import "element-plus/es/components/tag/style/css";
 
 // Default Layout
 import App from "@/Layouts/App.vue";
@@ -130,6 +132,7 @@ createInertiaApp({
         vueApp.component("ElAlert", ElAlert);
         vueApp.component("ElIcon", ElIcon);
         vueApp.component("Loading", Loading);
+        vueApp.component("ElTag", ElTag);
 
         // Servicios globales
         vueApp.config.globalProperties.$message = ElMessage;

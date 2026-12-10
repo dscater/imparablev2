@@ -178,6 +178,7 @@ const cerrar = () => {
 
         <template #footer>
             <el-button :disabled="cargando" @click="consultar">
+                <template #icon><i class="fa fa-sync"></i></template>
                 Actualizar arqueo
             </el-button>
 

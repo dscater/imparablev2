@@ -39,6 +39,7 @@ class ClienteUpdateRequest extends FormRequest
             "nom_ref" => "nullable|string",
             "fono_ref" => "nullable|string",
             "correo" => "nullable|email",
+            "tipo_envio" => "nullable",
         ];
 
         if ($this->foto && !is_string($this->foto)) {

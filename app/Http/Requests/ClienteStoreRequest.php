@@ -42,6 +42,7 @@ class ClienteStoreRequest extends FormRequest
             "fono_ref" => "nullable|string",
             "correo" => "nullable|email",
             "foto" => "nullable|image|mimes:jpeg,png,jpg,gif,svg|max:4096",
+            "tipo_envio" => "nullable",
         ];
 
         return $rule;

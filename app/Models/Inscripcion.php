@@ -70,6 +70,11 @@ class Inscripcion extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function asistencias()
+    {
+        return $this->hasMany(Asistencia::class);
+    }
+
     public function pausas()
     {
         return $this->hasMany(InscripcionPausa::class);

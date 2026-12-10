@@ -227,6 +227,19 @@ onMounted(() => {
                                         v-html="textBtn"
                                     ></button>
                                 </div>
+                                <div class="col-12 mt-2">
+                                    <div class="text-center">
+                                        <a
+                                            :href="route('asistencia.index')"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="btn btn-outline-primary w-100 py-2"
+                                        >
+                                            <i class="fa fa-qrcode me-2"></i>
+                                            Control de Asistencia
+                                        </a>
+                                    </div>
+                                </div>
                             </div>
                         </form>
                     </div>
