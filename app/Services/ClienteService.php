@@ -24,8 +24,7 @@ class ClienteService
 
     public function listado(): Collection
     {
-        $clientes = Cliente::with(["tipo_documento:id,nombre"])
-            ->select("clientes.*");
+        $clientes = Cliente::select("clientes.*");
 
 
         $clientes = $clientes->where("status", 1)->get();
@@ -44,7 +43,6 @@ class ClienteService
     public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
     {
         $clientes = Cliente::select("clientes.*")
-            ->with(["tipo_documento:id,nombre"])
             ->where("status", 1);
 
         // Filtros exactos

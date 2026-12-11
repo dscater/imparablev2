@@ -49,10 +49,14 @@ class Inscripcion extends Model
             return null;
         }
 
-        $hoy = Carbon::today();
+        $fecha_inicio = Carbon::parse($this->fecha_inicio)->startOfDay();
+        $hoy = Carbon::now("America/La_Paz")->format("Y-m-d");
+        if ($this->fecha_inicio < $hoy) {
+            $fecha_inicio = Carbon::parse($hoy)->startOfDay();
+        }
         $fechaFin = Carbon::parse($this->fecha_fin)->startOfDay();
 
-        return max(0, (int) $hoy->diffInDays($fechaFin, false) + 1);
+        return max(0, (int) $fecha_inicio->diffInDays($fechaFin, false) + 1);
     }
 
     public function sucursal()

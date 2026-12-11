@@ -129,7 +129,7 @@ class ClienteController extends Controller
                 return response()->JSON([
                     "sw" => true,
                     "message" => "Registro realizado",
-                    "cliente" => $cliente->load(["tipo_documento:id,nombre"])
+                    "cliente" => $cliente
                 ]);
             }
 

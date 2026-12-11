@@ -268,6 +268,22 @@ function tablaConError() {
                                 </div>
                                 <div
                                     class="text-dark"
+                                    v-if="item.tipo == 'SERVICIO'"
+                                >
+                                    <div>
+                                        <i class="fa fa-calendar-alt"></i>
+                                        {{ item.duracion_dias }} día(s)
+                                    </div>
+                                    <div>
+                                        {{
+                                            item.indefinido == 1
+                                                ? "INDEFINIDO"
+                                                : "FIJO"
+                                        }}
+                                    </div>
+                                </div>
+                                <div
+                                    class="text-dark"
                                     v-if="item.tipo == 'PLAN'"
                                 >
                                     <div>

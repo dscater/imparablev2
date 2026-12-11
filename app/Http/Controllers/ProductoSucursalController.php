@@ -91,6 +91,8 @@ class ProductoSucursalController extends Controller
                 'productos.tipo',
                 'productos.precio',
                 'productos.stock_min',
+                'productos.indefinido',
+                'productos.duracion_dias',
                 DB::raw('COALESCE(stock_totales.stock_total, 0) as stock_total')
             )
             ->leftJoinSub($stockQuery, 'stock_totales', function ($join) {
@@ -111,6 +113,8 @@ class ProductoSucursalController extends Controller
                     'codigo' => $producto->codigo,
                     'nombre' => $producto->nombre,
                     'tipo' => $producto->tipo,
+                    'indefinido' => $producto->indefinido,
+                    'duracion_dias' => $producto->duracion_dias,
                     'precio' => (float) $producto->precio,
                     'stock_total' => (float) $producto->stock_total,
                     'stock_min' => (float) $producto->stock_min,

@@ -7,8 +7,6 @@ import { watch, ref, computed, onMounted, nextTick } from "vue";
 import FormularioCliente from "../Clientes/FormularioCliente.vue";
 import { useClientes } from "@/composables/clientes/useClientes";
 import { useDate } from "@/composables/useDate.js";
-import MiPaginacion from "@/Components/MiPaginacion.vue";
-import ListaPorCliente from "../ClienteProductos/ListaPorCliente.vue";
 import { ElPopover } from "element-plus";
 import "element-plus/es/components/popover/style/css";
 import { ElCheckboxGroup } from "element-plus";
@@ -469,6 +467,11 @@ const agregarProductoVenta = async (item) => {
                 cantidad,
             );
 
+            const cliente_servicios = await verificarServiciosProducto(
+                producto,
+                cantidad,
+            );
+
             form.venta_detalles.push({
                 id: 0,
                 venta_id: "",
@@ -495,6 +498,7 @@ const agregarProductoVenta = async (item) => {
                 total: subtotal.toFixed(2),
                 detalle_promocions: detalle_promocions,
                 inscripcions: inscripcions,
+                cliente_servicios: cliente_servicios,
             });
 
             calcularDescuentosYTotalesFila(form.venta_detalles.length - 1);
@@ -522,6 +526,15 @@ const agregarProductoVenta = async (item) => {
                 detalle_promocions;
 
             form.venta_detalles[indexExiste].inscripcions = inscripcions;
+
+            const cliente_servicios = await verificarServiciosProducto(
+                producto,
+                nuevaCantidad,
+                indexExiste,
+            );
+
+            form.venta_detalles[indexExiste].cliente_servicios =
+                cliente_servicios;
 
             calcularDescuentosYTotalesFila(indexExiste);
         }
@@ -574,6 +587,7 @@ const verificaInscripcionesPlan = (producto, cantidad, index = -1) => {
                 const restante =
                     cantidad - form.venta_detalles[index].inscripcions.length;
                 for (let i = 1; i <= restante; i++) {
+                    const fecha_inicio = useDate().getFechaActual();
                     inscripciones.push({
                         id: 0,
                         sucursal_id: "",
@@ -582,13 +596,19 @@ const verificaInscripcionesPlan = (producto, cantidad, index = -1) => {
                         producto_id: producto.id,
                         venta_detalle_id: "",
                         declaracion_jurada: "",
-                        fecha_inicio: useDate().getFechaActual(),
+                        fecha_inicio: fecha_inicio,
+                        fecha_fin:
+                            Number(producto.indefinido) === 1
+                                ? ""
+                                : calcularFechaFin(
+                                      fecha_inicio,
+                                      producto.duracion_dias,
+                                  ),
                         estado: "",
                         fecha_pausa: "",
                         dias_pausa: "",
                         justificacion_pausa: "",
                         dias_restantes: "",
-                        fecha_fin: "",
                     });
                 }
             } else if (cant_inscripcions_actual > cantidad) {
@@ -601,6 +621,8 @@ const verificaInscripcionesPlan = (producto, cantidad, index = -1) => {
         } else {
             console.log("NO EXISTE", index);
             for (let i = 1; i <= cantidad; i++) {
+                const fecha_inicio = useDate().getFechaActual();
+
                 inscripciones.push({
                     id: 0,
                     sucursal_id: "",
@@ -609,19 +631,93 @@ const verificaInscripcionesPlan = (producto, cantidad, index = -1) => {
                     producto_id: producto.id,
                     venta_detalle_id: "",
                     declaracion_jurada: "",
-                    fecha_inicio: useDate().getFechaActual(),
+                    fecha_inicio: fecha_inicio,
+                    fecha_fin:
+                        Number(producto.indefinido) === 1
+                            ? ""
+                            : calcularFechaFin(
+                                  fecha_inicio,
+                                  producto.duracion_dias,
+                              ),
                     estado: "",
                     fecha_pausa: "",
                     dias_pausa: "",
                     justificacion_pausa: "",
                     dias_restantes: "",
-                    fecha_fin: "",
                 });
             }
         }
     }
 
     return inscripciones;
+};
+
+const verificarServiciosProducto = (producto, cantidad, index = -1) => {
+    let servicios = [];
+
+    if (index > -1) {
+        servicios = form.venta_detalles[index].cliente_servicios || [];
+    }
+
+    if (producto.tipo !== "SERVICIO") {
+        return servicios;
+    }
+
+    if (index > -1) {
+        const diferencia = cantidad - servicios.length;
+
+        if (diferencia > 0) {
+            for (let i = 0; i < diferencia; i++) {
+                const fecha_inicio = useDate().getFechaActual();
+                servicios.push({
+                    id: 0,
+                    cliente_id: "",
+                    producto_id: producto.id,
+                    venta_detalle_id: "",
+                    fecha_inicio: fecha_inicio,
+                    fecha_fin:
+                        Number(producto.indefinido) === 1
+                            ? ""
+                            : calcularFechaFin(
+                                  fecha_inicio,
+                                  producto.duracion_dias,
+                              ),
+                    indefinido: producto.indefinido,
+                    sesiones_totales: null,
+                    sesiones_utilizadas: 0,
+                    estado: "ACTIVO",
+                    observacion: "",
+                });
+            }
+        } else if (diferencia < 0) {
+            servicios.splice(cantidad);
+        }
+    } else {
+        for (let i = 0; i < cantidad; i++) {
+            const fecha_inicio = useDate().getFechaActual();
+            servicios.push({
+                id: 0,
+                cliente_id: "",
+                producto_id: producto.id,
+                venta_detalle_id: "",
+                fecha_inicio: fecha_inicio,
+                fecha_fin:
+                    Number(producto.indefinido) === 1
+                        ? ""
+                        : calcularFechaFin(
+                              fecha_inicio,
+                              producto.duracion_dias,
+                          ),
+                indefinido: producto.indefinido,
+                sesiones_totales: null,
+                sesiones_utilizadas: 0,
+                estado: "ACTIVO",
+                observacion: "",
+            });
+        }
+    }
+
+    return servicios;
 };
 
 const obtenerPromocionesProducto = async (
@@ -656,6 +752,40 @@ const obtenerPromocionesProducto = async (
         console.log(e);
         toast.error(
             "Ocurrió un error al intentar obtener promociones del producto. Intente mas tarde",
+        );
+    }
+};
+
+const calcularFechaFin = (fecha_inicio, duracion_dias) => {
+    if (!fecha_inicio || !duracion_dias) return "";
+
+    const fecha = new Date(`${fecha_inicio}T12:00:00`);
+
+    fecha.setDate(fecha.getDate() + Number(duracion_dias) - 1);
+
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+    const dia = String(fecha.getDate()).padStart(2, "0");
+
+    return `${anio}-${mes}-${dia}`;
+};
+
+const formatearFecha = (fecha) => {
+    if (!fecha) return "—";
+
+    const [anio, mes, dia] = fecha.split("-");
+    return `${dia}/${mes}/${anio}`;
+};
+
+const actualizarVigencia = (asignacion, producto) => {
+    if (Number(producto.indefinido) === 1) {
+        asignacion.indefinido = 1;
+        asignacion.fecha_fin = "";
+    } else {
+        asignacion.indefinido = 0;
+        asignacion.fecha_fin = calcularFechaFin(
+            asignacion.fecha_inicio,
+            producto.duracion_dias,
         );
     }
 };
@@ -772,6 +902,13 @@ const detectarCambioFila = async (item, index) => {
 
     // inscripciones
     form.venta_detalles[index].inscripcions = await verificaInscripcionesPlan(
+        item.producto,
+        cant,
+        index,
+    );
+
+    // servicios
+    form.venta_detalles[index].cliente_servicios = verificarServiciosProducto(
         item.producto,
         cant,
         index,
@@ -998,16 +1135,30 @@ const cerrarFormCliente = () => {
     muestra_form_cliente.value = false;
 };
 
-const actualizarClientes = (cliente) => {
-    listClientes.value.push(cliente);
-    form.cliente_id = cliente.id;
-    muestra_form_cliente.value = false;
-    limpiarCliente();
-};
+const destinoCliente = ref(null);
 
-const nuevoCliente = () => {
+const nuevoCliente = (destino = null) => {
+    destinoCliente.value = destino;
     limpiarCliente();
     muestra_form_cliente.value = true;
+};
+
+const actualizarClientes = (cliente) => {
+    const existe = listClientes.value.some((item) => item.id === cliente.id);
+
+    if (!existe) {
+        listClientes.value.push(cliente);
+    }
+
+    if (destinoCliente.value) {
+        destinoCliente.value.cliente_id = cliente.id;
+    } else {
+        form.cliente_id = cliente.id;
+    }
+
+    destinoCliente.value = null;
+    muestra_form_cliente.value = false;
+    limpiarCliente();
 };
 
 const listClienteProductos = ref([]);
@@ -1091,16 +1242,15 @@ onMounted(() => {
                             v-if="caja_abierta"
                             class="alert alert-success d-flex align-items-center gap-3 rounded-3 mx-3 mt-1 mb-0"
                         >
-                            <div class="fs-3">
-                                <i class="fas fa-cash-register"></i>
-                            </div>
-
                             <div class="flex-grow-1">
                                 <strong class="d-block text-sm">
+                                    <i class="fas fa-cash-register"></i>
+
                                     {{ caja_abierta.caja?.nombre }}
                                 </strong>
 
                                 <small class="text-xs">
+                                    <i class="fa fa-building"></i>
                                     {{ caja_abierta.sucursal?.nombre }}
                                     · Caja abierta
                                 </small>
@@ -1132,7 +1282,7 @@ onMounted(() => {
                         <div class="product-search-panel">
                             <div class="row g-2 align-items-start">
                                 <!-- SUCURSAL -->
-                                <div class="col-12 col-lg-4">
+                                <!-- <div class="col-12 col-lg-4">
                                     <div class="sale-field sale-branch-field">
                                         <label class="product-field-label">
                                             <span> Sucursal </span>
@@ -1142,7 +1292,6 @@ onMounted(() => {
                                         <el-select
                                             v-model="sucursal_id"
                                             class="w-100 custom-sucursal-select"
-                                            size="medium"
                                             placeholder="Seleccionar sucursal"
                                             filterable
                                             :disabled="
@@ -1168,10 +1317,10 @@ onMounted(() => {
                                             abierta aquí
                                         </small>
                                     </div>
-                                </div>
+                                </div> -->
 
                                 <!-- BUSCADOR -->
-                                <div class="col-12 col-lg-8">
+                                <div class="col-12">
                                     <div class="sale-field sale-product-field">
                                         <label class="product-field-label">
                                             <span> Buscar concepto </span>
@@ -1821,7 +1970,7 @@ onMounted(() => {
                                                                     :value="
                                                                         cliente.id
                                                                     "
-                                                                    :label="`${cliente.nombre} ${cliente.paterno} ${cliente.materno} - ${cliente.ci} ${cliente.ci_exp}`"
+                                                                    :label="`${cliente.nombre} ${cliente.paterno} ${cliente.materno ?? ''} - ${cliente.ci} ${cliente.ci_exp}`"
                                                                 />
                                                             </el-select>
                                                         </div>
@@ -1829,11 +1978,13 @@ onMounted(() => {
                                                         <button
                                                             class="btn btn-sm btn-outline-success text-xs p-0 px-1"
                                                             @click.prevent="
-                                                                nuevoCliente
+                                                                nuevoCliente(
+                                                                    item_inscripcion,
+                                                                )
                                                             "
                                                         >
                                                             <i
-                                                                class="fa fa-plus"
+                                                                class="fas fa-user-plus"
                                                             ></i>
                                                         </button>
                                                     </div>
@@ -1855,7 +2006,59 @@ onMounted(() => {
                                                         v-model="
                                                             item_inscripcion.fecha_inicio
                                                         "
+                                                        @change="
+                                                            actualizarVigencia(
+                                                                item_inscripcion,
+                                                                item.producto,
+                                                            )
+                                                        "
                                                     />
+                                                </div>
+
+                                                <div class="col-12">
+                                                    <div
+                                                        v-if="
+                                                            Number(
+                                                                item.producto
+                                                                    .indefinido,
+                                                            ) === 1
+                                                        "
+                                                        class="alert alert-success py-2 mb-2 d-flex align-items-center"
+                                                    >
+                                                        <i
+                                                            class="fas fa-infinity me-1"
+                                                        ></i>
+                                                        <strong class="me-1"
+                                                            >Duración:</strong
+                                                        >
+                                                        {{
+                                                            item.producto
+                                                                .duracion_dias
+                                                        }}
+                                                        días
+                                                    </div>
+
+                                                    <div v-else>
+                                                        <label
+                                                            class="form-label compact-label"
+                                                        >
+                                                            <i
+                                                                class="fas fa-calendar-check"
+                                                            ></i>
+                                                            Fecha de
+                                                            finalización
+                                                        </label>
+
+                                                        <div
+                                                            class="form-control form-control-sm bg-light fw-semibold text-secondary"
+                                                        >
+                                                            {{
+                                                                formatearFecha(
+                                                                    item_inscripcion.fecha_fin,
+                                                                )
+                                                            }}
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -1869,19 +2072,190 @@ onMounted(() => {
                                         <summary>
                                             <span>
                                                 <i
-                                                    class="fas fa-info-circle me-1"
+                                                    class="fas fa-users me-1"
                                                 ></i>
-                                                Configurar servicio
+                                                Beneficiarios del servicio
                                             </span>
 
-                                            <i
-                                                class="fas fa-chevron-down details-arrow"
-                                            ></i>
+                                            <span
+                                                class="d-flex align-items-center gap-2"
+                                            >
+                                                <span
+                                                    class="badge bg-info-subtle text-info"
+                                                >
+                                                    {{
+                                                        item.cliente_servicios.filter(
+                                                            (elem) =>
+                                                                elem.cliente_id,
+                                                        ).length
+                                                    }}
+                                                    /
+                                                    {{ item.cantidad }}
+                                                    asignados
+                                                </span>
+
+                                                <i
+                                                    class="fas fa-chevron-down details-arrow"
+                                                ></i>
+                                            </span>
                                         </summary>
 
-                                        <div class="service-info-body">
-                                            Aquí se podrán configurar la fecha,
-                                            duración y horario.
+                                        <div class="service-info-body pt-0">
+                                            <div
+                                                v-for="(
+                                                    item_servicio,
+                                                    index_servicio
+                                                ) in item.cliente_servicios"
+                                                :key="index_servicio"
+                                                class="row g-2"
+                                            >
+                                                <!-- CLIENTE -->
+                                                <div class="col-7">
+                                                    <label
+                                                        class="form-label compact-label"
+                                                    >
+                                                        <i
+                                                            class="fa fa-user"
+                                                        ></i>
+                                                        Beneficiario
+                                                        {{ index_servicio + 1 }}
+                                                    </label>
+
+                                                    <div class="input-group">
+                                                        <div
+                                                            class="form-control border-0 p-0"
+                                                        >
+                                                            <el-select
+                                                                v-model="
+                                                                    item_servicio.cliente_id
+                                                                "
+                                                                class="w-100 el-select-input-group-left"
+                                                                size="small"
+                                                                no-data-text="Sin datos"
+                                                                no-match-text="Sin resultados"
+                                                                loading-text="Buscando..."
+                                                                placeholder="Seleccionar cliente"
+                                                                filterable
+                                                                remote
+                                                                clearable
+                                                                :remote-method="
+                                                                    buscarClientes
+                                                                "
+                                                                :loading="
+                                                                    cargandoClientes
+                                                                "
+                                                                reserve-keyword
+                                                                @change="
+                                                                    detectarCambioFila(
+                                                                        item,
+                                                                        index,
+                                                                    )
+                                                                "
+                                                            >
+                                                                <el-option
+                                                                    v-for="cliente in listClientes"
+                                                                    :key="
+                                                                        cliente.id
+                                                                    "
+                                                                    :value="
+                                                                        cliente.id
+                                                                    "
+                                                                    :label="`${cliente.nombre} ${cliente.paterno} ${cliente.materno ?? ''} - ${cliente.ci} ${cliente.ci_exp}`"
+                                                                />
+                                                            </el-select>
+                                                        </div>
+
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-sm btn-outline-info text-xs p-0 px-1"
+                                                            title="Registrar beneficiario"
+                                                            @click="
+                                                                nuevoCliente(
+                                                                    item_servicio,
+                                                                )
+                                                            "
+                                                        >
+                                                            <i
+                                                                class="fas fa-user-plus"
+                                                            ></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                <!-- FECHA DE INICIO -->
+                                                <div class="col-5">
+                                                    <label
+                                                        class="form-label compact-label"
+                                                    >
+                                                        <i
+                                                            class="fas fa-calendar-alt"
+                                                        ></i>
+                                                        Inicio
+                                                    </label>
+
+                                                    <input
+                                                        type="date"
+                                                        class="form-control form-control-sm"
+                                                        v-model="
+                                                            item_servicio.fecha_inicio
+                                                        "
+                                                        @change="
+                                                            actualizarVigencia(
+                                                                item_servicio,
+                                                                item.producto,
+                                                            )
+                                                        "
+                                                    />
+                                                </div>
+
+                                                <!-- VIGENCIA -->
+
+                                                <div class="col-12">
+                                                    <div
+                                                        v-if="
+                                                            Number(
+                                                                item.producto
+                                                                    .indefinido,
+                                                            ) === 1
+                                                        "
+                                                        class="alert alert-success py-2 mb-2 d-flex align-items-center"
+                                                    >
+                                                        <i
+                                                            class="fas fa-infinity me-1"
+                                                        ></i>
+                                                        <strong class="me-1"
+                                                            >Duración:</strong
+                                                        >
+                                                        {{
+                                                            item.producto
+                                                                .duracion_dias
+                                                        }}
+                                                        días
+                                                    </div>
+
+                                                    <div v-else>
+                                                        <label
+                                                            class="form-label compact-label"
+                                                        >
+                                                            <i
+                                                                class="fas fa-calendar-check"
+                                                            ></i>
+                                                            Fecha de
+                                                            finalización
+                                                        </label>
+
+                                                        <div
+                                                            class="form-control form-control-sm bg-light fw-semibold text-secondary"
+                                                        >
+                                                            {{
+                                                                formatearFecha(
+                                                                    item_servicio.fecha_fin,
+                                                                )
+                                                            }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </details>
                                 </div>
@@ -1990,7 +2364,7 @@ onMounted(() => {
                                                 v-for="item in listClientes"
                                                 :key="item.id"
                                                 :value="item.id"
-                                                :label="`${item.full_name} - ${item.full_ci}`"
+                                                :label="`${item.nombre} ${item.paterno} ${item.materno ?? ''} - ${item.ci} ${item.ci_exp}`"
                                             />
                                         </el-select>
                                     </div>
@@ -1998,7 +2372,7 @@ onMounted(() => {
                                         type="button"
                                         class="btn btn-primary"
                                         title="Nuevo cliente"
-                                        @click.prevent="nuevoCliente"
+                                        @click.prevent="nuevoCliente(form)"
                                     >
                                         <i class="fas fa-user-plus"></i>
                                     </button>

@@ -369,7 +369,10 @@ onMounted(() => {
                             <!-- PLAN -->
                             <div
                                 class="col-md-6 mt-2"
-                                v-if="form.tipo == 'PLAN'"
+                                v-if="
+                                    form.tipo == 'PLAN' ||
+                                    form.tipo == 'SERVICIO'
+                                "
                             >
                                 <label class="required">Duración días</label>
                                 <input
@@ -453,7 +456,10 @@ onMounted(() => {
 
                             <div
                                 class="col-md-12 mt-2"
-                                v-if="form.tipo == 'PLAN'"
+                                v-if="
+                                    form.tipo == 'PLAN' ||
+                                    form.tipo == 'SERVICIO'
+                                "
                             >
                                 <label class=""
                                     >Indefinido
@@ -499,8 +505,8 @@ onMounted(() => {
                                                             );
                                                         "
                                                     >
-                                                        La duración del PLAN se
-                                                        ira descontando con cada
+                                                        La duración se
+                                                        descontara con cada
                                                         ingreso diario que
                                                         realice el cliente
                                                         tomando en cuenta los
@@ -533,12 +539,12 @@ onMounted(() => {
                                                             );
                                                         "
                                                     >
-                                                        La duración del PLAN se
-                                                        calculará
+                                                        La duración se calculará
                                                         automaticamente; por lo
-                                                        que se determinará el
-                                                        final según la duración
-                                                        de días que se coloque.
+                                                        que se determinará la
+                                                        fecha final según la
+                                                        duración de días que se
+                                                        coloque.
                                                     </p>
                                                 </div>
                                             </div>

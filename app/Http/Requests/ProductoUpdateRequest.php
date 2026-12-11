@@ -42,12 +42,14 @@ class ProductoUpdateRequest extends FormRequest
         if ($this->tipo == 'SERVICIO') {
             $rules["precio"] = "required|decimal:0,2|gt:0";
         }
-        if ($this->tipo == 'PLAN') {
+        if ($this->tipo == 'PLAN' || $this->tipo == 'SERVICIO') {
             $rules["duracion_dias"] = "required|numeric|min:1";
+            $rules["indefinido"] = "required";
+        }
+        if ($this->tipo == 'PLAN') {
             $rules["horario"] = "required";
             $rules["hora_ini"] = "nullable";
             $rules["hora_fin"] = "nullable";
-            $rules["indefinido"] = "required";
             $rules["precio"] = "required|decimal:0,2|gt:0";
         }
 

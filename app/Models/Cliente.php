@@ -70,8 +70,8 @@ class Cliente extends Model
         return $query;
     }
 
-    public function tipo_documento()
+    public function cliente_servicios()
     {
-        return $this->belongsTo(TipoDocumento::class, 'tipo_documento_id');
+        return $this->hasMany(ClienteServicio::class);
     }
 }

@@ -20,7 +20,7 @@ return new class extends Migration
             $table->unsignedBigInteger("venta_detalle_id");
             $table->string("declaracion_jurada")->nullable(); // SI LA EDAD DEL INSCRITO ES MENOR A 18 AÑOS
             $table->date("fecha_inicio");
-            $table->integer("estado")->default(1); //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
+            $table->integer("estado")->default(1); //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO
             $table->integer("dias_restantes");
             $table->date("fecha_fin")->nullable();
             $table->date("fecha");

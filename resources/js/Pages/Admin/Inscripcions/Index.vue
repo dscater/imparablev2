@@ -284,7 +284,7 @@ const enviarQr = (item) => {
                                                 ? "ACTIVO"
                                                 : item.estado == 2
                                                   ? "PAUSADO"
-                                                  : "INACTIVO"
+                                                  : "FINALIZADO"
                                         }}
                                     </span>
 

@@ -38,7 +38,8 @@ class VentaService
         private UserService $user_service,
         // private VentaLoteService $venta_lote_service,
         // private InscripcionService $inscripcion_service,
-        private CajaService $cajaService
+        private CajaService $cajaService,
+        private ClienteServicioService $cliente_servicio_service
     ) {}
 
     public function listado($fecha_ini = null, $fecha_fin = null): Collection
@@ -78,7 +79,7 @@ class VentaService
         $ventas = Venta::with([
             "sucursal:id,nombre",
             "sucursal:id,nombre",
-            "cliente.tipo_documento",
+            "cliente",
             "user:id,nombre,paterno,materno",
             "venta_metodos.metodo_pago:id,nombre",
         ])
@@ -375,6 +376,31 @@ class VentaService
                 }, $item["inscripcions"]);
 
                 $venta_detalle->inscripcions()->createMany($datos_inscripcions);
+            }
+
+
+            // SERVICIOS
+            if ($producto->tipo == 'SERVICIO') {
+                $datos_cliente_servicios = $item["cliente_servicios"] ?? [];
+                // VERIFICAR QUE EXISTA UN BENEFICIARIO POR CADA UNIDAD
+                if (count($datos_cliente_servicios) != (int) $item["cantidad"]) {
+                    throw new Exception(
+                        "Debes registrar un beneficiario por cada unidad del servicio {$producto->nombre}."
+                    );
+                }
+                foreach ($datos_cliente_servicios as $elem) {
+
+                    if (empty($elem["cliente_id"])) {
+                        throw new Exception(
+                            "Debes seleccionar un cliente para cada unidad del servicio {$producto->nombre}."
+                        );
+                    }
+
+                    $this->cliente_servicio_service->crear(
+                        $elem,
+                        $venta_detalle
+                    );
+                }
             }
         }
 

@@ -66,4 +66,9 @@ class Producto extends Model
     {
         return $this->hasMany(KardexProducto::class, 'producto_id');
     }
+
+    public function cliente_servicios()
+    {
+        return $this->hasMany(ClienteServicio::class);
+    }
 }

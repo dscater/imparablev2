@@ -54,4 +54,9 @@ class VentaDetalle extends Model
     {
         return $this->hasMany(Inscripcion::class, 'venta_detalle_id');
     }
+
+    public function cliente_servicio()
+    {
+        return $this->hasOne(ClienteServicio::class);
+    }
 }

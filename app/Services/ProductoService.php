@@ -124,15 +124,15 @@ class ProductoService
             $registro["precio_compra"] = $datos["precio_compra"];
         }
 
-        if ($datos["tipo"] == 'SERVICIO') {
+        if ($datos["tipo"] == 'PLAN' || $datos["tipo"] == 'SERVICIO') {
+            $registro["duracion_dias"] = $datos["duracion_dias"];
+            $registro["indefinido"] = $datos["indefinido"];
         }
 
         if ($datos["tipo"] == 'PLAN') {
-            $registro["duracion_dias"] = $datos["duracion_dias"];
             $registro["horario"] = $datos["horario"];
             $registro["hora_ini"] = $datos["hora_ini"];
             $registro["hora_fin"] = $datos["hora_fin"];
-            $registro["indefinido"] = $datos["indefinido"];
         }
 
         $producto = Producto::create($registro);
@@ -176,15 +176,15 @@ class ProductoService
             $registro["precio_compra"] = $datos["precio_compra"];
         }
 
-        if ($datos["tipo"] == 'SERVICIO') {
+        if ($datos["tipo"] == 'PLAN' || $datos["tipo"] == 'SERVICIO') {
+            $registro["duracion_dias"] = $datos["duracion_dias"];
+            $registro["indefinido"] = $datos["indefinido"];
         }
 
         if ($datos["tipo"] == 'PLAN') {
-            $registro["duracion_dias"] = $datos["duracion_dias"];
             $registro["horario"] = $datos["horario"];
             $registro["hora_ini"] = $datos["hora_ini"];
             $registro["hora_fin"] = $datos["hora_fin"];
-            $registro["indefinido"] = $datos["indefinido"];
         }
 
         $producto->update($registro);

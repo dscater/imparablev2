@@ -36,6 +36,22 @@ class VentaDetalleRule implements ValidationRule
                 $fail("La cantidad del producto " . ($index + 1) . " debe ser mayor a 0.");
             }
 
+            if ($detalle["producto"]["tipo"] == 'SERVICIO') {
+                $producto_servicio = Producto::find($detalle["producto_id"]);
+                if ($producto_servicio->duracion_dias > 1) {
+                    // validar beneficiarios
+                    foreach ($detalle["cliente_servicios"] as $cliente_servicio) {
+                        // cliente
+                        if ($cliente_servicio['cliente_id'] === "" || $cliente_servicio['cliente_id'] === null) {
+                            $fail("Debes asignar el/los beneficiario(s) del concepto {$producto_servicio->nombre}");
+                        }
+                        if ($cliente_servicio['fecha_inicio'] === "" || $cliente_servicio['fecha_inicio'] === null) {
+                            $fail("Debes indicar la fecha de inicio del concepto {$producto_servicio->nombre}");
+                        }
+                    }
+                }
+            }
+
             if ($detalle["producto"]["tipo"] == 'PLAN') {
                 $producto_plan = Producto::find($detalle["producto_id"]);
                 if ($producto_plan->duracion_dias > 1) {

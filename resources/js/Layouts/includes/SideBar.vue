@@ -1,11 +1,13 @@
+```vue
 <script setup>
-import { onMounted, onUnmounted, ref, nextTick, reactive } from "vue";
+import { onMounted, onUnmounted, ref, reactive } from "vue";
 import { router, Link } from "@inertiajs/vue3";
 import ItemMenu from "@/Components/ItemMenu.vue";
 import { useSideBar } from "@/composables/useSidebar.js";
 import { useAuthStore } from "@/stores/authStore";
 import { useConfiguracionStore } from "@/stores/configuracion/configuracionStore";
-const { closeSidebar, toggleSubMenuELem } = useSideBar();
+
+const { closeSidebar } = useSideBar();
 const configuracionStore = useConfiguracionStore();
 const authStore = useAuthStore();
 
@@ -22,106 +24,542 @@ const props = defineProps({
 
 const route_current = ref("");
 
+// =====================================================
+// 1. VENTAS Y SERVICIOS
+// =====================================================
+
+const menuVentas = [
+    {
+        label: "Nueva Venta",
+        route: "ventas.create",
+        icon: "fa fa-cart-plus",
+    },
+    {
+        label: "Ventas",
+        route: "ventas.index",
+        icon: "fa fa-receipt",
+        active: ["ventas.index", "ventas.edit"],
+    },
+    {
+        label: "Inscripciones",
+        route: "inscripcions.index",
+        icon: "fa fa-id-card",
+    },
+    {
+        label: "Cliente Servicio",
+        route: "cliente_servicios.index",
+        icon: "fa fa-concierge-bell",
+    },
+];
+
+const menuProformas = [
+    {
+        label: "Lista de Proformas",
+        route: "proformas.index",
+    },
+    {
+        label: "Nueva Proforma",
+        route: "proformas.create",
+    },
+];
+
+const rutasProformas = [
+    "proformas.index",
+    "proformas.create",
+    "proformas.edit",
+];
+
+// =====================================================
+// 2. CAJAS Y FINANZAS
+// =====================================================
+
+const menuFinanzas = [
+    {
+        label: "Operación de Cajas",
+        route: "operacion_cajas.index",
+        icon: "fa fa-cash-register",
+        active: ["operacion_cajas.index", "operacion_cajas.edit"],
+    },
+];
+
+const menuMovimientoCajas = [
+    {
+        label: "Lista de Movimientos",
+        route: "movimiento_cajas.index",
+    },
+    {
+        label: "Registrar Movimiento",
+        route: "movimiento_cajas.create",
+    },
+    {
+        label: "Cobro de Créditos",
+        route: "ventas.cobros",
+    },
+    {
+        label: "Pago de Compras",
+        route: "ingreso_productos.pagos",
+    },
+];
+
+const rutasMovimientoCajas = [
+    "movimiento_cajas.index",
+    "movimiento_cajas.create",
+    "ingreso_productos.pagos",
+    "ventas.cobros",
+];
+
+// =====================================================
+// 3. INVENTARIO
+// =====================================================
+
+const menuInventario = [
+    {
+        label: "Notificaciones",
+        route: "notificacion_users.index",
+        icon: "fa fa-bell",
+        active: ["notificacion_users.index", "notificacion_users.show"],
+    },
+    {
+        label: "Orden de Compra",
+        route: "ingreso_productos.create",
+        permission: "ingresos.create",
+        icon: "fa fa-file-invoice",
+    },
+    {
+        label: "Recepción de Compras",
+        route: "ingreso_productos.verificacion_ingresos",
+        permission: "ingresos.verificacion_ingresos",
+        icon: "fa fa-clipboard-check",
+        active: [
+            "ingreso_productos.verificacion_ingresos",
+            "ingreso_productos.verificacion_create",
+            "ingreso_productos.verificacion_edit",
+        ],
+    },
+    {
+        label: "Recepción de Faltantes",
+        route: "ingreso_productos.faltantes_ingresos",
+        permission: "ingreso_productos.faltantes_ingresos",
+        icon: "fa fa-exclamation-triangle",
+        active: [
+            "ingreso_productos.faltantes_ingresos",
+            "ingreso_productos.faltantes_create",
+            "ingreso_productos.faltantes_edit",
+        ],
+    },
+    {
+        label: "Traspasos de Productos",
+        route: "traspasos.index",
+        icon: "fa fa-exchange-alt",
+        active: ["traspasos.index", "traspasos.create", "traspasos.edit"],
+    },
+    {
+        label: "Stock de Inventario",
+        route: "producto_sucursals.index",
+        icon: "fa fa-warehouse",
+    },
+    {
+        label: "Historial de Compras",
+        route: "ingreso_productos.index",
+        icon: "fa fa-history",
+    },
+    {
+        label: "Salida de Productos",
+        route: "salida_productos.create",
+        icon: "fa fa-dolly",
+    },
+    {
+        label: "Historial de Salidas",
+        route: "salida_productos.index",
+        icon: "fa fa-clipboard-list",
+    },
+];
+
+const permisosInventario = [
+    "notificacion_users.index",
+    "producto_sucursals.index",
+    "ingreso_productos.index",
+    "ingreso_productos.create",
+    "ingresos.create",
+    "ingresos.verificacion_ingresos",
+    "ingreso_productos.verificacion_ingresos",
+    "ingreso_productos.faltantes_ingresos",
+    "ingreso_productos.faltantes_create",
+    "ingreso_productos.faltantes_edit",
+    "salida_productos.index",
+    "salida_productos.create",
+    "traspasos.index",
+];
+
+const rutasInventario = [
+    "notificacion_users.index",
+    "notificacion_users.show",
+    "producto_sucursals.index",
+    "ingreso_productos.index",
+    "ingreso_productos.create",
+    "ingreso_productos.edit",
+    "ingreso_productos.verificacion_ingresos",
+    "ingreso_productos.verificacion_create",
+    "ingreso_productos.verificacion_edit",
+    "ingreso_productos.faltantes_ingresos",
+    "ingreso_productos.faltantes_create",
+    "ingreso_productos.faltantes_edit",
+    "salida_productos.index",
+    "salida_productos.create",
+    "salida_productos.edit",
+    "traspasos.index",
+    "traspasos.create",
+    "traspasos.edit",
+];
+
+// =====================================================
+// 4. TERCEROS
+// =====================================================
+
+const menuTerceros = [
+    {
+        label: "Clientes",
+        route: "clientes.index",
+        icon: "fa fa-users",
+        active: ["clientes.index", "cliente_productos.index"],
+    },
+    {
+        label: "Proveedores",
+        route: "proveedors.index",
+        icon: "fa fa-truck",
+    },
+];
+
+// =====================================================
+// 5. CATÁLOGOS
+// =====================================================
+
+// Productos y servicios
+const menuProductos = [
+    {
+        label: "Lista de Productos",
+        route: "productos.index",
+        active: ["productos.index", "productos.create", "productos.edit"],
+    },
+    {
+        label: "Categorías",
+        route: "categorias.index",
+    },
+    {
+        label: "Marcas",
+        route: "marcas.index",
+    },
+    {
+        label: "Unidades de Medida",
+        route: "unidad_medidas.index",
+    },
+];
+
+const permisosProductos = [
+    "productos.index",
+    "productos.create",
+    "productos.edit",
+    "categorias.index",
+    "marcas.index",
+    "unidad_medidas.index",
+];
+
+const rutasProductos = [
+    "productos.index",
+    "productos.create",
+    "productos.edit",
+    "categorias.index",
+    "marcas.index",
+    "unidad_medidas.index",
+];
+
+// Otros catálogos
+const menuCatalogos = [
+    {
+        label: "Cajas",
+        route: "cajas.index",
+        icon: "fa fa-cash-register",
+    },
+    {
+        label: "Sucursales",
+        route: "sucursals.index",
+        icon: "fa fa-building",
+    },
+    {
+        label: "Promociones y Descuentos",
+        route: "promocions.index",
+        icon: "fa fa-tags",
+    },
+    {
+        label: "Métodos de Pago",
+        route: "metodo_pagos.index",
+        icon: "fa fa-credit-card",
+    },
+    {
+        label: "Tipos de Ingresos",
+        route: "tipo_ingresos.index",
+        icon: "fa fa-sign-in-alt",
+    },
+    {
+        label: "Tipos de Salidas",
+        route: "tipo_salidas.index",
+        icon: "fa fa-sign-out-alt",
+    },
+];
+
+// =====================================================
+// 6. REPORTES
+// =====================================================
+
+const reportGroups = [
+    {
+        key: "reportes_ventas",
+        label: "Ventas",
+        icon: "fa fa-shopping-cart",
+        routes: [
+            {
+                label: "Listado de Ventas",
+                route: "reportes.ventas",
+            },
+            {
+                label: "Ventas Detalles",
+                route: "reportes.venta_detalles",
+            },
+            {
+                label: "Ventas a Crédito",
+                route: "reportes.ventas_creditos",
+            },
+            {
+                label: "Listado de Proformas",
+                route: "reportes.proformas",
+            },
+        ],
+    },
+    {
+        key: "reportes_compras",
+        label: "Compras",
+        icon: "fa fa-truck",
+        routes: [
+            {
+                label: "Órdenes de Compra",
+                route: "reportes.orden_compras",
+            },
+            {
+                label: "Recepción de Compras",
+                route: "reportes.recepcions",
+            },
+            {
+                label: "Recepción de Faltantes",
+                route: "reportes.faltantes",
+            },
+            {
+                label: "Pago de Compras",
+                route: "reportes.pago_compras",
+            },
+            {
+                label: "Compras a Crédito",
+                route: "reportes.compras_credito",
+            },
+        ],
+    },
+    {
+        key: "reportes_inventario",
+        label: "Inventario",
+        icon: "fa fa-boxes",
+        routes: [
+            {
+                label: "Stock de Productos",
+                route: "reportes.stock_productos",
+            },
+            {
+                label: "Kardex de Productos",
+                route: "reportes.kardex_productos",
+            },
+            {
+                label: "Ingreso Bruto por Productos",
+                route: "reportes.ingreso_bruto_productos",
+            },
+            {
+                label: "Salida de Productos",
+                route: "reportes.salida_productos",
+            },
+        ],
+    },
+    {
+        key: "reportes_cajas",
+        label: "Cajas y Finanzas",
+        icon: "fa fa-wallet",
+        routes: [
+            {
+                label: "Movimiento de Cajas",
+                route: "reportes.movimiento_cajas",
+            },
+            {
+                label: "Cobro de Créditos",
+                route: "reportes.cobro_creditos",
+            },
+        ],
+    },
+    {
+        key: "reportes_registros",
+        label: "Registros",
+        icon: "fa fa-address-book",
+        routes: [
+            {
+                label: "Lista de Productos",
+                route: "reportes.productos",
+            },
+            {
+                label: "Lista de Clientes",
+                route: "reportes.clientes",
+            },
+            {
+                label: "Lista de Proveedores",
+                route: "reportes.proveedors",
+            },
+            {
+                label: "Lista de Usuarios",
+                route: "reportes.usuarios",
+            },
+        ],
+    },
+];
+
+// =====================================================
+// 7. ADMINISTRACIÓN
+// =====================================================
+
+const menuUsuarios = [
+    {
+        label: "Lista de Usuarios",
+        route: "usuarios.index",
+    },
+    {
+        label: "Roles y Permisos",
+        route: "roles.index",
+        permission: "roles.index",
+        active: ["roles.index", "roles.edit"],
+    },
+];
+
+const permisosUsuarios = ["usuarios.index", "roles.index", "roles.edit"];
+
+const rutasUsuarios = ["usuarios.index", "roles.index", "roles.edit"];
+
+const menuAdministracion = [
+    {
+        label: "Configuración del Sistema",
+        route: "configuracions.index",
+        icon: "fa fa-cogs",
+    },
+];
+
+// =====================================================
+// ESTADO DE LOS MENÚS
+// =====================================================
+
+const openMenus = reactive({
+    proformas: false,
+    movimiento_cajas: false,
+    inventario: false,
+    productos: false,
+    usuarios: false,
+    reportes: false,
+
+    reportes_ventas: false,
+    reportes_compras: false,
+    reportes_inventario: false,
+    reportes_cajas: false,
+    reportes_registros: false,
+});
+
+// =====================================================
+// FUNCIONES DE PERMISOS
+// =====================================================
+
+const tienePermiso = (permiso) => {
+    if (props.permisos === "*") {
+        return true;
+    }
+
+    return props.permisos?.includes(permiso) ?? false;
+};
+
+const tieneAlguno = (permisos) => {
+    return permisos.some((permiso) => tienePermiso(permiso));
+};
+
+const tienePermisosGrupo = (grupo) => {
+    return grupo.routes.some((item) => tienePermiso(item.route));
+};
+
+const itemVisible = (item) => {
+    return tienePermiso(item.permission ?? item.route);
+};
+
+// =====================================================
+// FUNCIONES DE NAVEGACIÓN
+// =====================================================
+
+const rutaActiva = (rutas) => {
+    return rutas.includes(route_current.value);
+};
+
+const grupoActivo = (grupo) => {
+    return grupo.routes.some((item) => item.route === route_current.value);
+};
+
 const toggleSubMenu = (menu) => {
     openMenus[menu] = !openMenus[menu];
 };
+
+// =====================================================
+// SINCRONIZACIÓN AUTOMÁTICA DE MENÚS
+// =====================================================
 
 const sincronizarMenus = () => {
     Object.keys(openMenus).forEach((key) => {
         openMenus[key] = false;
     });
 
-    if (
-        route_current.value == "usuarios.index" ||
-        route_current.value == "roles.index" ||
-        route_current.value == "roles.edit"
-    ) {
-        openMenus.usuarios = true;
-    }
+    const ruta = route_current.value;
 
-    if (
-        route_current.value == "proformas.index" ||
-        route_current.value == "proformas.create" ||
-        route_current.value == "proformas.edit"
-    ) {
+    if (rutaActiva(rutasProformas)) {
         openMenus.proformas = true;
     }
 
-    if (
-        route_current.value == "movimiento_cajas.index" ||
-        route_current.value == "movimiento_cajas.create" ||
-        route_current.value == "ingreso_productos.pagos" ||
-        route_current.value == "ventas.cobros"
-    ) {
+    if (rutaActiva(rutasMovimientoCajas)) {
         openMenus.movimiento_cajas = true;
     }
 
-    if (
-        route_current.value == "productos.index" ||
-        route_current.value == "productos.create" ||
-        route_current.value == "productos.edit" ||
-        route_current.value == "categorias.index" ||
-        route_current.value == "marcas.index" ||
-        route_current.value == "unidad_medidas.index"
-    ) {
+    if (rutaActiva(rutasInventario)) {
+        openMenus.inventario = true;
+    }
+
+    if (rutaActiva(rutasProductos)) {
         openMenus.productos = true;
     }
 
-    if (
-        route_current.value == "producto_sucursals.index" ||
-        route_current.value == "ingreso_productos.index" ||
-        route_current.value == "salida_productos.index" ||
-        route_current.value == "ingreso_productos.create" ||
-        route_current.value == "ingreso_productos.edit" ||
-        route_current.value == "ingreso_productos.verificacion_ingresos" ||
-        route_current.value == "ingreso_productos.verificacion_create" ||
-        route_current.value == "ingreso_productos.verificacion_edit" ||
-        route_current.value == "ingreso_productos.faltantes_ingresos" ||
-        route_current.value == "ingreso_productos.faltantes_create" ||
-        route_current.value == "ingreso_productos.faltantes_edit" ||
-        route_current.value == "salida_productos.create" ||
-        route_current.value == "salida_productos.edit" ||
-        route_current.value == "traspasos.index" ||
-        route_current.value == "traspasos.create" ||
-        route_current.value == "traspasos.edit"
-    ) {
-        openMenus.producto_sucursals = true;
+    if (rutaActiva(rutasUsuarios)) {
+        openMenus.usuarios = true;
     }
 
-    if (
-        route_current.value == "reportes.usuarios" ||
-        route_current.value == "reportes.clientes" ||
-        route_current.value == "reportes.proveedors" ||
-        route_current.value == "reportes.productos" ||
-        route_current.value == "reportes.stock_productos" ||
-        route_current.value == "reportes.kardex_productos" ||
-        route_current.value == "reportes.ingreso_bruto_productos" ||
-        route_current.value == "reportes.orden_compras" ||
-        route_current.value == "reportes.salida_productos" ||
-        route_current.value == "reportes.ventas" ||
-        route_current.value == "reportes.venta_detalles" ||
-        route_current.value == "reportes.proformas" ||
-        route_current.value == "reportes.recepcions" ||
-        route_current.value == "reportes.faltantes" ||
-        route_current.value == "reportes.pago_compras" ||
-        route_current.value == "reportes.compras_credito" ||
-        route_current.value == "reportes.cobro_creditos" ||
-        route_current.value == "reportes.ventas_creditos" ||
-        route_current.value == "reportes.movimiento_cajas"
-    ) {
+    // Abrir automáticamente el grupo de reportes correspondiente.
+    const grupo = reportGroups.find((item) => grupoActivo(item));
+
+    if (grupo) {
         openMenus.reportes = true;
+        openMenus[grupo.key] = true;
     }
 };
 
-const openMenus = reactive({
-    usuarios: false,
-    enfermedads: false,
-    reportes: false,
-});
+// =====================================================
+// NAVEGACIÓN INERTIA
+// =====================================================
 
-// se obtiene le metodo llamado removeNavigateListener para eliminar el listener de navegación cuando el componente se desmonte
 const removeNavigateListener = router.on("navigate", () => {
     route_current.value = route().current();
+
     sincronizarMenus();
     closeSidebar();
 });
@@ -131,18 +569,22 @@ onMounted(() => {
     sincronizarMenus();
 });
 
-const salir = () => {
-    authStore.salir();
-};
-
 onUnmounted(() => {
     removeNavigateListener();
 });
+
+// =====================================================
+// CERRAR SESIÓN
+// =====================================================
+
+const salir = () => {
+    authStore.salir();
+};
 </script>
+
 <template>
-    <!-- Main Sidebar Container -->
     <aside class="app-sidebar shadow bgWhite">
-        <!-- Brand Logo -->
+        <!-- LOGOTIPO -->
         <div class="sidebar-brand bg1">
             <a
                 :href="route('inicio')"
@@ -154,14 +596,15 @@ onUnmounted(() => {
                     class="rounded-circle"
                     style="max-height: 51px"
                 />
-                <span class="brand-text font-weight-600 ml-1 text-white">{{
-                    configuracionStore.oConfiguracion.nombre_sistema
-                }}</span>
+
+                <span class="brand-text font-weight-600 ml-1 text-white">
+                    {{ configuracionStore.oConfiguracion.nombre_sistema }}
+                </span>
             </a>
         </div>
-        <!-- Sidebar -->
+
         <div class="sidebar-wrapper">
-            <!-- Sidebar user panel (optional) -->
+            <!-- USUARIO -->
             <div class="user-panel mt-3 pb-2 d-flex border-bottom">
                 <div class="image">
                     <img
@@ -170,21 +613,26 @@ onUnmounted(() => {
                         alt="User Image"
                     />
                 </div>
+
                 <div class="info">
                     <Link
                         :href="route('profile.edit')"
                         class="d-block text-decoration-none"
                     >
                         <div class="nombre">
-                            {{ usuario?.nombre }} {{ usuario?.paterno }}
+                            {{ usuario?.nombre }}
+                            {{ usuario?.paterno }}
                             {{ usuario?.materno }}
                         </div>
-                        <div class="tipo">{{ usuario?.role.nombre }}</div>
+
+                        <div class="tipo">
+                            {{ usuario?.role?.nombre }}
+                        </div>
                     </Link>
                 </div>
             </div>
 
-            <!-- Sidebar Menu -->
+            <!-- NAVEGACIÓN -->
             <nav class="mt-2">
                 <ul
                     class="nav sidebar-menu flex-column"
@@ -194,942 +642,516 @@ onUnmounted(() => {
                     data-accordion="false"
                     id="navigation"
                 >
-                    <ItemMenu
-                        :label="'Inicio'"
-                        :ruta="'inicio'"
-                        :icon="'fa fa-home'"
-                    ></ItemMenu>
+                    <!-- INICIO -->
+                    <ItemMenu label="Inicio" ruta="inicio" icon="fa fa-home" />
+
+                    <!-- ====================================== -->
+                    <!-- 1. VENTAS Y SERVICIOS -->
+                    <!-- ====================================== -->
+
                     <li
                         class="nav-header font-weight-bold"
                         v-if="
-                            permisos == '*' ||
-                            permisos.includes('ventas.index') ||
-                            permisos.includes('ventas.create') ||
-                            permisos.includes('producto_sucursals.index') ||
-                            permisos.includes('ingreso_productos.index') ||
-                            permisos.includes('ingreso_productos.create') ||
-                            permisos.includes('salida_productos.index') ||
-                            permisos.includes('salida_productos.create')
+                            tieneAlguno([
+                                ...menuVentas.map((item) => item.route),
+                                ...rutasProformas,
+                            ])
                         "
                     >
-                        OPERACIONES
+                        VENTAS Y SERVICIOS
                     </li>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('ventas.create')
-                        "
-                        :label="'Nueva Venta'"
-                        :ruta="'ventas.create'"
-                        :icon="'fa fa-money-check-alt'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('inscripcions.index')
-                        "
-                        :label="'Inscripciones'"
-                        :ruta="'inscripcions.index'"
-                        :icon="'fa fa-id-card'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' || permisos.includes('ventas.index')
-                        "
-                        :label="'Ventas'"
-                        :array-ruta-class-active="[
-                            'ventas.index',
-                            'ventas.edit',
-                        ]"
-                        :ruta="'ventas.index'"
-                        :icon="'fa fa-list-alt'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('operacion_cajas.index')
-                        "
-                        :label="'Operación de Cajas'"
-                        :array-ruta-class-active="[
-                            'operacion_cajas.index',
-                            'operacion_cajas.edit',
-                        ]"
-                        :ruta="'operacion_cajas.index'"
-                        :icon="'fa fa-list-alt'"
-                    ></ItemMenu>
+
+                    <template v-for="item in menuVentas" :key="item.route">
+                        <ItemMenu
+                            v-if="tienePermiso(item.route)"
+                            :label="item.label"
+                            :ruta="item.route"
+                            :icon="item.icon"
+                            :array-ruta-class-active="item.active"
+                        />
+                    </template>
+
+                    <!-- PROFORMAS -->
                     <li
                         class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('movimiento_cajas.index') ||
-                            permisos.includes('movimiento_cajas.create') ||
-                            permisos.includes('ingreso_productos.pagos') ||
-                            permisos.includes('ventas.cobros')
-                        "
-                        :class="{ 'menu-open': openMenus.movimiento_cajas }"
-                    >
-                        <a
-                            href="#"
-                            class="nav-link"
-                            :class="[
-                                route_current == 'movimiento_cajas.index' ||
-                                route_current == 'movimiento_cajas.create' ||
-                                route_current == 'ingreso_productos.pagos' ||
-                                route_current == 'ventas.cobros'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
-                            @click.prevent="toggleSubMenu('movimiento_cajas')"
-                        >
-                            <i class="nav-icon fa fa-cash-register"></i>
-                            <p>
-                                Movimiento de Cajas
-                                <i class="nav-arrow fa fa-chevron-right"></i>
-                            </p>
-                        </a>
-                        <ul
-                            class="nav nav-treeview"
-                            role="navigation"
-                            aria-label="Navigation 4"
-                            :style="{
-                                maxHeight: openMenus.movimiento_cajas
-                                    ? '500px'
-                                    : '0px',
-                            }"
-                        >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('movimiento_cajas.index')
-                                "
-                                :label="'Lista de Movimientos'"
-                                :ruta="'movimiento_cajas.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('movimiento_cajas.create')
-                                "
-                                :label="'Registrar Movimiento'"
-                                :ruta="'movimiento_cajas.create'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('ventas.cobros')
-                                "
-                                :label="'Cobro de Créditos'"
-                                :ruta="'ventas.cobros'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('ingreso_productos.pagos')
-                                "
-                                :label="'Pago de Compras'"
-                                :ruta="'ingreso_productos.pagos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                        </ul>
-                    </li>
-                    <li
-                        class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('proformas.index') ||
-                            permisos.includes('proformas.create')
-                        "
+                        v-if="tieneAlguno(rutasProformas)"
                         :class="{ 'menu-open': openMenus.proformas }"
                     >
                         <a
                             href="#"
                             class="nav-link"
-                            :class="[
-                                route_current == 'proformas.index' ||
-                                route_current == 'proformas.create' ||
-                                route_current == 'proformas.edit'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    rutaActiva(rutasProformas),
+                            }"
                             @click.prevent="toggleSubMenu('proformas')"
                         >
-                            <i class="nav-icon fa fa-clipboard-list"></i>
+                            <i class="nav-icon fa fa-file-alt"></i>
+
                             <p>
                                 Proformas
                                 <i class="nav-arrow fa fa-chevron-right"></i>
                             </p>
                         </a>
+
                         <ul
                             class="nav nav-treeview"
                             role="navigation"
-                            aria-label="Navigation 4"
+                            aria-label="Proformas"
                             :style="{
                                 maxHeight: openMenus.proformas
                                     ? '500px'
                                     : '0px',
                             }"
                         >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('proformas.index')
-                                "
-                                :label="'Lista de Proformas'"
-                                :ruta="'proformas.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('proformas.create')
-                                "
-                                :label="'Nueva Proforma'"
-                                :ruta="'proformas.create'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
+                            <template
+                                v-for="item in menuProformas"
+                                :key="item.route"
+                            >
+                                <ItemMenu
+                                    v-if="tienePermiso(item.route)"
+                                    :label="item.label"
+                                    :ruta="item.route"
+                                    :icon="'fa fa-angle-right'"
+                                />
+                            </template>
                         </ul>
                     </li>
+
+                    <!-- ====================================== -->
+                    <!-- 2. CAJAS Y FINANZAS -->
+                    <!-- ====================================== -->
+
+                    <li
+                        class="nav-header font-weight-bold"
+                        v-if="
+                            tieneAlguno([
+                                ...menuFinanzas.map((item) => item.route),
+                                ...rutasMovimientoCajas,
+                            ])
+                        "
+                    >
+                        CAJAS Y FINANZAS
+                    </li>
+
+                    <template v-for="item in menuFinanzas" :key="item.route">
+                        <ItemMenu
+                            v-if="tienePermiso(item.route)"
+                            :label="item.label"
+                            :ruta="item.route"
+                            :icon="item.icon"
+                            :array-ruta-class-active="item.active"
+                        />
+                    </template>
+
+                    <!-- MOVIMIENTO DE CAJAS -->
                     <li
                         class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('producto_sucursals.index') ||
-                            permisos.includes('ingreso_productos.index') ||
-                            permisos.includes('ingreso_productos.create') ||
-                            permisos.includes(
-                                'ingreso_productos.verificacion_ingresos',
-                            ) ||
-                            permisos.includes(
-                                'ingreso_productos.faltantes_ingresos',
-                            ) ||
-                            permisos.includes(
-                                'ingreso_productos.faltantes_create',
-                            ) ||
-                            permisos.includes(
-                                'ingreso_productos.faltantes_edit',
-                            ) ||
-                            permisos.includes('salida_productos.index') ||
-                            permisos.includes('salida_productos.create') ||
-                            permisos.includes('traspasos.index')
-                        "
-                        :class="{ 'menu-open': openMenus.producto_sucursals }"
+                        v-if="tieneAlguno(rutasMovimientoCajas)"
+                        :class="{
+                            'menu-open': openMenus.movimiento_cajas,
+                        }"
                     >
                         <a
                             href="#"
                             class="nav-link"
-                            :class="[
-                                route_current == 'producto_sucursals.index' ||
-                                route_current == 'ingreso_productos.index' ||
-                                route_current == 'ingreso_productos.create' ||
-                                route_current ==
-                                    'ingreso_productos.verificacion_ingresos' ||
-                                route_current ==
-                                    'ingreso_productos.verificacion_create' ||
-                                route_current ==
-                                    'ingreso_productos.verificacion_edit' ||
-                                route_current ==
-                                    'ingreso_productos.faltantes_ingresos' ||
-                                route_current ==
-                                    'ingreso_productos.faltantes_create' ||
-                                route_current ==
-                                    'ingreso_productos.faltantes_edit' ||
-                                route_current == 'salida_productos.index' ||
-                                route_current == 'salida_productos.create' ||
-                                route_current == 'traspasos.index' ||
-                                route_current == 'traspasos.create' ||
-                                route_current == 'traspasos.edit'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
-                            @click.prevent="toggleSubMenu('producto_sucursals')"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    rutaActiva(rutasMovimientoCajas),
+                            }"
+                            @click.prevent="toggleSubMenu('movimiento_cajas')"
                         >
-                            <i class="nav-icon fa fa-boxes"></i>
+                            <i class="nav-icon fa fa-exchange-alt"></i>
+
                             <p>
-                                Inventario de Productos
+                                Movimiento de Cajas
                                 <i class="nav-arrow fa fa-chevron-right"></i>
                             </p>
                         </a>
+
                         <ul
                             class="nav nav-treeview"
                             role="navigation"
-                            aria-label="Navigation 4"
+                            aria-label="Movimiento de Cajas"
                             :style="{
-                                maxHeight: openMenus.producto_sucursals
+                                maxHeight: openMenus.movimiento_cajas
                                     ? '500px'
                                     : '0px',
                             }"
                         >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('ingresos.create')
-                                "
-                                :label="'Orden de Compra'"
-                                :ruta="'ingreso_productos.create'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'ingresos.verificacion_ingresos',
-                                    )
-                                "
-                                :label="'Recepción de Compras'"
-                                :ruta="'ingreso_productos.verificacion_ingresos'"
-                                :array-ruta-class-active="[
-                                    'ingreso_productos.verificacion_ingresos',
-                                    'ingreso_productos.verificacion_create',
-                                    'ingreso_productos.verificacion_edit',
-                                ]"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'ingreso_productos.faltantes_ingresos',
-                                    )
-                                "
-                                :label="'Recepción de Faltantes'"
-                                :ruta="'ingreso_productos.faltantes_ingresos'"
-                                :array-ruta-class-active="[
-                                    'ingreso_productos.faltantes_ingresos',
-                                    'ingreso_productos.faltantes_create',
-                                    'ingreso_productos.faltantes_edit',
-                                ]"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('traspasos.index')
-                                "
-                                :array-ruta-class-active="[
-                                    'traspasos.index',
-                                    'traspasos.create',
-                                    'traspasos.edit',
-                                ]"
-                                :label="'Traspasos de Productos'"
-                                :ruta="'traspasos.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'producto_sucursals.index',
-                                    )
-                                "
-                                :label="'Stock de Inventario'"
-                                :ruta="'producto_sucursals.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('ingreso_productos.index')
-                                "
-                                :label="'Historial de Compras'"
-                                :ruta="'ingreso_productos.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('salida_productos.create')
-                                "
-                                :label="'Salida de Productos'"
-                                :ruta="'salida_productos.create'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('salida_productos.index')
-                                "
-                                :label="'Historial de Salidas'"
-                                :ruta="'salida_productos.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
+                            <template
+                                v-for="item in menuMovimientoCajas"
+                                :key="item.route"
+                            >
+                                <ItemMenu
+                                    v-if="tienePermiso(item.route)"
+                                    :label="item.label"
+                                    :ruta="item.route"
+                                    :icon="'fa fa-angle-right'"
+                                />
+                            </template>
                         </ul>
                     </li>
+
+                    <!-- ====================================== -->
+                    <!-- 3. INVENTARIO -->
+                    <!-- ====================================== -->
+
                     <li
                         class="nav-header font-weight-bold"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('usuarios.index') ||
-                            permisos.includes('clientes.index') ||
-                            permisos.includes('cajas.index') ||
-                            permisos.includes('sucursals.index') ||
-                            permisos.includes('metodo_pagos.index') ||
-                            permisos.includes('productos.index') ||
-                            permisos.includes('categorias.index') ||
-                            permisos.includes('marcas.index') ||
-                            permisos.includes('unidad_medidas.index') ||
-                            permisos.includes('proveedors.index') ||
-                            permisos.includes('notificacion_users.index')
-                        "
+                        v-if="tieneAlguno(permisosInventario)"
                     >
-                        ADMINISTRACIÓN
+                        INVENTARIO
                     </li>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('notificacion_users.index')
-                        "
-                        :label="'Notificaciones'"
-                        :array-ruta-class-active="[
-                            'notificacion_users.index',
-                            'notificacion_users.show',
-                        ]"
-                        :ruta="'notificacion_users.index'"
-                        :icon="'fa fa-bell'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('clientes.index')
-                        "
-                        :label="'Clientes'"
-                        :array-ruta-class-active="[
-                            'clientes.index',
-                            'cliente_productos.index',
-                        ]"
-                        :ruta="'clientes.index'"
-                        :icon="'fa fa-user-friends'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('proveedors.index')
-                        "
-                        :label="'Proveedores'"
-                        :ruta="'proveedors.index'"
-                        :icon="'fa fa-truck'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' || permisos.includes('cajas.index')
-                        "
-                        :label="'Cajas'"
-                        :ruta="'cajas.index'"
-                        :icon="'fa fa-list'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('sucursals.index')
-                        "
-                        :label="'Sucursales'"
-                        :ruta="'sucursals.index'"
-                        :icon="'fa fa-building'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('promocions.index')
-                        "
-                        :label="'Promociones y Descuentos'"
-                        :ruta="'promocions.index'"
-                        :icon="'fa fa-tags'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('metodo_pagos.index')
-                        "
-                        :label="'Métodos de Pago'"
-                        :ruta="'metodo_pagos.index'"
-                        :icon="'fa fa-list'"
-                    ></ItemMenu>
+
                     <li
                         class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('productos.index') ||
-                            permisos.includes('productos.create') ||
-                            permisos.includes('productos.edit') ||
-                            permisos.includes('categorias.index') ||
-                            permisos.includes('marcas.index') ||
-                            permisos.includes('unidad_medidas.index')
-                        "
-                        :class="{ 'menu-open': openMenus.productos }"
+                        v-if="tieneAlguno(permisosInventario)"
+                        :class="{
+                            'menu-open': openMenus.inventario,
+                        }"
                     >
                         <a
                             href="#"
                             class="nav-link"
-                            :class="[
-                                route_current == 'productos.index' ||
-                                route_current == 'productos.create' ||
-                                route_current == 'productos.edit' ||
-                                route_current == 'categorias.index' ||
-                                route_current == 'marcas.index' ||
-                                route_current == 'unidad_medidas.index'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    rutaActiva(rutasInventario),
+                            }"
+                            @click.prevent="toggleSubMenu('inventario')"
+                        >
+                            <i class="nav-icon fa fa-boxes"></i>
+
+                            <p>
+                                Gestión de Inventario
+                                <i class="nav-arrow fa fa-chevron-right"></i>
+                            </p>
+                        </a>
+
+                        <ul
+                            class="nav nav-treeview"
+                            role="navigation"
+                            aria-label="Inventario"
+                            :style="{
+                                maxHeight: openMenus.inventario
+                                    ? '1000px'
+                                    : '0px',
+                            }"
+                        >
+                            <template
+                                v-for="item in menuInventario"
+                                :key="item.route"
+                            >
+                                <ItemMenu
+                                    v-if="itemVisible(item)"
+                                    :label="item.label"
+                                    :ruta="item.route"
+                                    :array-ruta-class-active="item.active"
+                                    :icon="'fa fa-angle-right'"
+                                />
+                            </template>
+                        </ul>
+                    </li>
+
+                    <!-- ====================================== -->
+                    <!-- 4. TERCEROS -->
+                    <!-- ====================================== -->
+
+                    <li
+                        class="nav-header font-weight-bold"
+                        v-if="
+                            tieneAlguno(menuTerceros.map((item) => item.route))
+                        "
+                    >
+                        TERCEROS
+                    </li>
+
+                    <template v-for="item in menuTerceros" :key="item.route">
+                        <ItemMenu
+                            v-if="tienePermiso(item.route)"
+                            :label="item.label"
+                            :ruta="item.route"
+                            :icon="item.icon"
+                            :array-ruta-class-active="item.active"
+                        />
+                    </template>
+
+                    <!-- ====================================== -->
+                    <!-- 5. CATÁLOGOS -->
+                    <!-- ====================================== -->
+
+                    <li
+                        class="nav-header font-weight-bold"
+                        v-if="
+                            tieneAlguno([
+                                ...permisosProductos,
+                                ...menuCatalogos.map((item) => item.route),
+                            ])
+                        "
+                    >
+                        CATÁLOGOS
+                    </li>
+
+                    <!-- PRODUCTOS Y SERVICIOS -->
+                    <li
+                        class="nav-item"
+                        v-if="tieneAlguno(permisosProductos)"
+                        :class="{
+                            'menu-open': openMenus.productos,
+                        }"
+                    >
+                        <a
+                            href="#"
+                            class="nav-link"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    rutaActiva(rutasProductos),
+                            }"
                             @click.prevent="toggleSubMenu('productos')"
                         >
-                            <i class="nav-icon fa fa-clipboard-list"></i>
+                            <i class="nav-icon fa fa-box-open"></i>
+
                             <p>
                                 Productos y Servicios
                                 <i class="nav-arrow fa fa-chevron-right"></i>
                             </p>
                         </a>
+
                         <ul
                             class="nav nav-treeview"
                             role="navigation"
-                            aria-label="Navigation 4"
+                            aria-label="Productos y Servicios"
                             :style="{
                                 maxHeight: openMenus.productos
                                     ? '500px'
                                     : '0px',
                             }"
                         >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('productos.index')
-                                "
-                                :label="'Lista de Productos'"
-                                :ruta="'productos.index'"
-                                :array-ruta-class-active="[
-                                    'productos.index',
-                                    'productos.create',
-                                    'productos.edit',
-                                ]"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('categorias.index')
-                                "
-                                :label="'Categorías'"
-                                :ruta="'categorias.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('marcas.index')
-                                "
-                                :label="'Marcas'"
-                                :ruta="'marcas.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('unidad_medidas.index')
-                                "
-                                :label="'Unidades de Medida'"
-                                :ruta="'unidad_medidas.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
+                            <template
+                                v-for="item in menuProductos"
+                                :key="item.route"
+                            >
+                                <ItemMenu
+                                    v-if="tienePermiso(item.route)"
+                                    :label="item.label"
+                                    :ruta="item.route"
+                                    :array-ruta-class-active="item.active"
+                                    :icon="'fa fa-angle-right'"
+                                />
+                            </template>
                         </ul>
                     </li>
-                    <li
-                        class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('usuarios.index') ||
-                            permisos.includes('roles.index') ||
-                            permisos.includes('roles.edit')
-                        "
-                        :class="{ 'menu-open': openMenus.usuarios }"
-                    >
-                        <a
-                            href="#"
-                            class="nav-link"
-                            :class="[
-                                route_current == 'usuarios.index' ||
-                                route_current == 'roles.index' ||
-                                route_current == 'roles.edit'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
-                            @click.prevent="toggleSubMenu('usuarios')"
-                        >
-                            <i class="nav-icon fa fa-users"></i>
-                            <p>
-                                Usuarios
-                                <i class="nav-arrow fa fa-chevron-right"></i>
-                            </p>
-                        </a>
-                        <ul
-                            class="nav nav-treeview"
-                            role="navigation"
-                            aria-label="Navigation 4"
-                            :style="{
-                                maxHeight: openMenus.usuarios ? '500px' : '0px',
-                            }"
-                        >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('usuarios.index')
-                                "
-                                :label="'Lista de Usuarios'"
-                                :ruta="'usuarios.index'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('roles.index') ||
-                                    permisos.includes('roles.edit')
-                                "
-                                :label="'Roles y Permisos'"
-                                :ruta="'roles.index'"
-                                :array-ruta-class-active="[
-                                    'roles.index',
-                                    'roles.edit',
-                                ]"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                        </ul>
-                    </li>
+
+                    <!-- OTROS CATÁLOGOS -->
+                    <template v-for="item in menuCatalogos" :key="item.route">
+                        <ItemMenu
+                            v-if="tienePermiso(item.route)"
+                            :label="item.label"
+                            :ruta="item.route"
+                            :icon="item.icon"
+                        />
+                    </template>
+
+                    <!-- ====================================== -->
+                    <!-- 6. REPORTES -->
+                    <!-- ====================================== -->
+
                     <li
                         class="nav-header font-weight-bold"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('reportes.usuarios') ||
-                            permisos.includes('reportes.clientes') ||
-                            permisos.includes('reportes.proveedors') ||
-                            permisos.includes('reportes.productos') ||
-                            permisos.includes('reportes.stock_productos') ||
-                            permisos.includes('reportes.orden_compras') ||
-                            permisos.includes('reportes.salida_productos') ||
-                            permisos.includes('reportes.ventas') ||
-                            permisos.includes('reportes.venta_detalles') ||
-                            permisos.includes('reportes.proformas') ||
-                            permisos.includes('reportes.recepcions') ||
-                            permisos.includes('reportes.faltantes') ||
-                            permisos.includes('reportes.pago_compras') ||
-                            permisos.includes('reportes.compras_credito') ||
-                            permisos.includes('reportes.cobro_creditos') ||
-                            permisos.includes('reportes.ventas_creditos') ||
-                            permisos.includes('reportes.movimiento_cajas')
-                        "
+                        v-if="reportGroups.some(tienePermisosGrupo)"
                     >
                         REPORTES
                     </li>
 
                     <li
                         class="nav-item"
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('reportes.usuarios') ||
-                            permisos.includes('reportes.clientes') ||
-                            permisos.includes('reportes.proveedors') ||
-                            permisos.includes('reportes.productos') ||
-                            permisos.includes('reportes.stock_productos') ||
-                            permisos.includes('reportes.kardex_productos') ||
-                            permisos.includes(
-                                'reportes.ingreso_bruto_productos',
-                            ) ||
-                            permisos.includes('reportes.orden_compras') ||
-                            permisos.includes('reportes.salida_productos') ||
-                            permisos.includes('reportes.ventas') ||
-                            permisos.includes('reportes.venta_detalles') ||
-                            permisos.includes('reportes.proformas') ||
-                            permisos.includes('reportes.recepcions') ||
-                            permisos.includes('reportes.faltantes') ||
-                            permisos.includes('reportes.pago_compras') ||
-                            permisos.includes('reportes.compras_credito') ||
-                            permisos.includes('reportes.cobro_creditos') ||
-                            permisos.includes('reportes.ventas_creditos') ||
-                            permisos.includes('reportes.movimiento_cajas')
-                        "
-                        :class="{ 'menu-open': openMenus.reportes }"
+                        v-if="reportGroups.some(tienePermisosGrupo)"
+                        :class="{
+                            'menu-open': openMenus.reportes,
+                        }"
                     >
                         <a
                             href="#"
                             class="nav-link"
-                            :class="[
-                                route_current == 'reportes.usuarios' ||
-                                route_current == 'reportes.clientes' ||
-                                route_current == 'reportes.proveedors' ||
-                                route_current == 'reportes.productos' ||
-                                route_current == 'reportes.stock_productos' ||
-                                route_current == 'reportes.kardex_productos' ||
-                                route_current ==
-                                    'reportes.ingreso_bruto_productos' ||
-                                route_current == 'reportes.orden_compras' ||
-                                route_current == 'reportes.salida_productos' ||
-                                route_current == 'reportes.ventas' ||
-                                route_current == 'reportes.venta_detalles' ||
-                                route_current == 'reportes.proformas' ||
-                                route_current == 'reportes.recepcions' ||
-                                route_current == 'reportes.faltantes' ||
-                                route_current == 'reportes.pago_compras' ||
-                                route_current == 'reportes.compras_credito' ||
-                                route_current == 'reportes.cobro_creditos' ||
-                                route_current == 'reportes.ventas_creditos' ||
-                                route_current == 'reportes.movimiento_cajas'
-                                    ? 'active menu-is-opening menu-open'
-                                    : '',
-                            ]"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    reportGroups.some(grupoActivo),
+                            }"
                             @click.prevent="toggleSubMenu('reportes')"
                         >
-                            <i class="nav-icon fa fa-file-pdf"></i>
+                            <i class="nav-icon fa fa-chart-bar"></i>
+
                             <p>
                                 Reportes
                                 <i class="nav-arrow fa fa-chevron-right"></i>
                             </p>
                         </a>
+
                         <ul
                             class="nav nav-treeview"
                             role="navigation"
-                            aria-label="Navigation 4"
+                            aria-label="Reportes"
                             :style="{
                                 maxHeight: openMenus.reportes
-                                    ? '1000px'
+                                    ? '2000px'
                                     : '0px',
                             }"
                         >
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.movimiento_cajas',
-                                    )
-                                "
-                                :label="'Movimiento de Cajas'"
-                                :ruta="'reportes.movimiento_cajas'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.recepcions')
-                                "
-                                :label="'Recepción de Compras'"
-                                :ruta="'reportes.recepcions'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.faltantes')
-                                "
-                                :label="'Recepción de Faltantes'"
-                                :ruta="'reportes.faltantes'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.pago_compras')
-                                "
-                                :label="'Lista Pago de Compras'"
-                                :ruta="'reportes.pago_compras'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.cobro_creditos')
-                                "
-                                :label="'Lista Cobro de Créditos'"
-                                :ruta="'reportes.cobro_creditos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.ventas_creditos',
-                                    )
-                                "
-                                :label="'Ventas a Crédito'"
-                                :ruta="'reportes.ventas_creditos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.compras_credito',
-                                    )
-                                "
-                                :label="'Compras a Crédito'"
-                                :ruta="'reportes.compras_credito'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.venta_detalles')
-                                "
-                                :label="'Ventas Detalles'"
-                                :ruta="'reportes.venta_detalles'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.ventas')
-                                "
-                                :label="'Listado de Ventas'"
-                                :ruta="'reportes.ventas'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.proformas')
-                                "
-                                :label="'Listado de Proformas'"
-                                :ruta="'reportes.proformas'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.orden_compras')
-                                "
-                                :label="'Listado de Ordenes de Compra'"
-                                :ruta="'reportes.orden_compras'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.salida_productos',
-                                    )
-                                "
-                                :label="'Listado de Salida de Productos'"
-                                :ruta="'reportes.salida_productos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.ingreso_bruto_productos',
-                                    )
-                                "
-                                :label="'Ingreso Bruto por Productos'"
-                                :ruta="'reportes.ingreso_bruto_productos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.kardex_productos',
-                                    )
-                                "
-                                :label="'Kardex de Productos'"
-                                :ruta="'reportes.kardex_productos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes(
-                                        'reportes.stock_productos',
-                                    )
-                                "
-                                :label="'Stock de Productos'"
-                                :ruta="'reportes.stock_productos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.productos')
-                                "
-                                :label="'Lista de Productos'"
-                                :ruta="'reportes.productos'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.clientes')
-                                "
-                                :label="'Lista de Clientes'"
-                                :ruta="'reportes.clientes'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.proveedors')
-                                "
-                                :label="'Lista de Proveedores'"
-                                :ruta="'reportes.proveedors'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
-                            <ItemMenu
-                                v-if="
-                                    permisos == '*' ||
-                                    permisos.includes('reportes.usuarios')
-                                "
-                                :label="'Lista de Usuarios'"
-                                :ruta="'reportes.usuarios'"
-                                :icon="'fa fa-angle-right'"
-                            ></ItemMenu>
+                            <template
+                                v-for="grupo in reportGroups"
+                                :key="grupo.key"
+                            >
+                                <li
+                                    v-if="tienePermisosGrupo(grupo)"
+                                    class="nav-item"
+                                    :class="{
+                                        'menu-open': openMenus[grupo.key],
+                                    }"
+                                >
+                                    <a
+                                        href="#"
+                                        class="nav-link"
+                                        :class="{
+                                            'active menu-is-opening menu-open':
+                                                grupoActivo(grupo),
+                                        }"
+                                        @click.prevent="
+                                            toggleSubMenu(grupo.key)
+                                        "
+                                    >
+                                        <i
+                                            class="nav-icon"
+                                            :class="grupo.icon"
+                                        ></i>
+
+                                        <p>
+                                            {{ grupo.label }}
+                                            <i
+                                                class="nav-arrow fa fa-chevron-right"
+                                            ></i>
+                                        </p>
+                                    </a>
+
+                                    <ul
+                                        class="nav nav-treeview"
+                                        role="navigation"
+                                        :aria-label="grupo.label"
+                                        :style="{
+                                            maxHeight: openMenus[grupo.key]
+                                                ? grupo.routes.length * 45 +
+                                                  'px'
+                                                : '0px',
+                                        }"
+                                    >
+                                        <template
+                                            v-for="item in grupo.routes"
+                                            :key="item.route"
+                                        >
+                                            <ItemMenu
+                                                v-if="tienePermiso(item.route)"
+                                                :label="item.label"
+                                                :ruta="item.route"
+                                                :icon="'fa fa-angle-right'"
+                                            />
+                                        </template>
+                                    </ul>
+                                </li>
+                            </template>
                         </ul>
                     </li>
 
-                    <li class="nav-header font-weight-bold">OTROS</li>
-                    <ItemMenu
+                    <!-- ====================================== -->
+                    <!-- 7. ADMINISTRACIÓN -->
+                    <!-- ====================================== -->
+
+                    <li
+                        class="nav-header font-weight-bold"
                         v-if="
-                            permisos == '*' ||
-                            permisos.includes('tipo_ingresos.index')
+                            tieneAlguno([
+                                ...permisosUsuarios,
+                                ...menuAdministracion.map((item) => item.route),
+                            ])
                         "
-                        :label="'Tipos de Ingresos'"
-                        :ruta="'tipo_ingresos.index'"
-                        :icon="'fa fa-list'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('tipo_salidas.index')
-                        "
-                        :label="'Tipos de Salidas'"
-                        :ruta="'tipo_salidas.index'"
-                        :icon="'fa fa-list'"
-                    ></ItemMenu>
-                    <ItemMenu
-                        v-if="
-                            permisos == '*' ||
-                            permisos.includes('configuracions.index')
-                        "
-                        :label="'Configuración Sistema'"
-                        :ruta="'configuracions.index'"
-                        :icon="'fa fa-cog'"
-                    ></ItemMenu>
-                    <!-- <ItemMenu
-                        :label="'Perfil'"
-                        :ruta="'profile.edit'"
-                        :icon="'fa fa-id-card'"
-                    ></ItemMenu> -->
-                    <li class="nav-item">
+                    >
+                        ADMINISTRACIÓN
+                    </li>
+
+                    <!-- USUARIOS Y PERMISOS -->
+                    <li
+                        class="nav-item"
+                        v-if="tieneAlguno(permisosUsuarios)"
+                        :class="{
+                            'menu-open': openMenus.usuarios,
+                        }"
+                    >
                         <a
                             href="#"
                             class="nav-link"
-                            @click.prevent="salir()"
-                            ref="link"
+                            :class="{
+                                'active menu-is-opening menu-open':
+                                    rutaActiva(rutasUsuarios),
+                            }"
+                            @click.prevent="toggleSubMenu('usuarios')"
                         >
+                            <i class="nav-icon fa fa-user-shield"></i>
+
+                            <p>
+                                Usuarios y Permisos
+                                <i class="nav-arrow fa fa-chevron-right"></i>
+                            </p>
+                        </a>
+
+                        <ul
+                            class="nav nav-treeview"
+                            role="navigation"
+                            aria-label="Usuarios y Permisos"
+                            :style="{
+                                maxHeight: openMenus.usuarios ? '500px' : '0px',
+                            }"
+                        >
+                            <template
+                                v-for="item in menuUsuarios"
+                                :key="item.route"
+                            >
+                                <ItemMenu
+                                    v-if="itemVisible(item)"
+                                    :label="item.label"
+                                    :ruta="item.route"
+                                    :array-ruta-class-active="item.active"
+                                    :icon="'fa fa-angle-right'"
+                                />
+                            </template>
+                        </ul>
+                    </li>
+
+                    <!-- CONFIGURACIÓN DEL SISTEMA -->
+                    <template
+                        v-for="item in menuAdministracion"
+                        :key="item.route"
+                    >
+                        <ItemMenu
+                            v-if="tienePermiso(item.route)"
+                            :label="item.label"
+                            :ruta="item.route"
+                            :icon="item.icon"
+                        />
+                    </template>
+
+                    <!-- ====================================== -->
+                    <!-- CERRAR SESIÓN -->
+                    <!-- ====================================== -->
+
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" @click.prevent="salir()">
                             <i class="nav-icon fa fa-power-off"></i>
                             <p>Salir</p>
                         </a>
                     </li>
                 </ul>
             </nav>
-            <!-- /.sidebar-menu -->
         </div>
-        <!-- /.sidebar -->
     </aside>
 </template>
+
 <style scoped></style>
+```

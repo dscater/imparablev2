@@ -47,6 +47,7 @@ Route::get('/test-db-connection', function () {
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ClienteProductoController;
+use App\Http\Controllers\ClienteServicioController;
 use App\Http\Controllers\ConfiguracionController;
 use App\Http\Controllers\IngresoFaltanteController;
 use App\Http\Controllers\IngresoPagoController;
@@ -451,6 +452,16 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::post("inscripcions/reanudar/{inscripcion}", [InscripcionController::class, 'reanudar'])->name("inscripcions.reanudar");
     Route::post("inscripcions/enviarQr/{inscripcion}", [InscripcionController::class, 'enviarQr'])->name("inscripcions.enviarQr");
     Route::resource("inscripcions", InscripcionController::class)->only(
+        ["index", "store", "edit", "show", "update", "destroy"]
+    );
+
+    // INSCRIPCIONS
+    Route::get("cliente_servicios/paginado", [ClienteServicioController::class, 'paginado'])->name("cliente_servicios.paginado");
+    Route::get("cliente_servicios/listado", [ClienteServicioController::class, 'listado'])->name("cliente_servicios.listado");
+    Route::post("cliente_servicios/pausar/{inscripcion}", [ClienteServicioController::class, 'pausar'])->name("cliente_servicios.pausar");
+    Route::post("cliente_servicios/reanudar/{inscripcion}", [ClienteServicioController::class, 'reanudar'])->name("cliente_servicios.reanudar");
+    Route::post("cliente_servicios/enviarQr/{inscripcion}", [ClienteServicioController::class, 'enviarQr'])->name("cliente_servicios.enviarQr");
+    Route::resource("cliente_servicios", ClienteServicioController::class)->only(
         ["index", "store", "edit", "show", "update", "destroy"]
     );
 
