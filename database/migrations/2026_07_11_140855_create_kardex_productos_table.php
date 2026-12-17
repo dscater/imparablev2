@@ -30,12 +30,14 @@ return new class extends Migration
             $table->decimal("monto_salida", 24, 2)->nullable();
             $table->decimal("monto_saldo", 24, 2);
             $table->date("fecha");
+            $table->unsignedBigInteger("user_id")->nullable();
             $table->integer("status")->default(1);
             $table->timestamps();
 
             $table->foreign("producto_id")->on("productos")->references("id");
             $table->foreign("sucursal_id")->on("sucursals")->references("id");
             $table->foreign("ingreso_detalle_id")->on("ingreso_detalles")->references("id");
+            $table->foreign("user_id")->on("users")->references("id");
         });
     }
 

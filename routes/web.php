@@ -373,6 +373,16 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
 
             Route::post('/abrir', 'abrir')->name('abrir');
 
+            Route::get(
+                '/{apertura}/arqueo/pdf',
+                'arqueoPdf'
+            )->name('arqueoPdf');
+
+            Route::get(
+                '/{apertura}/arqueo/excel',
+                'arqueoExcel'
+            )->name('arqueoExcel');
+
             Route::get('/{apertura}/arqueo', 'arqueo')
                 ->name('arqueo');
 

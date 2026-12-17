@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Sucursal;
 
 use App\Services\ReporteServiceTcpdf;
+use Illuminate\Support\Facades\Auth;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -326,6 +327,7 @@ class KardexProductoService
             'cu' => $cu,
 
             'fecha' => now('America/La_Paz')->toDateString(),
+            "user_id" => Auth::user()->id,
             'status' => 1,
         ];
 

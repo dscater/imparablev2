@@ -44,6 +44,24 @@ const consultar = async () => {
     }
 };
 
+const exportarPdf = () => {
+    if (!props.apertura) return;
+
+    window.open(
+        route("operacion_cajas.arqueoPdf", props.apertura.id),
+        "_blank",
+    );
+};
+
+const exportarExcel = () => {
+    if (!props.apertura) return;
+
+    window.location.href = route(
+        "operacion_cajas.arqueoExcel",
+        props.apertura.id,
+    );
+};
+
 watch(
     () => props.visible,
     (visible) => {
@@ -111,7 +129,7 @@ const cerrar = () => {
                             v-for="metodo in resumen.metodos"
                             :key="metodo.metodo_pago_id"
                         >
-                            <td>{{ metodo.nombre }}</td>
+                            <td>{{ metodo.metodo }}</td>
                             <td class="text-end">
                                 Bs. {{ formato(metodo.ingresos) }}
                             </td>
@@ -177,12 +195,38 @@ const cerrar = () => {
         </template>
 
         <template #footer>
-            <el-button :disabled="cargando" @click="consultar">
-                <template #icon><i class="fa fa-sync"></i></template>
-                Actualizar arqueo
-            </el-button>
+            <div class="d-flex justify-content-between w-100 flex-wrap gap-2">
+                <div class="d-flex gap-2">
+                    <el-button
+                        type="danger"
+                        plain
+                        :disabled="cargando || !resumen"
+                        @click="exportarPdf"
+                    >
+                        <i class="fa fa-file-pdf me-1"></i>
+                        PDF
+                    </el-button>
 
-            <el-button @click="cerrar"> Cerrar </el-button>
+                    <el-button
+                        type="success"
+                        plain
+                        :disabled="cargando || !resumen"
+                        @click="exportarExcel"
+                    >
+                        <i class="fa fa-file-excel me-1"></i>
+                        Excel
+                    </el-button>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <el-button :disabled="cargando" @click="consultar">
+                        <i class="fa fa-sync me-1"></i>
+                        Actualizar arqueo
+                    </el-button>
+
+                    <el-button @click="cerrar"> Cerrar </el-button>
+                </div>
+            </div>
         </template>
     </el-dialog>
 </template>

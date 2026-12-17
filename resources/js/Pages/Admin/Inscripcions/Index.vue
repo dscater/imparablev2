@@ -15,7 +15,10 @@ const { setInscripcion, limpiarInscripcion, form } = useInscripcions();
 const { axiosDelete } = useAxios();
 
 const multiSearch = ref({
-    search: "",
+    estado: "",
+    fecha_ini: "",
+    fecha_fin: "",
+    cliente: "",
     filtro: [],
 });
 
@@ -200,26 +203,53 @@ const enviarQr = (item) => {
             <!-- /.row -->
         </template>
         <div class="row">
-            <div class="col-md-12">
-                <div class="row">
-                    <div class="col-md-4"></div>
-                    <div class="col-md-8 my-1">
-                        <div class="row justify-content-end">
-                            <div class="col-md-5">
-                                <div class="input-group">
-                                    <input
-                                        type="search"
-                                        v-model="multiSearch.search"
-                                        placeholder="Buscar"
-                                        class="form-control border-1 border-right-0"
-                                    />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default bg-white rounded-0"
-                                            @click="updateDatos"
-                                        >
-                                            <i class="fa fa-search"></i>
-                                        </button>
+            <div class="col-12">
+                <div class="card mb-2 shadow-sm border-0">
+                    <div class="card-body">
+                        <div
+                            class="d-flex align-items-center justify-content-between mb-3"
+                        >
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="section-icon">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-semibold">Filtros</h6>
+                                    <small class="text-muted">
+                                        Personaliza los resultados de búsqueda
+                                    </small>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-light border"
+                                @click="limpiarFiltros"
+                            >
+                                <i class="fas fa-undo-alt me-1"></i>
+                                Limpiar
+                            </button>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-12 my-1">
+                                <div class="row justify-content-end">
+                                    <div class="col-md-5">
+                                        <div class="input-group">
+                                            <input
+                                                type="search"
+                                                v-model="multiSearch.search"
+                                                placeholder="Buscar"
+                                                class="form-control border-1 border-right-0"
+                                            />
+                                            <div class="input-append">
+                                                <button
+                                                    class="btn btn-default bg-white rounded-0"
+                                                    @click="updateDatos"
+                                                >
+                                                    <i class="fa fa-search"></i>
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

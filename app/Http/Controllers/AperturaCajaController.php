@@ -18,6 +18,10 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use App\Services\ReporteServiceTcpdf;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PDF;
 
 class AperturaCajaController extends Controller
 {
@@ -165,6 +169,178 @@ class AperturaCajaController extends Controller
 
             'resumen' => $resumen,
         ]);
+    }
+    public function arqueoPdf(AperturaCaja $apertura)
+    {
+        $datos = $this->datosArqueo($apertura);
+
+        $pdf = Pdf::loadView('reportes.arqueo_caja', $datos)
+            ->setPaper('A4', 'portrait');
+
+        return $pdf->stream(
+            'arqueo_caja_' . $apertura->id . '.pdf'
+        );
+    }
+
+    public function arqueoExcel(AperturaCaja $apertura)
+    {
+        $datos = $this->datosArqueo($apertura);
+
+        $resumen = $datos['resumen'];
+        $apertura = $datos['apertura'];
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $sheet->setTitle('Arqueo de caja');
+
+        // Encabezado
+        $sheet->mergeCells('A1:D1');
+        $sheet->setCellValue('A1', 'ARQUEO DE CAJA');
+
+        $sheet->mergeCells('A2:D2');
+        $sheet->setCellValue(
+            'A2',
+            'Caja: ' . ($apertura->caja->nombre ?? 'Sin nombre')
+        );
+
+        $sheet->mergeCells('A3:D3');
+        $sheet->setCellValue(
+            'A3',
+            'Responsable: ' . ($apertura->usuario->full_name ?? 'Sin usuario')
+        );
+
+        $sheet->setCellValue('A5', 'Monto de apertura');
+        $sheet->setCellValue('B5', $resumen['monto_apertura']);
+
+        // Detalle por método de pago
+        $sheet->setCellValue('A7', 'MÉTODO DE PAGO');
+        $sheet->setCellValue('B7', 'INGRESOS');
+        $sheet->setCellValue('C7', 'EGRESOS');
+        $sheet->setCellValue('D7', 'NETO');
+
+        $fila = 8;
+
+        foreach ($resumen['metodos'] as $metodo) {
+            $sheet->setCellValue('A' . $fila, $metodo['metodo']);
+            $sheet->setCellValue('B' . $fila, $metodo['ingresos']);
+            $sheet->setCellValue('C' . $fila, $metodo['egresos']);
+            $sheet->setCellValue(
+                'D' . $fila,
+                $metodo['ingresos'] - $metodo['egresos']
+            );
+
+            $fila++;
+        }
+
+        // Totales
+        $fila += 1;
+
+        $sheet->setCellValue('A' . $fila, 'TOTAL INGRESOS');
+        $sheet->setCellValue('B' . $fila, $resumen['total_ingresos']);
+
+        $fila++;
+
+        $sheet->setCellValue('A' . $fila, 'TOTAL EGRESOS');
+        $sheet->setCellValue('B' . $fila, $resumen['total_egresos']);
+
+        $fila++;
+
+        $sheet->setCellValue('A' . $fila, 'INGRESOS EN EFECTIVO');
+        $sheet->setCellValue('B' . $fila, $resumen['ingresos_efectivo']);
+
+        $fila++;
+
+        $sheet->setCellValue('A' . $fila, 'EGRESOS EN EFECTIVO');
+        $sheet->setCellValue('B' . $fila, $resumen['egresos_efectivo']);
+
+        $fila += 2;
+
+        $sheet->setCellValue('A' . $fila, 'EFECTIVO ESPERADO EN CAJA');
+        $sheet->setCellValue('B' . $fila, $resumen['saldo_efectivo']);
+
+        // Estilos
+        $sheet->getStyle('A1:D1')->applyFromArray([
+            'font' => [
+                'bold' => true,
+                'size' => 16,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '198754'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+            ],
+        ]);
+
+        $sheet->getStyle('A7:D7')->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF']],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '343A40'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+            ],
+        ]);
+
+        $sheet->getStyle('A7:D' . ($fila - 2))->applyFromArray([
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                    'color' => ['rgb' => 'CCCCCC'],
+                ],
+            ],
+        ]);
+
+        $sheet->getStyle('B5:B' . $fila)
+            ->getNumberFormat()
+            ->setFormatCode('"Bs. "#,##0.00');
+
+        $sheet->getStyle('A' . $fila . ':B' . $fila)->applyFromArray([
+            'font' => ['bold' => true, 'size' => 12],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => 'D1E7DD'],
+            ],
+        ]);
+
+        foreach (range('A', 'D') as $columna) {
+            $sheet->getColumnDimension($columna)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+
+        return response()->streamDownload(
+            function () use ($writer) {
+                $writer->save('php://output');
+            },
+            'arqueo_caja_' . $apertura->id . '.xlsx',
+            [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]
+        );
+    }
+
+    private function datosArqueo(AperturaCaja $apertura): array
+    {
+        if (!$apertura->status) {
+            throw ValidationException::withMessages([
+                'apertura' => 'Esta caja ya se encuentra cerrada.',
+            ]);
+        }
+
+        $apertura->load([
+            'caja',
+            'usuario',
+        ]);
+
+        $resumen = app(ArqueoCajaService::class)
+            ->calcular($apertura);
+
+        return compact('apertura', 'resumen');
     }
 
     public function cerrar(
