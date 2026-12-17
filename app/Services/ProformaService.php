@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Almacen;
+use App\Models\Sucursal;
 use App\Models\Cliente;
 use App\Models\Producto;
 use App\Services\HistorialAccionService;
@@ -33,7 +33,6 @@ class ProformaService
     {
         $proformas = Proforma::with([
             "sucursal:id,nombre",
-            "almacen:id,nombre",
             "cliente.tipo_documento",
             "user:id,nombre,paterno,materno",
         ])
@@ -65,7 +64,6 @@ class ProformaService
     {
         $proformas = Proforma::with([
             "sucursal:id,nombre",
-            "almacen:id,nombre",
             "cliente.tipo_documento",
             "user:id,nombre,paterno,materno",
         ])
@@ -120,12 +118,11 @@ class ProformaService
      */
     public function crear(array $datos): Proforma
     {
-        $almacen = Almacen::findOrFail($datos["almacen_id"]);
+        $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
         $cliente = Cliente::findOrFail($datos["cliente_id"]);
 
         $proforma = Proforma::create([
-            "sucursal_id" => $almacen->sucursal_id,
-            "almacen_id" => $almacen->id,
+            "sucursal_id" => $sucursal->id,
             "cliente_id" => $cliente->id,
             "tipo_documento_id" => $cliente->tipo_documento_id,
             "nit_ci" => $cliente->full_ci,
@@ -179,12 +176,11 @@ class ProformaService
         $old_proforma = clone $proforma;
         $old_proforma = $old_proforma->loadMissing(["proforma_detalles"]);
 
-        $almacen = Almacen::findOrFail($datos["almacen_id"]);
+        $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
         $cliente = Cliente::findOrFail($datos["cliente_id"]);
 
         $proforma->update([
-            "sucursal_id" => $almacen->sucursal_id,
-            "almacen_id" => $almacen->id,
+            "sucursal_id" => $sucursal->id,
             "cliente_id" => $cliente->id,
             "tipo_documento_id" => $cliente->tipo_documento_id,
             "nit_ci" => $cliente->full_ci,

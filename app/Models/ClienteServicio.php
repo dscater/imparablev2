@@ -21,11 +21,11 @@ class ClienteServicio extends Model
         'indefinido',
         'sesiones_totales',
         'sesiones_utilizadas',
-        'estado',
+        'estado', //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO, 3:PENDIENTE
         'observacion',
         'fecha_registro',
         "user_id",
-        "status",
+        "status", //0: ELIMINADO, 1:ACTIVO
     ];
 
     protected $casts = [

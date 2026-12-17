@@ -7,12 +7,28 @@ import {
     onMounted,
     onBeforeUnmount,
 } from "vue";
-import { Head, usePage } from "@inertiajs/vue3";
+import { Head, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
 import Highcharts from "highcharts";
 import Content from "@/Components/Content.vue";
 import { ElSelect, ElOption } from "element-plus";
 import "element-plus/dist/index.css";
+
+const actualizarEstados = async () => {
+    try {
+        const response = await axios.post(route("inicio.actualizarEstados"));
+
+        console.log("Mantenimiento automático:", response.data);
+
+        router.reload({
+            only: ["array_infos"],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    } catch (error) {
+        console.error("Error al actualizar estados:", error);
+    }
+};
 
 // --------------------------------------------------
 // PROPS
@@ -595,6 +611,7 @@ watch([periodo, anio, userId, almacenId], () => {
 // --------------------------------------------------
 
 onMounted(() => {
+    actualizarEstados();
     cargarTodosLosGraficos();
 });
 

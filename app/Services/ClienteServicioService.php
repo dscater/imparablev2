@@ -57,8 +57,14 @@ class ClienteServicioService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        $estado,
+        $producto_id,
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $cliente_servicios = ClienteServicio::select("cliente_servicios.*")
             ->where("status", 1)
             ->with([
@@ -70,28 +76,20 @@ class ClienteServicioService
                 'venta_detalle:id,venta_id,producto_id',
             ]);
 
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $cliente_servicios->where("cliente_servicios.$key", $value);
-            }
-        }
 
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $cliente_servicios->whereBetween("cliente_servicios.$key", $value);
-            }
-        }
-
-        // Búsqueda en múltiples columnas con LIKE
-        if (!empty($search) && !empty($columnsSerachLike)) {
-            $cliente_servicios->where(function ($query) use ($search, $columnsSerachLike) {
-                foreach ($columnsSerachLike as $col) {
-                    $query->orWhere("$col", "LIKE", "%$search%");
-                }
+        $cliente_servicios->when(trim($search ?? '') !== '', function ($q) use ($search) {
+            $q->whereHas('cliente', function ($q2) use ($search) {
+                $q2->buscarNombre($search);
             });
-        }
+        });
+
+        $cliente_servicios->when(isset($producto_id) && trim($producto_id) != '', function ($q) use ($producto_id) {
+            $q->where("producto_id", $producto_id);
+        });
+
+        $cliente_servicios->when(isset($estado) && trim($estado) != '', function ($q) use ($estado) {
+            $q->where("estado", $estado);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {
@@ -190,6 +188,73 @@ class ClienteServicioService
 
             "fecha_registro" => Carbon::now("America/La_Paz")->format("Y-m-d"),
         ]);
+    }
+
+    public function actualizarEstados()
+    {
+        $hoy = Carbon::today();
+
+        $resultado = [
+            'activados' => 0,
+            'finalizados' => 0,
+        ];
+
+        /*
+    |--------------------------------------------------------------------------
+    | 1. ACTIVAR O FINALIZAR SERVICIOS PENDIENTES
+    |--------------------------------------------------------------------------
+    */
+
+        $pendientes = ClienteServicio::where('estado', 3)
+            ->where('status', 1)
+            ->whereDate('fecha_inicio', '<=', $hoy)
+            ->get();
+
+        foreach ($pendientes as $servicio) {
+
+            $fecha_fin = $servicio->fecha_fin
+                ? Carbon::parse($servicio->fecha_fin)
+                : null;
+
+            if ($fecha_fin && $fecha_fin->lt($hoy)) {
+
+                $servicio->update([
+                    'estado' => 0,
+                ]);
+
+                $resultado['finalizados']++;
+            } else {
+
+                $servicio->update([
+                    'estado' => 1,
+                ]);
+
+                $resultado['activados']++;
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 2. FINALIZAR SERVICIOS ACTIVOS VENCIDOS
+    |--------------------------------------------------------------------------
+    */
+
+        $vencidos = ClienteServicio::where('estado', 1)
+            ->where('status', 1)
+            ->whereNotNull('fecha_fin')
+            ->whereDate('fecha_fin', '<', $hoy)
+            ->get();
+
+        foreach ($vencidos as $servicio) {
+
+            $servicio->update([
+                'estado' => 0,
+            ]);
+
+            $resultado['finalizados']++;
+        }
+
+        return $resultado;
     }
 
     /**

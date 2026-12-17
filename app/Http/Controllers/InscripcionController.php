@@ -23,20 +23,35 @@ use App\Models\InscripcionPausa;
 use Carbon\Carbon;
 use App\Mail\InscripcionQrMail;
 use App\Services\InscripcionQrService;
+use App\Services\ProductoService;
 use Illuminate\Support\Facades\Mail;
 
 class InscripcionController extends Controller
 {
-    public function __construct(private InscripcionService $inscripcionService) {}
+    public function __construct(
+        private InscripcionService $inscripcionService,
+        private ProductoService $producto_service,
+    ) {}
 
     /**
      * Página index
-     *
+     *P
      * @return Response
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/Inscripcions/Index");
+        $productosPlan = $this->producto_service->listado(1, "PLAN");
+        //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
+        $estados = [
+            ["value" => 1, "label" => "ACTIVO"],
+            ["value" => 0, "label" => "FINALIZADO"],
+            ["value" => 2, "label" => "PAUSADO"],
+        ];
+
+        return Inertia::render("Admin/Inscripcions/Index", [
+            "productosPlan" => $productosPlan,
+            "estados" => $estados,
+        ]);
     }
 
     /**
@@ -56,6 +71,8 @@ class InscripcionController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $estado = $request->input("estado", "");
+        $producto_id = $request->input("producto_id", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -63,8 +80,6 @@ class InscripcionController extends Controller
             "nombre",
             "descripcion",
         ];
-        $columnsFilter = [];
-        $columnsBetweenFilter = [];
         $arrayOrderBy = [];
         if ($orderBy && $orderAsc) {
             $arrayOrderBy = [
@@ -72,7 +87,14 @@ class InscripcionController extends Controller
             ];
         }
 
-        $inscripcions = $this->inscripcionService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $inscripcions = $this->inscripcionService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $estado,
+            $producto_id,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $inscripcions->items(),
             "total" => $inscripcions->total(),
@@ -91,7 +113,7 @@ class InscripcionController extends Controller
         DB::beginTransaction();
         try {
             // crear el Inscripcion
-            $this->inscripcionService->crear($request->validated());
+            // $this->inscripcionService->crear($request->validated());
             DB::commit();
             return redirect()->route("inscripcions.index")->with("bien", "Registro realizado");
         } catch (\Exception $e) {

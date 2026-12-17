@@ -39,7 +39,8 @@ class VentaService
         // private VentaLoteService $venta_lote_service,
         // private InscripcionService $inscripcion_service,
         private CajaService $cajaService,
-        private ClienteServicioService $cliente_servicio_service
+        private InscripcionService  $inscripcion_service,
+        private ClienteServicioService $cliente_servicio_service,
     ) {}
 
     public function listado($fecha_ini = null, $fecha_fin = null): Collection
@@ -332,62 +333,33 @@ class VentaService
 
             // INSCRIPCIONES
             if ($producto->tipo == 'PLAN') {
-                $datos_inscripcions = array_map(function ($elem) use ($venta, $venta_detalle, $producto, $fecha_actual, $hora_actual, $user) {
-                    // crear su usuario
-                    $cliente = Cliente::find($elem["cliente_id"]);
-                    $user_cliente = $this->user_service->existeUserCliente($cliente->ci, $cliente->ci_exp);
-                    if (!$user_cliente) {
-                        $codigo = $cliente->id . '-' . $cliente->ci;
-                        $user_cliente = $this->user_service->crear([
-                            "codigo" => $codigo,
-                            "nombre" => mb_strtoupper($cliente->nombre),
-                            "paterno" => mb_strtoupper($cliente->paterno),
-                            "materno" => mb_strtoupper($cliente->materno),
-                            "ci" => $cliente->ci,
-                            "ci_exp" => $cliente->ci_exp,
-                            "correo" => $cliente->correo,
-                            "fono" => $cliente->fono,
-                            "tipo" => "CLIENTE",
-                            "acceso" => 1,
-                        ]);
-                    }
 
-                    $fecha_fin = null;
-                    if ($producto->indefinido == 0) {
-                        $fecha_fin = Carbon::parse($elem["fecha_inicio"])
-                            ->addDays($producto->duracion_dias - 1)
-                            ->format('Y-m-d');
-                    }
-                    $dato_registro = [
-                        "sucursal_id" => $venta->sucursal_id,
-                        "user_cliente_id" => $user_cliente->id,
-                        "cliente_id" => $cliente->id,
-                        "producto_id" => $venta_detalle->producto_id,
-                        "venta_detalle_id" => $venta_detalle->id,
+                foreach ($item["inscripcions"] as $elem) {
+
+                    $this->inscripcion_service->crear([
+                        "cliente_id" => $elem["cliente_id"],
                         "fecha_inicio" => $elem["fecha_inicio"],
-                        "estado" => 1,
-                        "dias_restantes" => $producto->duracion_dias,
-                        "fecha_fin" => $fecha_fin,
+                        "sucursal_id" => $venta->sucursal_id,
+                        "declaracion_jurada" => $elem["declaracion_jurada"] ?? null,
                         "fecha" => $fecha_actual,
                         "hora" => $hora_actual,
                         "user_id" => $user->id,
-                    ];
-                    return $dato_registro;
-                }, $item["inscripcions"]);
-
-                $venta_detalle->inscripcions()->createMany($datos_inscripcions);
+                    ], $venta_detalle);
+                }
             }
-
 
             // SERVICIOS
             if ($producto->tipo == 'SERVICIO') {
+
                 $datos_cliente_servicios = $item["cliente_servicios"] ?? [];
-                // VERIFICAR QUE EXISTA UN BENEFICIARIO POR CADA UNIDAD
+
+                // Verificar un beneficiario por cada unidad
                 if (count($datos_cliente_servicios) != (int) $item["cantidad"]) {
                     throw new Exception(
                         "Debes registrar un beneficiario por cada unidad del servicio {$producto->nombre}."
                     );
                 }
+
                 foreach ($datos_cliente_servicios as $elem) {
 
                     if (empty($elem["cliente_id"])) {
@@ -396,10 +368,13 @@ class VentaService
                         );
                     }
 
-                    $this->cliente_servicio_service->crear(
-                        $elem,
-                        $venta_detalle
-                    );
+                    $this->cliente_servicio_service->crear([
+                        "cliente_id" => $elem["cliente_id"],
+                        "fecha_inicio" => $elem["fecha_inicio"],
+                        "sucursal_id" => $venta->sucursal_id,
+                        "observacion" => $elem["observacion"] ?? null,
+                        "user_id" => $user->id,
+                    ], $venta_detalle);
                 }
             }
         }

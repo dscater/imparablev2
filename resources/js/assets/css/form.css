@@ -119,6 +119,11 @@ button.quitar {
 /* =========================================
    SELECT
 ========================================= */
+.el-select.el-select-input-group-right .el-select__wrapper,
+.el-select.el-select-input-group-left .el-select__wrapper {
+    min-height: 34px;
+}
+
 .el-select.el-select--large .el-select__wrapper {
     min-height: 38px;
 }

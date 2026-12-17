@@ -12,7 +12,7 @@ const props = defineProps({
     form: {
         type: Object,
     },
-    almacens: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -78,7 +78,7 @@ const cancelarProforma = () => {
 
 const enviarFormulario = () => {
     enviando.value = true;
-    form.almacen_id = almacen_id.value;
+    form.sucursal_id = sucursal_id.value;
     let url =
         form.id == 0
             ? route("proformas.store")
@@ -149,14 +149,14 @@ const enviarFormulario = () => {
 
 const emits = defineEmits(["envio-formulario"]);
 
-// const listAlmacens = ref([]);
+// const listSucursals = ref([]);
 // const listTipoPagos = ref([]);
 const tipo_proforma_id_default = ref("");
 // const listCategorias = ref([]);
 // const listMarcas = ref([]);
-const listProductoAlmacens = ref([]);
+const listProductoSucursals = ref([]);
 const loadingLista = ref(true);
-const almacen_id = ref("");
+const sucursal_id = ref("");
 const categoria_id = ref("todos");
 const marca_id = ref("todos");
 const nombreProducto = ref("");
@@ -175,14 +175,14 @@ const cargarProductos = async () => {
             params: {
                 perPage: perPage.value,
                 page: currentPage.value,
-                almacen_id: almacen_id.value,
+                sucursal_id: sucursal_id.value,
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
                 nombreProducto: nombreProducto.value,
                 activo: 1,
             },
         });
-        listProductoAlmacens.value = res.data.data.map((item) => ({
+        listProductoSucursals.value = res.data.data.map((item) => ({
             ...item,
             cantidad: 1,
             precio_venta: item.precio,
@@ -210,14 +210,14 @@ const filtrarNombres = () => {
     }, 370);
 };
 
-// const cargarAlmacens = async () => {
+// const cargarSucursals = async () => {
 //     try {
-//         const res = await axios.get(route("almacens.listado"), {
+//         const res = await axios.get(route("sucursals.listado"), {
 //             params: {
 //                 activo: 1,
 //             },
 //         });
-//         listAlmacens.value = res.data.almacens;
+//         listSucursals.value = res.data.sucursals;
 //     } catch (e) {
 //         console.log(e);
 //     } finally {
@@ -254,7 +254,7 @@ const filtrarNombres = () => {
 
 const cargarListas = () => {
     // cargarProductos();
-    // cargarAlmacens();
+    // cargarSucursals();
     // cargarCategorias();
     // cargarMarcas();
 };
@@ -490,11 +490,11 @@ const quitarFila = (item, index) => {
 };
 
 const sumarDetalleEliminado = (producto_id, cantidad) => {
-    const item_almacen_origen = listProductoAlmacens.value.find(
+    const item_sucursal_origen = listProductoSucursals.value.find(
         (elem) => elem.id == producto_id,
     );
-    // item_almacen_origen.stock_total =
-    //     Number(item_almacen_origen.stock_total) + Number(cantidad);
+    // item_sucursal_origen.stock_total =
+    //     Number(item_sucursal_origen.stock_total) + Number(cantidad);
 };
 
 const recalcularStockActualCambioDetalle = (
@@ -502,20 +502,20 @@ const recalcularStockActualCambioDetalle = (
     cantidad,
     index = null,
 ) => {
-    const item_almacen_origen = listProductoAlmacens.value.find(
+    const item_sucursal_origen = listProductoSucursals.value.find(
         (elem) => elem.id == producto_id,
     );
 
     // if (index !== null) {
-    //     if (cantidad > item_almacen_origen.stock_aux) {
+    //     if (cantidad > item_sucursal_origen.stock_aux) {
     //         toast.error("Stock insuficiente para la cantidad ingresada");
     //         form.proforma_detalles[index].cantidad =
-    //             item_almacen_origen.stock_aux;
+    //             item_sucursal_origen.stock_aux;
     //         return;
     //     }
     // }
-    // item_almacen_origen.stock_total =
-    //     Number(item_almacen_origen.stock_aux) - Number(cantidad);
+    // item_sucursal_origen.stock_total =
+    //     Number(item_sucursal_origen.stock_aux) - Number(cantidad);
 };
 
 const subTotalProforma = computed(() => {
@@ -590,8 +590,8 @@ const buscarClienteProductos = () => {
 onMounted(() => {
     // edit
     if (form.id != 0) {
-        almacen_id.value = form.almacen_id;
-        almacen_id.value = form.almacen_id;
+        sucursal_id.value = form.sucursal_id;
+        sucursal_id.value = form.sucursal_id;
         cargarProductos();
         buscarClientes(form.cliente.nombre);
     }
@@ -616,20 +616,20 @@ onMounted(() => {
                             <div class="col-12 mt-2">
                                 <div class="input-group">
                                     <span class="input-group-text">
-                                        <i class="fa fa-warehouse"></i>
+                                        <i class="fa fa-building"></i>
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="almacen_id"
+                                            v-model="sucursal_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
-                                            placeholder="Seleccionar Almacén"
+                                            placeholder="Seleccionar Sucursal"
                                             filterable
                                             @change="detectarCambioSelect"
                                         >
                                             <el-option
-                                                v-for="item in almacens"
+                                                v-for="item in sucursals"
                                                 :key="item.id"
                                                 :value="item.id"
                                                 :label="`${item.nombre} - ${item.sucursal.nombre}`"
@@ -638,11 +638,11 @@ onMounted(() => {
                                     </div>
                                 </div>
                                 <ul
-                                    v-if="form.errors?.almacen_id"
+                                    v-if="form.errors?.sucursal_id"
                                     class="d-block text-danger list-unstyled"
                                 >
                                     <li class="parsley-required">
-                                        {{ form.errors?.almacen_id }}
+                                        {{ form.errors?.sucursal_id }}
                                     </li>
                                 </ul>
                             </div>
@@ -712,7 +712,7 @@ onMounted(() => {
                         class="card-body bgGrayLight"
                         style="max-height: 63vh; overflow: auto"
                     >
-                        <div class="row" v-if="almacen_id">
+                        <div class="row" v-if="sucursal_id">
                             <div class="col-12">
                                 <div class="vacio_info" v-if="loadingLista">
                                     <i
@@ -722,7 +722,7 @@ onMounted(() => {
                                 <div class="row" v-if="!loadingLista">
                                     <div
                                         class="col-md-6 col-sm-12 producto-item-listado"
-                                        v-for="item in listProductoAlmacens"
+                                        v-for="item in listProductoSucursals"
                                         :key="item.id"
                                     >
                                         <div class="card mt-2">
@@ -945,11 +945,11 @@ onMounted(() => {
                             </div>
                         </div>
                         <div class="vacio_info text-muted py-5" v-else>
-                            <i class="fa fa-warehouse fs-1"></i>
+                            <i class="fa fa-building fs-1"></i>
                             <div>Selecciona una almacén</div>
                         </div>
                     </div>
-                    <div class="card-footer" v-if="almacen_id">
+                    <div class="card-footer" v-if="sucursal_id">
                         <div class="col-12">
                             Total registros: {{ total_registros }}
                             <MiPaginacion

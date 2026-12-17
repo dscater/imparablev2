@@ -30,12 +30,21 @@
     /* =========================================
        COLORES AZULES
     ========================================= */
+    --bgBlue: #2563eb;
     --bgAzulClaro: #e1f5fe;
     --bgAzulClaroH: #b3e5fc;
     --bgPrimary: #136ace;
     --bgPrimary2: #d9e9fc;
     --bgInfo: #13c8ce;
     --bgInfo2: #e3feff;
+
+    /* Importes y descuentos */
+    --bgDescuento: #ea580c;
+    --bgDescuentoLight: #fff7ed;
+    --bgTotal: #179168;
+    --bgSaldo: #dc2626;
+    --bgSubtotal: #475569;
+    --bgSubtotalLight: #f1f5f9;
 
     /* =========================================
        ESTADOS Y NOTIFICACIONES

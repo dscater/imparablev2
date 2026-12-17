@@ -7,11 +7,25 @@ import { useAxios } from "@/composables/axios/useAxios";
 import { ref, onMounted } from "vue";
 import VerClienteServicio from "./VerClienteServicio.vue";
 const { props: props_page } = usePage();
+
+const props = defineProps({
+    estados: {
+        type: Array,
+        default: () => [],
+    },
+    productosServicio: {
+        type: Array,
+        default: () => [],
+    },
+});
+
 const { setClienteServicio, limpiarClienteServicio, form } =
     useClienteServicios();
 const { axiosDelete } = useAxios();
 
 const multiSearch = ref({
+    estado: "",
+    producto_id: "",
     search: "",
     filtro: [],
 });
@@ -46,6 +60,15 @@ const cargarClienteServicios = async (page = 1) => {
         loadingLista.value = false;
     }
 };
+
+const timeOutCargarClienteServicios = ref(null);
+const buscarClienteServicios = () => {
+    clearInterval(timeOutCargarClienteServicios.value);
+    timeOutCargarClienteServicios.value = setTimeout(() => {
+        cargarClienteServicios();
+    }, 300);
+};
+
 onMounted(() => {
     cargarClienteServicios();
 });
@@ -182,343 +205,345 @@ const enviarQr = (item) => {
         </template>
         <div class="row">
             <div class="col-md-12">
-                <div class="row">
-                    <div class="col-md-4"></div>
-                    <div class="col-md-8 my-1">
-                        <div class="row justify-content-end">
-                            <div class="col-md-5">
-                                <div class="input-group">
+                <div class="card mb-2 shadow-sm border-0">
+                    <div class="card-body">
+                        <div
+                            class="d-flex align-items-center justify-content-between mb-1"
+                        >
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="section-icon">
+                                    <i class="fas fa-filter"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-semibold">Filtros</h6>
+                                    <small class="text-muted">
+                                        Personaliza los resultados de búsqueda
+                                    </small>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-light border"
+                                @click="limpiarFiltros"
+                            >
+                                <i class="fas fa-undo-alt me-1"></i>
+                                Limpiar
+                            </button>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label class="form-label">Estado</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white">
+                                        <i class="fas fa-check text-muted"></i>
+                                    </span>
+                                    <div class="form-control border-0 p-0">
+                                        <el-select
+                                            v-model="multiSearch.estado"
+                                            placeholder="Todos"
+                                            class="el-select-input-group-right"
+                                            no-data-text="Sin datos"
+                                            no-match-text="Sin resultados"
+                                            clearable
+                                            filterable
+                                            @change="cargarClienteServicios"
+                                        >
+                                            <el-option
+                                                value=""
+                                                label="Todos"
+                                            ></el-option>
+                                            <el-option
+                                                v-for="item in estados"
+                                                :key="item.value"
+                                                :value="item.value"
+                                                :label="item.label"
+                                            ></el-option>
+                                        </el-select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label"
+                                    >Servicio Contratado</label
+                                >
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white">
+                                        <i
+                                            class="fas fa-user-shield text-muted"
+                                        ></i>
+                                    </span>
+
+                                    <div class="form-control border-0 p-0">
+                                        <el-select
+                                            v-model="multiSearch.producto_id"
+                                            placeholder="Todos"
+                                            class="el-select-input-group-right"
+                                            no-data-text="Sin datos"
+                                            no-match-text="Sin resultados"
+                                            clearable
+                                            filterable
+                                            @change="cargarClienteServicios"
+                                        >
+                                            <el-option
+                                                value=""
+                                                label="Todos"
+                                            ></el-option>
+                                            <el-option
+                                                v-for="item in productosServicio"
+                                                :key="item.id"
+                                                :value="item.id"
+                                                :label="item.nombre"
+                                            ></el-option>
+                                        </el-select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Cliente</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-white">
+                                        <i class="fas fa-user text-muted"></i>
+                                    </span>
                                     <input
                                         type="search"
                                         v-model="multiSearch.search"
-                                        placeholder="Buscar"
+                                        placeholder="Nro de C.I. o Nombre de Cliente"
                                         class="form-control border-1 border-right-0"
+                                        @input="buscarClienteServicios"
                                     />
-                                    <div class="input-append">
-                                        <button
-                                            class="btn btn-default bg-white rounded-0"
-                                            @click="updateDatos"
-                                        >
-                                            <i class="fa fa-search"></i>
-                                        </button>
-                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-
                 <div class="row g-3">
-                    <!-- TARJETAS DE INSCRIPCIONES -->
+                    <div v-if="loadingLista" class="text-center py-5">
+                        <el-icon class="is-loading" size="30">
+                            <Loading />
+                        </el-icon>
+                        <div class="text-muted mt-2">Cargando...</div>
+                    </div>
+                    <!-- SIN REGISTROS -->
                     <div
-                        class="col-12 col-sm-6 col-lg-4 col-xxl-3"
-                        v-for="item in listClienteServicios"
-                        :key="item.id"
+                        v-else-if="listClienteServicios.length == 0"
+                        class="col-12"
                     >
-                        <div class="card shadow-sm border-0">
-                            <!-- ENCABEZADO -->
-                            <div class="card-header bg-white py-3">
-                                <div class="d-flex align-items-center gap-2">
-                                    <!-- FOTO CLIENTE -->
-                                    <img
-                                        :src="item.cliente?.url_foto"
-                                        alt="Foto cliente"
-                                        class="rounded-circle border"
-                                        style="
-                                            width: 48px;
-                                            height: 48px;
-                                            object-fit: cover;
-                                        "
-                                    />
-
-                                    <!-- NOMBRE -->
-                                    <div class="flex-grow-1 overflow-hidden">
-                                        <h6 class="fw-bold mb-1 text-truncate">
-                                            {{
-                                                item.cliente?.full_name ||
-                                                "Cliente no disponible"
-                                            }}
-                                        </h6>
-
-                                        <small class="text-muted">
-                                            CI:
-                                            {{
-                                                item.cliente?.full_ci ||
-                                                "Sin CI"
-                                            }}
-                                        </small>
-                                    </div>
-                                </div>
-
-                                <!-- ESTADO -->
-                                <div class="mt-2">
-                                    <span
-                                        class="badge"
-                                        :class="{
-                                            'text-bg-success': item.estado == 1,
-                                            'text-bg-warning': item.estado == 2,
-                                            'text-bg-danger': item.estado == 0,
-                                        }"
-                                    >
-                                        {{
-                                            item.estado == 1
-                                                ? "ACTIVO"
-                                                : item.estado == 2
-                                                  ? "PAUSADO"
-                                                  : "FINALIZADO"
-                                        }}
-                                    </span>
-                                </div>
-                            </div>
-
-                            <!-- CUERPO -->
-                            <div class="card-body">
-                                <!-- PLAN -->
-                                <div class="mb-3">
-                                    <small class="text-muted d-block">
-                                        <i class="fas fa-user-shield me-1"></i>
-                                        Servicio contratado
-                                    </small>
-
-                                    <h6 class="fw-bold text-primary mb-0">
-                                        {{
-                                            item.producto?.nombre ||
-                                            "Sin producto"
-                                        }}
-                                    </h6>
-                                </div>
-
-                                <!-- FECHAS -->
-                                <div class="border rounded p-2 mb-3">
+                        <div class="alert alert-light border text-center mb-0">
+                            No existen registros.
+                        </div>
+                    </div>
+                    <!-- TARJETAS DE INSCRIPCIONES -->
+                    <template v-else>
+                        <div
+                            class="col-12 col-sm-6 col-lg-4 col-xxl-3"
+                            v-for="item in listClienteServicios"
+                            :key="item.id"
+                        >
+                            <div class="card shadow-sm border-0">
+                                <!-- ENCABEZADO -->
+                                <div class="card-header bg-white py-3">
                                     <div
-                                        class="d-flex justify-content-between mb-2"
+                                        class="d-flex align-items-center gap-2"
                                     >
-                                        <small class="text-muted">
-                                            Fecha inicio
-                                        </small>
-
-                                        <small class="fw-semibold">
-                                            {{ item.fecha_inicio || "-" }}
-                                        </small>
-                                    </div>
-                                    <div
-                                        class="d-flex justify-content-between mb-2"
-                                    >
-                                        <small class="text-muted">
-                                            Fecha fin
-                                        </small>
-
-                                        <small class="fw-semibold">
-                                            {{ item.fecha_fin || "-" }}
-                                        </small>
-                                    </div>
-                                    <div
-                                        v-if="item.producto?.indefinido == 0"
-                                        class="d-flex justify-content-between"
-                                    >
-                                        <small class="text-muted">
-                                            Días restantes
-                                        </small>
-
-                                        <strong
-                                            :class="
-                                                item.dias_restantes_calculados >
-                                                0
-                                                    ? 'text-success'
-                                                    : 'text-danger'
+                                        <!-- FOTO CLIENTE -->
+                                        <img
+                                            :src="item.cliente?.url_foto"
+                                            alt="Foto cliente"
+                                            class="rounded-circle border"
+                                            style="
+                                                width: 48px;
+                                                height: 48px;
+                                                object-fit: cover;
                                             "
+                                        />
+
+                                        <!-- NOMBRE -->
+                                        <div
+                                            class="flex-grow-1 overflow-hidden"
+                                        >
+                                            <h6
+                                                class="fw-bold mb-1 text-truncate"
+                                            >
+                                                {{
+                                                    item.cliente?.full_name ||
+                                                    "Cliente no disponible"
+                                                }}
+                                            </h6>
+
+                                            <small class="text-muted">
+                                                CI:
+                                                {{
+                                                    item.cliente?.full_ci ||
+                                                    "Sin CI"
+                                                }}
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    <!-- ESTADO -->
+                                    <div class="mt-2">
+                                        <span
+                                            class="badge"
+                                            :class="{
+                                                'text-bg-success':
+                                                    item.estado == 1,
+                                                'text-bg-warning':
+                                                    item.estado == 2,
+                                                'text-bg-danger':
+                                                    item.estado == 0,
+                                            }"
                                         >
                                             {{
-                                                item.dias_restantes_calculados ??
-                                                0
+                                                item.estado == 1
+                                                    ? "ACTIVO"
+                                                    : item.estado == 2
+                                                      ? "PAUSADO"
+                                                      : "FINALIZADO"
                                             }}
-                                            días
-                                        </strong>
-                                    </div>
-
-                                    <div
-                                        v-else
-                                        class="d-flex justify-content-between"
-                                    >
-                                        <small class="text-muted">
-                                            Vigencia
-                                        </small>
-
-                                        <strong class="text-primary">
-                                            INDEFINIDA
-                                        </strong>
+                                        </span>
                                     </div>
                                 </div>
 
-                                <!-- DETALLES DESPLEGABLES -->
-                                <div>
-                                    <button
-                                        class="btn btn-light border btn-sm w-100 d-flex justify-content-between align-items-center"
-                                        type="button"
-                                        data-bs-toggle="collapse"
-                                        :data-bs-target="
-                                            '#detalle-cliente_servicio-' +
-                                            item.id
-                                        "
-                                        :aria-controls="
-                                            'detalle-cliente_servicio-' +
-                                            item.id
-                                        "
-                                        aria-expanded="false"
-                                    >
-                                        <span>
+                                <!-- CUERPO -->
+                                <div class="card-body">
+                                    <!-- PLAN -->
+                                    <div class="mb-3">
+                                        <small class="text-muted d-block">
                                             <i
-                                                class="fas fa-info-circle me-1"
+                                                class="fas fa-user-shield me-1"
                                             ></i>
-                                            Más información
-                                        </span>
+                                            Servicio contratado
+                                        </small>
 
-                                        <i class="fas fa-chevron-down"></i>
-                                    </button>
+                                        <h6 class="fw-bold text-primary mb-0">
+                                            {{
+                                                item.producto?.nombre ||
+                                                "Sin producto"
+                                            }}
+                                        </h6>
+                                    </div>
 
-                                    <div
-                                        class="collapse"
-                                        :id="
-                                            'detalle-cliente_servicio-' +
-                                            item.id
-                                        "
-                                    >
-                                        <div class="border rounded p-3 mt-2">
-                                            <!-- INFORMACIÓN CLIENTE -->
-                                            <h6
-                                                class="fw-bold text-primary mb-2"
-                                            >
-                                                <i class="fas fa-user me-1"></i>
-                                                Datos del cliente
-                                            </h6>
+                                    <!-- FECHAS -->
+                                    <div class="border rounded p-2 mb-3">
+                                        <div
+                                            class="d-flex justify-content-between mb-2"
+                                        >
+                                            <small class="text-muted">
+                                                Fecha inicio
+                                            </small>
 
-                                            <div
-                                                class="d-flex justify-content-between mb-2"
-                                            >
-                                                <small class="text-muted"
-                                                    >Teléfono</small
-                                                >
-                                                <small class="fw-semibold">
-                                                    {{
-                                                        item.cliente?.fono ||
-                                                        "-"
-                                                    }}
-                                                </small>
-                                            </div>
+                                            <small class="fw-semibold">
+                                                {{ item.fecha_inicio || "-" }}
+                                            </small>
+                                        </div>
+                                        <div
+                                            class="d-flex justify-content-between mb-2"
+                                        >
+                                            <small class="text-muted">
+                                                Fecha fin
+                                            </small>
 
-                                            <div
-                                                class="d-flex justify-content-between mb-2"
-                                            >
-                                                <small class="text-muted"
-                                                    >Correo</small
-                                                >
-                                                <small
-                                                    class="fw-semibold text-truncate ms-2"
-                                                >
-                                                    {{
-                                                        item.cliente?.correo ||
-                                                        "-"
-                                                    }}
-                                                </small>
-                                            </div>
+                                            <small class="fw-semibold">
+                                                {{ item.fecha_fin || "-" }}
+                                            </small>
+                                        </div>
+                                        <div
+                                            v-if="
+                                                item.producto?.indefinido == 0
+                                            "
+                                            class="d-flex justify-content-between"
+                                        >
+                                            <small class="text-muted">
+                                                Días restantes
+                                            </small>
 
-                                            <div
-                                                class="d-flex justify-content-between mb-2"
-                                            >
-                                                <small class="text-muted"
-                                                    >Nacimiento</small
-                                                >
-                                                <small class="fw-semibold">
-                                                    {{
-                                                        item.cliente
-                                                            ?.fecha_nac || "-"
-                                                    }}
-                                                </small>
-                                            </div>
-
-                                            <hr class="my-2" />
-
-                                            <!-- INFORMACIÓN INSCRIPCIÓN -->
-                                            <h6
-                                                class="fw-bold text-primary mb-2"
-                                            >
-                                                <i
-                                                    class="fas fa-clipboard-list me-1"
-                                                ></i>
-                                                Datos del servicio
-                                            </h6>
-
-                                            <div
-                                                class="d-flex justify-content-between mb-2"
-                                            >
-                                                <small class="text-muted"
-                                                    >Sucursal</small
-                                                >
-                                                <small class="fw-semibold">
-                                                    {{
-                                                        item.sucursal?.nombre ||
-                                                        "-"
-                                                    }}
-                                                </small>
-                                            </div>
-
-                                            <div
-                                                class="d-flex justify-content-between mb-2"
-                                            >
-                                                <small class="text-muted"
-                                                    >Fecha registro</small
-                                                >
-                                                <small class="fw-semibold">
-                                                    {{
-                                                        item.fecha_registro ||
-                                                        "-"
-                                                    }}
-                                                </small>
-                                            </div>
-
-                                            <div
-                                                class="d-flex justify-content-between"
-                                            >
-                                                <small class="text-muted"
-                                                    >Registrado por</small
-                                                >
-                                                <small class="fw-semibold">
-                                                    {{
-                                                        item.user?.full_name ||
-                                                        "-"
-                                                    }}
-                                                </small>
-                                            </div>
-
-                                            <!-- INFORMACIÓN DE PAUSA -->
-                                            <template
-                                                v-if="
-                                                    item.estado == 2 &&
-                                                    item.pausa_activa
+                                            <strong
+                                                :class="
+                                                    item.dias_restantes_calculados >
+                                                    0
+                                                        ? 'text-success'
+                                                        : 'text-danger'
                                                 "
                                             >
-                                                <hr class="my-2" />
+                                                {{
+                                                    item.dias_restantes_calculados ??
+                                                    0
+                                                }}
+                                                días
+                                            </strong>
+                                        </div>
 
+                                        <div
+                                            v-else
+                                            class="d-flex justify-content-between"
+                                        >
+                                            <small class="text-muted">
+                                                Vigencia
+                                            </small>
+
+                                            <strong class="text-primary">
+                                                INDEFINIDA
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- DETALLES DESPLEGABLES -->
+                                    <div>
+                                        <button
+                                            class="btn btn-light border btn-sm w-100 d-flex justify-content-between align-items-center"
+                                            type="button"
+                                            data-bs-toggle="collapse"
+                                            :data-bs-target="
+                                                '#detalle-cliente_servicio-' +
+                                                item.id
+                                            "
+                                            :aria-controls="
+                                                'detalle-cliente_servicio-' +
+                                                item.id
+                                            "
+                                            aria-expanded="false"
+                                        >
+                                            <span>
+                                                <i
+                                                    class="fas fa-info-circle me-1"
+                                                ></i>
+                                                Más información
+                                            </span>
+
+                                            <i class="fas fa-chevron-down"></i>
+                                        </button>
+
+                                        <div
+                                            class="collapse"
+                                            :id="
+                                                'detalle-cliente_servicio-' +
+                                                item.id
+                                            "
+                                        >
+                                            <div
+                                                class="border rounded p-3 mt-2"
+                                            >
+                                                <!-- INFORMACIÓN CLIENTE -->
                                                 <h6
-                                                    class="fw-bold text-warning mb-2"
+                                                    class="fw-bold text-primary mb-2"
                                                 >
                                                     <i
-                                                        class="fas fa-pause-circle me-1"
+                                                        class="fas fa-user me-1"
                                                     ></i>
-                                                    Información de pausa
+                                                    Datos del cliente
                                                 </h6>
 
                                                 <div
                                                     class="d-flex justify-content-between mb-2"
                                                 >
                                                     <small class="text-muted"
-                                                        >Fecha pausa</small
+                                                        >Teléfono</small
                                                     >
                                                     <small class="fw-semibold">
                                                         {{
-                                                            item.pausa_activa
-                                                                .fecha_inicio ||
-                                                            "-"
+                                                            item.cliente
+                                                                ?.fono || "-"
                                                         }}
                                                     </small>
                                                 </div>
@@ -527,129 +552,260 @@ const enviarQr = (item) => {
                                                     class="d-flex justify-content-between mb-2"
                                                 >
                                                     <small class="text-muted"
-                                                        >Días de pausa</small
+                                                        >Correo</small
                                                     >
-                                                    <small class="fw-semibold">
+                                                    <small
+                                                        class="fw-semibold text-truncate ms-2"
+                                                    >
                                                         {{
-                                                            item.pausa_activa
-                                                                .dias_pausa ?? 0
+                                                            item.cliente
+                                                                ?.correo || "-"
                                                         }}
                                                     </small>
                                                 </div>
 
-                                                <div class="mb-2">
-                                                    <small
-                                                        class="text-muted d-block"
-                                                        >Justificación</small
+                                                <div
+                                                    class="d-flex justify-content-between mb-2"
+                                                >
+                                                    <small class="text-muted"
+                                                        >Nacimiento</small
                                                     >
                                                     <small class="fw-semibold">
                                                         {{
-                                                            item.pausa_activa
-                                                                .justificacion ||
+                                                            item.cliente
+                                                                ?.fecha_nac ||
                                                             "-"
                                                         }}
                                                     </small>
                                                 </div>
-                                            </template>
 
-                                            <!-- DECLARACIÓN JURADA -->
-                                            <div
-                                                v-if="item.declaracion_jurada"
-                                                class="alert alert-info py-2 mb-0 mt-2"
-                                            >
-                                                <small>
+                                                <hr class="my-2" />
+
+                                                <!-- INFORMACIÓN INSCRIPCIÓN -->
+                                                <h6
+                                                    class="fw-bold text-primary mb-2"
+                                                >
                                                     <i
-                                                        class="fas fa-file-signature me-1"
+                                                        class="fas fa-clipboard-list me-1"
                                                     ></i>
-                                                    Cuenta con declaración
-                                                    jurada.
-                                                </small>
+                                                    Datos del servicio
+                                                </h6>
+
+                                                <div
+                                                    class="d-flex justify-content-between mb-2"
+                                                >
+                                                    <small class="text-muted"
+                                                        >Sucursal</small
+                                                    >
+                                                    <small class="fw-semibold">
+                                                        {{
+                                                            item.sucursal
+                                                                ?.nombre || "-"
+                                                        }}
+                                                    </small>
+                                                </div>
+
+                                                <div
+                                                    class="d-flex justify-content-between mb-2"
+                                                >
+                                                    <small class="text-muted"
+                                                        >Fecha registro</small
+                                                    >
+                                                    <small class="fw-semibold">
+                                                        {{
+                                                            item.fecha_registro ||
+                                                            "-"
+                                                        }}
+                                                    </small>
+                                                </div>
+
+                                                <div
+                                                    class="d-flex justify-content-between"
+                                                >
+                                                    <small class="text-muted"
+                                                        >Registrado por</small
+                                                    >
+                                                    <small class="fw-semibold">
+                                                        {{
+                                                            item.user
+                                                                ?.full_name ||
+                                                            "-"
+                                                        }}
+                                                    </small>
+                                                </div>
+
+                                                <!-- INFORMACIÓN DE PAUSA -->
+                                                <template
+                                                    v-if="
+                                                        item.estado == 2 &&
+                                                        item.pausa_activa
+                                                    "
+                                                >
+                                                    <hr class="my-2" />
+
+                                                    <h6
+                                                        class="fw-bold text-warning mb-2"
+                                                    >
+                                                        <i
+                                                            class="fas fa-pause-circle me-1"
+                                                        ></i>
+                                                        Información de pausa
+                                                    </h6>
+
+                                                    <div
+                                                        class="d-flex justify-content-between mb-2"
+                                                    >
+                                                        <small
+                                                            class="text-muted"
+                                                            >Fecha pausa</small
+                                                        >
+                                                        <small
+                                                            class="fw-semibold"
+                                                        >
+                                                            {{
+                                                                item
+                                                                    .pausa_activa
+                                                                    .fecha_inicio ||
+                                                                "-"
+                                                            }}
+                                                        </small>
+                                                    </div>
+
+                                                    <div
+                                                        class="d-flex justify-content-between mb-2"
+                                                    >
+                                                        <small
+                                                            class="text-muted"
+                                                            >Días de
+                                                            pausa</small
+                                                        >
+                                                        <small
+                                                            class="fw-semibold"
+                                                        >
+                                                            {{
+                                                                item
+                                                                    .pausa_activa
+                                                                    .dias_pausa ??
+                                                                0
+                                                            }}
+                                                        </small>
+                                                    </div>
+
+                                                    <div class="mb-2">
+                                                        <small
+                                                            class="text-muted d-block"
+                                                            >Justificación</small
+                                                        >
+                                                        <small
+                                                            class="fw-semibold"
+                                                        >
+                                                            {{
+                                                                item
+                                                                    .pausa_activa
+                                                                    .justificacion ||
+                                                                "-"
+                                                            }}
+                                                        </small>
+                                                    </div>
+                                                </template>
+
+                                                <!-- DECLARACIÓN JURADA -->
+                                                <div
+                                                    v-if="
+                                                        item.declaracion_jurada
+                                                    "
+                                                    class="alert alert-info py-2 mb-0 mt-2"
+                                                >
+                                                    <small>
+                                                        <i
+                                                            class="fas fa-file-signature me-1"
+                                                        ></i>
+                                                        Cuenta con declaración
+                                                        jurada.
+                                                    </small>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- ACCIONES -->
-                            <div class="card-footer bg-white border-top-0 pt-0">
-                                <div class="d-flex gap-2">
-                                    <!-- VER -->
-                                    <button
-                                        type="button"
-                                        class="btn btn-outline-primary btn-sm flex-grow-1"
-                                        @click="verClienteServicio(item)"
-                                    >
-                                        <i class="fas fa-eye me-1"></i>
-                                        Ver
-                                    </button>
-                                    <!-- ENVIAR QR -->
-                                    <button
-                                        type="button"
-                                        class="btn btn-outline-dark"
-                                        :disabled="
-                                            !item.cliente?.correo ||
-                                            item.estado != 1 ||
-                                            enviandoQr === item.id
-                                        "
-                                        @click="enviarQr(item)"
-                                    >
-                                        <i class="fas fa-qrcode me-1"></i>
+                                <!-- ACCIONES -->
+                                <div
+                                    class="card-footer bg-white border-top-0 pt-0"
+                                >
+                                    <div class="d-flex gap-2">
+                                        <!-- VER -->
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline-primary btn-sm flex-grow-1"
+                                            @click="verClienteServicio(item)"
+                                        >
+                                            <i class="fas fa-eye me-1"></i>
+                                            Ver
+                                        </button>
+                                        <!-- ENVIAR QR -->
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline-dark"
+                                            :disabled="
+                                                !item.cliente?.correo ||
+                                                item.estado != 1 ||
+                                                enviandoQr === item.id
+                                            "
+                                            @click="enviarQr(item)"
+                                        >
+                                            <i class="fas fa-qrcode me-1"></i>
 
-                                        {{
-                                            enviandoQr === item.id
-                                                ? "Enviando..."
-                                                : item.qr_enviado_at
-                                                  ? "Reenviar código QR"
-                                                  : "Enviar código QR"
-                                        }}
-                                    </button>
+                                            {{
+                                                enviandoQr === item.id
+                                                    ? "Enviando..."
+                                                    : item.qr_enviado_at
+                                                      ? "Reenviar código QR"
+                                                      : "Enviar código QR"
+                                            }}
+                                        </button>
 
-                                    <!-- PAUSAR -->
-                                    <button
-                                        v-if="item.estado == 1"
-                                        type="button"
-                                        class="btn btn-outline-warning btn-sm"
-                                        title="Pausar inscripción"
-                                        @click="pausarClienteServicio(item)"
-                                    >
-                                        <i class="fas fa-pause me-1"></i>
-                                        Pausar
-                                    </button>
+                                        <!-- PAUSAR -->
+                                        <button
+                                            v-if="item.estado == 1"
+                                            type="button"
+                                            class="btn btn-outline-warning btn-sm"
+                                            title="Pausar inscripción"
+                                            @click="pausarClienteServicio(item)"
+                                        >
+                                            <i class="fas fa-pause me-1"></i>
+                                            Pausar
+                                        </button>
 
-                                    <!-- REANUDAR -->
-                                    <button
-                                        v-if="item.estado == 2"
-                                        type="button"
-                                        class="btn btn-outline-success btn-sm"
-                                        title="Reanudar inscripción"
-                                        :disabled="!item.pausa_activa"
-                                        @click="reanudarClienteServicio(item)"
-                                    >
-                                        <i class="fas fa-play me-1"></i>
-                                        Reanudar
-                                    </button>
+                                        <!-- REANUDAR -->
+                                        <button
+                                            v-if="item.estado == 2"
+                                            type="button"
+                                            class="btn btn-outline-success btn-sm"
+                                            title="Reanudar inscripción"
+                                            :disabled="!item.pausa_activa"
+                                            @click="
+                                                reanudarClienteServicio(item)
+                                            "
+                                        >
+                                            <i class="fas fa-play me-1"></i>
+                                            Reanudar
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- SIN REGISTROS -->
-                    <div v-if="listClienteServicios.length == 0" class="col-12">
-                        <div class="alert alert-light border text-center mb-0">
-                            No existen cliente_servicioes registradas.
+                        <!-- PAGINACIÓN -->
+                        <div class="col-12">
+                            <MiPaginacion
+                                :pagination-class="'pagination pagination-sm m-0'"
+                                :total-data="total_registros"
+                                :current-page="currentPage"
+                                :per-page="perPage"
+                                @updatePage="cambioDePagina"
+                            />
                         </div>
-                    </div>
-
-                    <!-- PAGINACIÓN -->
-                    <div class="col-12">
-                        <MiPaginacion
-                            :pagination-class="'pagination pagination-sm m-0'"
-                            :total-data="total_registros"
-                            :current-page="currentPage"
-                            :per-page="perPage"
-                            @updatePage="cambioDePagina"
-                        />
-                    </div>
+                    </template>
                 </div>
             </div>
         </div>

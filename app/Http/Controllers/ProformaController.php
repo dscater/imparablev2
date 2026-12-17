@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProformaCobroStoreRequest;
 use App\Http\Requests\ProformaStoreRequest;
 use App\Http\Requests\ProformaUpdateRequest;
-use App\Models\Almacen;
+use App\Models\Sucursal;
 use App\Models\Proforma;
 use App\Models\User;
-use App\Services\AlmacenService;
+use App\Services\SucursalService;
 use App\Services\CategoriaService;
 use App\Services\MarcaService;
 use App\Services\ProformaService;
@@ -29,7 +29,7 @@ class ProformaController extends Controller
 {
     public function __construct(
         private ProformaService $proformaService,
-        private AlmacenService $almacen_service,
+        private SucursalService $sucursal_service,
         private CategoriaService $categoria_service,
         private MarcaService $marca_service,
     ) {}
@@ -87,11 +87,11 @@ class ProformaController extends Controller
 
     public function create(): ResponseInertia
     {
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
         return Inertia::render("Admin/Proformas/Create", [
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
         ]);
@@ -129,7 +129,7 @@ class ProformaController extends Controller
      */
     public function show(Proforma $proforma): JsonResponse
     {
-        $proforma = $proforma->load(["proforma_detalles.producto", "cliente", "sucursal:id,nombre", "almacen:id,nombre"]);
+        $proforma = $proforma->load(["proforma_detalles.producto", "cliente", "sucursal:id,nombre", "sucursal:id,nombre"]);
         return response()->JSON($proforma);
     }
 
@@ -148,15 +148,15 @@ class ProformaController extends Controller
 
     public function edit(Proforma $proforma): ResponseInertia
     {
-        $proforma = $proforma->load(["proforma_detalles.producto", "cliente", "sucursal:id,nombre", "almacen:id,nombre"]);
+        $proforma = $proforma->load(["proforma_detalles.producto", "cliente", "sucursal:id,nombre", "sucursal:id,nombre"]);
 
-        $almacens = $this->almacen_service->listado(1);
+        $sucursals = $this->sucursal_service->listado(1);
         $categorias = $this->categoria_service->listado();
         $marcas = $this->marca_service->listado();
 
         return Inertia::render("Admin/Proformas/Edit", [
             "proforma" => $proforma,
-            "almacens" => $almacens,
+            "sucursals" => $sucursals,
             "categorias" => $categorias,
             "marcas" => $marcas,
         ]);

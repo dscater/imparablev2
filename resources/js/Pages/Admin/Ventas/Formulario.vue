@@ -1931,7 +1931,9 @@ onMounted(() => {
                                                             1
                                                         }}
                                                     </label>
-                                                    <div class="input-group">
+                                                    <div
+                                                        class="input-group input-group-sm"
+                                                    >
                                                         <div
                                                             class="form-control border-0 p-0"
                                                         >
@@ -1976,7 +1978,7 @@ onMounted(() => {
                                                         </div>
 
                                                         <button
-                                                            class="btn btn-sm btn-outline-success text-xs p-0 px-1"
+                                                            class="btn btn-sm btn-outline-success text-xs"
                                                             @click.prevent="
                                                                 nuevoCliente(
                                                                     item_inscripcion,

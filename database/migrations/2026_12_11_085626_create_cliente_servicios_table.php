@@ -45,7 +45,7 @@ return new class extends Migration
             $table->unsignedInteger('sesiones_totales')->nullable();
             $table->unsignedInteger('sesiones_utilizadas')->default(0);
 
-            $table->integer("estado")->default(1); //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO
+            $table->integer("estado")->default(1); //0: //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO, 3:PENDIENTE
 
             $table->text('observacion')->nullable();
 

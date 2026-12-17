@@ -14,7 +14,14 @@ return new class extends Migration
         Schema::create('asistencias', function (Blueprint $table) {
             $table->id();
             $table->foreignId('inscripcion_id')
-                ->constrained('inscripcions');
+                ->nullable()
+                ->constrained('inscripcions')
+                ->nullOnDelete();
+
+            $table->foreignId('cliente_servicio_id')
+                ->nullable()
+                ->constrained('cliente_servicios')
+                ->nullOnDelete();
 
             $table->foreignId('cliente_id')
                 ->constrained('clientes');

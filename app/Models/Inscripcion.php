@@ -15,7 +15,7 @@ class Inscripcion extends Model
         "venta_detalle_id",
         "declaracion_jurada", // SI LA EDAD DEL INSCRITO ES MENOR A 18 AÑOS
         "fecha_inicio",
-        "estado", //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
+        "estado", //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO, 3:PENDIENTE
         "dias_restantes",
         "fecha_fin",
         "fecha",

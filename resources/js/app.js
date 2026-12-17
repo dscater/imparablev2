@@ -59,6 +59,16 @@ import {
     ElMessage,
     ElMessageBox,
     ElTag,
+    ElTabPane,
+    ElTabs,
+    ElTable,
+    ElTableColumn,
+    ElCard,
+    ElDivider,
+    ElResult,
+    ElAvatar,
+    ElDescriptionsItem,
+    ElDescriptions,
 } from "element-plus";
 
 import { Loading } from "@element-plus/icons-vue";
@@ -85,6 +95,14 @@ import "element-plus/es/components/alert/style/css";
 import "element-plus/es/components/message/style/css";
 import "element-plus/es/components/message-box/style/css";
 import "element-plus/es/components/tag/style/css";
+import "element-plus/es/components/tab-pane/style/css";
+import "element-plus/es/components/tabs/style/css";
+import "element-plus/es/components/card/style/css";
+import "element-plus/es/components/divider/style/css";
+import "element-plus/es/components/result/style/css";
+import "element-plus/es/components/avatar/style/css";
+import "element-plus/es/components/descriptions-item/style/css";
+import "element-plus/es/components/descriptions/style/css";
 
 // Default Layout
 import App from "@/Layouts/App.vue";
@@ -133,6 +151,16 @@ createInertiaApp({
         vueApp.component("ElIcon", ElIcon);
         vueApp.component("Loading", Loading);
         vueApp.component("ElTag", ElTag);
+        vueApp.component("ElTabPane", ElTabPane);
+        vueApp.component("ElTabs", ElTabs);
+        vueApp.component("ElTable", ElTable);
+        vueApp.component("ElTableColumn", ElTableColumn);
+        vueApp.component("ElCard", ElCard);
+        vueApp.component("ElDivider", ElDivider);
+        vueApp.component("ElResult", ElResult);
+        vueApp.component("ElAvatar", ElAvatar);
+        vueApp.component("ElDescriptionsItem", ElDescriptionsItem);
+        vueApp.component("ElDescriptions", ElDescriptions);
 
         // Servicios globales
         vueApp.config.globalProperties.$message = ElMessage;

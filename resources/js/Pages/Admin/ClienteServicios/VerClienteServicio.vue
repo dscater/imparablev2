@@ -97,13 +97,13 @@ const estadoClase = computed(() => {
                 <div class="col-12">
                     <hr />
                     <h6 class="text-primary">
-                        <i class="fas fa-dumbbell me-1"></i>
-                        Información del plan
+                        <i class="fas fa-user-shield me-1"></i>
+                        Información del servicio
                     </h6>
                 </div>
 
                 <div class="col-md-6">
-                    <small class="text-muted">Producto / Plan</small>
+                    <small class="text-muted">Producto / Servicio</small>
                     <div class="fw-bold">
                         {{ item.producto?.nombre }}
                     </div>
@@ -199,13 +199,6 @@ const estadoClase = computed(() => {
                 <div class="col-md-6">
                     <small class="text-muted">Hora</small>
                     <div>{{ item.hora }}</div>
-                </div>
-
-                <div class="col-12" v-if="item.declaracion_jurada">
-                    <div class="alert alert-info mb-0">
-                        <i class="fas fa-file-signature me-1"></i>
-                        Esta inscripción cuenta con declaración jurada.
-                    </div>
                 </div>
             </div>
         </template>

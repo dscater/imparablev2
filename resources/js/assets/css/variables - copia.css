@@ -1,0 +1,144 @@
+/* =========================================================
+   VARIABLES GLOBALES
+   Paleta base compartida por los módulos del sistema.
+========================================================= */
+:root {
+    /* Colores principales */
+    --bg1: #2563eb;
+    --bg2: #1d4ed8;
+    --bg3: #334155;
+    --bg4: #475569;
+    --bg5: #64748b;
+    --bg6: #f1f5f9;
+    --bg7: #94a3b8;
+
+    /* Neutros */
+    --bgWhite: #ffffff;
+    --bgWhiteSoft: #f8fafc;
+    --bgOffWhite: #f8fafc;
+    --bgDark: #1e293b;
+    --bgDarkPrincipal: #263238;
+    --bgDarkGray: #475569;
+    --bgGray: #64748b;
+    --bgGrayLight: #e2e8f0;
+    --bgSlate200: #e2e8f0;
+
+    /* Primario e información */
+    --bgPrimary: #2563eb;
+    --bgPrimary2: #eff6ff;
+    --bgBlue: var(--bgPrimary);
+    --bgBlueLight: #93c5fd;
+    --colorInputFocus: #93c5fd;
+    --bgInfo: #0891b2;
+    --bgInfo2: #ecfeff;
+
+    /* Estados */
+    --bgSuccess: #179168;
+    --bgSuccess2: #ecfdf5;
+    --bgSuccessH: #137a58;
+    --bgDanger: #dc2626;
+    --bgDanger2: #fee2e2;
+    --bgDanger3: #fecaca;
+    --bgWarning: #d97706;
+    --bgWarning2: #fffbeb;
+    --bgActivo: #16a34a;
+    --bgActivo2: #dcfce7;
+    --bgInactivo: #dc2626;
+    --bgInactivo2: #fee2e2;
+    --bgVerificado: #0d9488;
+    --bgVerificado2: #ccfbf1;
+    --bgPrecargado: #7c3aed;
+    --bgNuevo: #2563eb;
+    --bgYellow: #eab308;
+    --bgYellow2: #fef9c3;
+
+    /* Textos y superficies */
+    --textHeading: #1e293b;
+    --textSlateLight: #64748b;
+    --textStockInsufficient: #b42318;
+    --bgStockInsufficient: #fff1f2;
+    --borderStockInsufficient: #fecdd3;
+
+    /* Importes y descuentos */
+    --bgDescuento: #ea580c;
+    --bgDescuentoLight: #fff7ed;
+    --bgTotal: #1d4ed8;
+    --bgSaldo: #179168;
+    --bgSubtotal: #475569;
+    --bgSubtotalLight: #f1f5f9;
+
+    /* Variables de dashboard y escala Slate */
+    --bgDashboardBlue: #2563eb;
+    --bgSlate50: #f8fafc;
+    --bgSlate100: #f1f5f9;
+    --bgSlate300: #cbd5e1;
+    --colorDashboardBlue: #2563eb;
+    --colorDashboardGreen: #16a34a;
+    --colorDashboardRed: #dc2626;
+    --textLabel: #475569;
+    --textSlate: #64748b;
+
+    /* Colores específicos extraídos de venta.css */
+    --venta-color-c7d2fe: #c7d2fe;
+    --venta-color-eef2ff: #eef2ff;
+    --venta-color-4f46e5: #4f46e5;
+    --venta-color-e0e7ff: #e0e7ff;
+    --venta-color-rgba-79-70-229-0-12: rgba(79, 70, 229, 0.12);
+    --venta-color-3730a3: #3730a3;
+    --venta-color-rgba-217-233-252-0-45: rgba(217, 233, 252, 0.45);
+    --venta-color-rgba-255-237-213-0-45: rgba(255, 237, 213, 0.45);
+    --venta-color-rgba-205-247-233-0-45: rgba(205, 247, 233, 0.45);
+    --venta-color-rgba-234-88-12-0-2: rgba(234, 88, 12, 0.2);
+    --venta-color-rgba-234-88-12-0-15: rgba(234, 88, 12, 0.15);
+    --venta-color-rgba-241-245-249-0-45: rgba(241, 245, 249, 0.45);
+    --venta-color-rgba-23-145-104-0-2: rgba(23, 145, 104, 0.2);
+    --venta-color-rgba-19-200-206-0-2: rgba(19, 200, 206, 0.2);
+    --venta-color-rgba-37-99-235-0-12: rgba(37, 99, 235, 0.12);
+    --venta-color-rgba-234-88-12-0-25: rgba(234, 88, 12, 0.25);
+    --venta-color-94a3b8: #94a3b8;
+    --venta-color-e8edf3: #e8edf3;
+    --venta-color-dfe6ee: #dfe6ee;
+    --venta-color-263238: #263238;
+    --venta-color-cfd8e3: #cfd8e3;
+    --venta-color-rgba-15-23-42-0-05: rgba(15, 23, 42, 0.05);
+    --venta-color-f8fbff: #f8fbff;
+    --venta-color-rgba-15-23-42-0-12: rgba(15, 23, 42, 0.12);
+    --venta-color-d9dee5: #d9dee5;
+    --venta-color-rgba-234-88-12-0-18: rgba(234, 88, 12, 0.18);
+    --venta-color-fff1f2: #fff1f2;
+    --venta-color-b42318: #b42318;
+    --venta-color-fecdd3: #fecdd3;
+    --venta-color-ffe4e6: #ffe4e6;
+    --venta-color-7f1d1d: #7f1d1d;
+    --venta-color-rgba-15-23-42-0-08: rgba(15, 23, 42, 0.08);
+    --venta-color-e5e7eb: #e5e7eb;
+    --venta-color-bfdbfe: #bfdbfe;
+    --venta-color-fafaff: #fafaff;
+    --venta-color-rgba-15-23-42-0-06: rgba(15, 23, 42, 0.06);
+    --venta-color-dbeafe: #dbeafe;
+    --venta-color-93c5fd: #93c5fd;
+    --venta-color-a5b4fc: #a5b4fc;
+    --venta-color-818cf8: #818cf8;
+    --venta-color-6366f1: #6366f1;
+    --venta-color-rgba-99-102-241-0-1: rgba(99, 102, 241, 0.1);
+    --venta-color-fde68a: #fde68a;
+    --venta-color-fffbeb: #fffbeb;
+    --venta-color-92400e: #92400e;
+    --venta-color-1d4ed8: #1d4ed8;
+    --venta-color-059669: #059669;
+    --venta-color-ecfdf5: #ecfdf5;
+    --venta-color-d97706: #d97706;
+    --venta-color-edf0f4: #edf0f4;
+    --venta-color-fbfdff: #fbfdff;
+    --venta-color-rgba-99-102-241-0-12: rgba(99, 102, 241, 0.12);
+    --venta-color-dbe2ea: #dbe2ea;
+    --bgDashboardBlue: #64748b;
+    --bgSlate100: #64748b;
+    --bgSlate300: #64748b;
+    --bgSlate50: #64748b;
+    --colorDashboardBlue: #64748b;
+    --colorDashboardGreen: #64748b;
+    --colorDashboardRed: #64748b;
+    --textLabel: #64748b;
+    --textSlate: #64748b;
+}

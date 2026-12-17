@@ -56,19 +56,36 @@ class Cliente extends Model
 
     public function scopeBuscarNombre($query, $texto)
     {
-        if (!$texto) return $query;
+        $texto = trim($texto);
 
-        $palabras = explode(' ', $texto);
-
-        foreach ($palabras as $palabra) {
-            $query->where(function ($q) use ($palabra) {
-                $q->where('nombre', 'like', "%$palabra%")
-                    ->orWhere('nro_documento', 'like', "%$palabra%");
-            });
+        if (empty($texto)) {
+            return $query;
         }
 
-        return $query;
+        $palabras = preg_split('/\s+/', $texto);
+
+        return $query->where(function ($q) use ($palabras, $texto) {
+
+            // Buscar por CI
+            $q->where('ci', 'like', "%{$texto}%");
+
+            // Buscar por nombre completo
+            $q->orWhereRaw(
+                "CONCAT_WS(' ', nombre, paterno, materno) LIKE ?",
+                ["%{$texto}%"]
+            );
+
+            // Buscar palabras individuales en cualquier campo
+            foreach ($palabras as $palabra) {
+                $q->orWhere(function ($sub) use ($palabra) {
+                    $sub->where('nombre', 'like', "%{$palabra}%")
+                        ->orWhere('paterno', 'like', "%{$palabra}%")
+                        ->orWhere('materno', 'like', "%{$palabra}%");
+                });
+            }
+        });
     }
+
 
     public function cliente_servicios()
     {

@@ -103,22 +103,6 @@ Route::get('/login', function () {
     return Inertia::render('Auth/Login');
 })->name("login");
 
-Route::prefix('control-asistencia')
-    ->name('asistencia.')
-    ->group(function () {
-
-        Route::get('/', [AsistenciaController::class, 'index'])
-            ->name('index');
-
-        Route::post('/validar', [AsistenciaController::class, 'validar'])
-            ->middleware('throttle:30,1')
-            ->name('validar');
-
-        Route::get('/historial', [AsistenciaController::class, 'historial'])
-            ->middleware('throttle:30,1')
-            ->name('historial');
-    });
-
 Route::get("configuracions/getConfiguracion", [ConfiguracionController::class, 'getConfiguracion'])->name("configuracions.getConfiguracion");
 
 Route::get('/clear-cache', function () {
@@ -133,6 +117,10 @@ Route::get("sincronizarInicio", [CertificadoEmitidoController::class, 'sincroniz
 // ADMINISTRACION
 Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function () {
     // INICIO
+    Route::post(
+        '/inicio/actualizar-estados',
+        [InicioController::class, 'actualizarEstados']
+    )->name('inicio.actualizarEstados');
     Route::get('/inicio', [InicioController::class, 'inicio'])->name('inicio');
     Route::get('/ventas_dia', [InicioController::class, 'ventas_dia'])->name('ventas_dia');
     Route::get('/clientes_nuevos', [InicioController::class, 'clientes_nuevos'])->name('clientes_nuevos');
@@ -465,7 +453,7 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
         ["index", "store", "edit", "show", "update", "destroy"]
     );
 
-    // INSCRIPCIONS
+    // CLIENTE SERVICIOS
     Route::get("cliente_servicios/paginado", [ClienteServicioController::class, 'paginado'])->name("cliente_servicios.paginado");
     Route::get("cliente_servicios/listado", [ClienteServicioController::class, 'listado'])->name("cliente_servicios.listado");
     Route::post("cliente_servicios/pausar/{inscripcion}", [ClienteServicioController::class, 'pausar'])->name("cliente_servicios.pausar");
@@ -474,6 +462,24 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::resource("cliente_servicios", ClienteServicioController::class)->only(
         ["index", "store", "edit", "show", "update", "destroy"]
     );
+
+
+
+    Route::prefix('control-asistencia')
+        ->name('asistencia.')
+        ->group(function () {
+
+            Route::get('/', [AsistenciaController::class, 'index'])
+                ->name('index');
+
+            Route::post('/validar', [AsistenciaController::class, 'validar'])
+                ->middleware('throttle:30,1')
+                ->name('validar');
+
+            Route::get('/historial', [AsistenciaController::class, 'historial'])
+                ->middleware('throttle:30,1')
+                ->name('historial');
+        });
 
     // REPORTES
     Route::get('reportes/usuarios', [ReporteController::class, 'usuarios'])->name("reportes.usuarios");

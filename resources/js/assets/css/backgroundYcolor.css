@@ -6,27 +6,21 @@
 .bg1 {
     background-color: var(--bg1);
 }
-
 .bg2 {
     background-color: var(--bg2);
 }
-
 .bg3 {
     background-color: var(--bg3);
 }
-
 .bg4 {
     background-color: var(--bg4);
 }
-
 .bg5 {
     background-color: var(--bg5);
 }
-
 .bg6 {
     background-color: var(--bg6);
 }
-
 .bg-secundario {
     background-color: var(--bg7);
 }
@@ -36,11 +30,9 @@ table .bg-principal {
     background-color: var(--bg1);
     color: var(--bgWhite);
 }
-
 .bg-item {
     background-color: var(--bg1) !important;
 }
-
 .bg-header {
     background-color: var(--bg5);
 }
@@ -51,25 +43,20 @@ table .bg-principal {
 .bgWhite {
     background-color: var(--bgWhite);
 }
-
 .bgDark {
     background-color: var(--bgDark);
 }
-
 .bgDarkPrincipal {
     background-color: var(--bgDarkPrincipal);
 }
-
 .bg-dark-principal,
 table .bg-dark-principal {
     background-color: var(--bgDarkPrincipal);
     color: var(--bgWhite);
 }
-
 .bg-dark-gray {
     background-color: var(--bgDarkGray);
 }
-
 .bgGrayLight {
     background-color: var(--bgGrayLight);
 }
@@ -77,43 +64,33 @@ table .bg-dark-principal {
 /* =========================================
    BACKGROUNDS DE ESTADOS
 ========================================= */
-
-/* SUCCESS */
 .bgSuccess {
     background-color: var(--bgSuccess);
 }
-
 .bgSuccess2 {
     background-color: var(--bgSuccess2);
 }
-
 .btn-alert-success,
 .btn-alert-success:active {
     background-color: var(--bgSuccess);
 }
-
 .btn-alert-success:hover {
     background-color: var(--bgSuccessH);
 }
 
-/* DANGER */
 .bgDanger {
     background-color: var(--bgDanger);
 }
-
 .bgDanger2 {
     background-color: var(--bgDanger2);
 }
-
 .bgDanger3 {
     background-color: var(--bgDanger3);
 }
 
-/* WARNING */
 .bgWarning {
     background-color: var(--bgWarning);
 }
-
 .bgWarning2 {
     background-color: var(--bgWarning2);
 }
@@ -124,15 +101,12 @@ table .bg-dark-principal {
 .bgPrimary {
     background-color: var(--bgPrimary);
 }
-
 .bgPrimary2 {
     background-color: var(--bgPrimary2);
 }
-
 .bgInfo {
     background-color: var(--bgInfo);
 }
-
 .bgInfo2 {
     background-color: var(--bgInfo2);
 }
@@ -143,31 +117,24 @@ table .bg-dark-principal {
 .bgActivo {
     background-color: var(--bgActivo);
 }
-
 .bgActivo2 {
     background-color: var(--bgActivo2);
 }
-
 .bgInactivo {
     background-color: var(--bgInactivo);
 }
-
 .bgInactivo2 {
     background-color: var(--bgInactivo2);
 }
-
 .bgVerificado {
     background-color: var(--bgVerificado);
 }
-
 .bgVerificado2 {
     background-color: var(--bgVerificado2);
 }
-
 .bgPrecargado {
     background-color: var(--bgPrecargado);
 }
-
 .bgNuevo {
     background-color: var(--bgNuevo);
 }
@@ -178,7 +145,6 @@ table .bg-dark-principal {
 .bgYellow {
     background-color: var(--bgYellow);
 }
-
 .bgYellow2 {
     background-color: var(--bgYellow2);
 }
@@ -189,11 +155,9 @@ table .bg-dark-principal {
 .txtPrimary {
     color: var(--bgPrimary) !important;
 }
-
 .txtActivo {
     color: var(--bgActivo) !important;
 }
-
 .txtInactivo {
     color: var(--bgInactivo) !important;
 }
@@ -204,27 +168,21 @@ table .bg-dark-principal {
 .txtSuccess {
     color: var(--bgSuccess) !important;
 }
-
 .txtDanger {
     color: var(--bgDanger) !important;
 }
-
 .txtWarning {
     color: var(--bgWarning) !important;
 }
-
 .txtInfo {
     color: var(--bgInfo) !important;
 }
-
 .txtPrecargado {
     color: var(--bgPrecargado) !important;
 }
-
 .txtNuevo {
     color: var(--bgNuevo) !important;
 }
-
 .txtVerificado {
     color: var(--bgVerificado) !important;
 }
@@ -235,27 +193,21 @@ table .bg-dark-principal {
 .txtWhite {
     color: var(--bgWhite) !important;
 }
-
 .txtDark {
     color: var(--bgDark) !important;
 }
-
 .txtDarkPrincipal {
     color: var(--bgDarkPrincipal) !important;
 }
-
 .txtGray {
     color: var(--bgGray) !important;
 }
-
 .txtGrayLight {
     color: var(--bgGrayLight) !important;
 }
-
 .txtPrincipal {
     color: var(--bg3) !important;
 }
-
 .txtSecundario {
     color: var(--bg7) !important;
 }
@@ -267,12 +219,10 @@ table .bg-dark-principal {
 .modal-body.bg-principal .fot-weight-bold {
     color: var(--bg6);
 }
-
 .modal-body.bg-principal .text-white,
 .text-white {
     color: var(--bgWhite) !important;
 }
-
 .modal .modal-header button.close {
     color: var(--bgWhite);
 }
@@ -290,7 +240,6 @@ table .bg-dark-principal {
 .border-dashed {
     border: dashed 1.3px var(--bgDarkGray) !important;
 }
-
 .border-dotted {
     border: dotted 1.3px var(--bgDarkGray) !important;
 }

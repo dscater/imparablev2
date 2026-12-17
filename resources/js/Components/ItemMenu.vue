@@ -23,6 +23,10 @@ const props = defineProps({
         type: Array,
         default: () => [],
     },
+    blank: {
+        type: Boolean,
+        default: false,
+    },
 });
 
 const emits = defineEmits(["onClick"]);
@@ -61,21 +65,34 @@ const ejecutaClick = () => {
         v-if="method.toLowerCase() === 'get'"
         :class="[$attrs.class]"
     >
-        <Link
-            v-if="ruta !== route_current"
-            :href="ruta ? route(ruta) : '/'"
+        <!-- Abrir en nueva pestaña -->
+        <a
+            v-if="blank"
+            :href="route(ruta)"
+            target="_blank"
+            rel="noopener noreferrer"
             class="nav-link"
             :class="classActive"
             @click="ejecutaClick"
         >
             <i class="nav-icon" :class="icon || 'fa-th'"></i>
+            <p>{{ label }}</p>
+        </a>
 
+        <!-- Navegación normal con Inertia -->
+        <Link
+            v-else-if="ruta !== route_current"
+            :href="route(ruta)"
+            class="nav-link"
+            :class="classActive"
+            @click="ejecutaClick"
+        >
+            <i class="nav-icon" :class="icon || 'fa-th'"></i>
             <p>{{ label }}</p>
         </Link>
 
         <div v-else class="nav-link" :class="classActive">
             <i class="nav-icon" :class="icon || 'fa-th'"></i>
-
             <p>{{ label }}</p>
         </div>
     </li>
@@ -83,7 +100,6 @@ const ejecutaClick = () => {
     <li class="nav-item" v-else>
         <a href="#" class="nav-link" @click.prevent="ejecutaPost">
             <i class="nav-icon" :class="icon || 'fa-th'"></i>
-
             <p>{{ label }}</p>
         </a>
     </li>

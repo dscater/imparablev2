@@ -7,6 +7,7 @@ use App\Http\Requests\ClienteServicioUpdateRequest;
 use App\Models\ClienteServicio;
 use App\Models\User;
 use App\Services\ClienteServicioService;
+use App\Services\ProductoService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,11 @@ use Carbon\Carbon;
 
 class ClienteServicioController extends Controller
 {
-    public function __construct(private ClienteServicioService $cliente_servicioService) {}
+    public function __construct(
+        private ClienteServicioService $cliente_servicioService,
+        private ProductoService $producto_service,
+
+    ) {}
 
     /**
      * Página index
@@ -31,7 +36,17 @@ class ClienteServicioController extends Controller
      */
     public function index(): ResponseInertia
     {
-        return Inertia::render("Admin/ClienteServicios/Index");
+        $productosServicio = $this->producto_service->listado(1, "SERVICIO");
+        //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
+        $estados = [
+            ["value" => 1, "label" => "ACTIVO"],
+            ["value" => 0, "label" => "FINALIZADO"],
+            // ["value" => 2, "label" => "PAUSADO"],
+        ];
+        return Inertia::render("Admin/ClienteServicios/Index", [
+            "productosServicio" => $productosServicio,
+            "estados" => $estados,
+        ]);
     }
 
     /**
@@ -51,6 +66,8 @@ class ClienteServicioController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $estado = $request->input("estado", "");
+        $producto_id = $request->input("producto_id", "");
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -67,7 +84,14 @@ class ClienteServicioController extends Controller
             ];
         }
 
-        $cliente_servicios = $this->cliente_servicioService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $cliente_servicios = $this->cliente_servicioService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $estado,
+            $producto_id,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $cliente_servicios->items(),
             "total" => $cliente_servicios->total(),

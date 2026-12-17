@@ -10,6 +10,8 @@ use App\Models\VentaDetalle;
 use App\Models\MovimientoCaja;
 use App\Models\ProductoSucursal;
 use App\Services\AlmacenService;
+use App\Services\ClienteServicioService;
+use App\Services\InscripcionService;
 use App\Services\UserService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,11 +19,36 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Cache;
 
 class InicioController extends Controller
 {
 
-    public function __construct(private UserService $user_service) {}
+    public function __construct(
+        private UserService $user_service,
+        private InscripcionService $inscripcion_service,
+        private ClienteServicioService $cliente_servicio_service
+    ) {}
+
+
+    public function actualizarEstados()
+    {
+        return DB::transaction(function () {
+
+            $inscripciones = $this->inscripcion_service
+                ->actualizarEstados();
+
+            $servicios = $this->cliente_servicio_service
+                ->actualizarEstados();
+
+            return response()->json([
+                'success' => true,
+                'inscripciones' => $inscripciones,
+                'servicios' => $servicios,
+            ]);
+        });
+    }
+
 
     public function verificaLogin()
     {

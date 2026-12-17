@@ -477,4 +477,31 @@ class UserService
         $this->historialAccionService->registrarAccion($this->modulo, "ELIMINACIÓN PERMANENTE", "ELIMINÓ PERMANENTEMENTE EL REGISTRO DE UN USUARIO " . $old_user->usuario, $old_user);
         return true;
     }
+
+    public function obtenerOCrearUsuarioCliente(Cliente $cliente)
+    {
+        $user_cliente = $this->existeUserCliente(
+            $cliente->ci,
+            $cliente->ci_exp
+        );
+
+        if (!$user_cliente) {
+            $codigo = $cliente->id . '-' . $cliente->ci;
+
+            $user_cliente = $this->crear([
+                "codigo" => $codigo,
+                "nombre" => mb_strtoupper($cliente->nombre),
+                "paterno" => mb_strtoupper($cliente->paterno),
+                "materno" => mb_strtoupper($cliente->materno),
+                "ci" => $cliente->ci,
+                "ci_exp" => $cliente->ci_exp,
+                "correo" => $cliente->correo,
+                "fono" => $cliente->fono,
+                "tipo" => "CLIENTE",
+                "acceso" => 1,
+            ]);
+        }
+
+        return $user_cliente;
+    }
 }

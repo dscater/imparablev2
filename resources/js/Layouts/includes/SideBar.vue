@@ -50,6 +50,12 @@ const menuVentas = [
         route: "cliente_servicios.index",
         icon: "fa fa-concierge-bell",
     },
+    {
+        label: "Control de Asistencia",
+        route: "asistencia.index",
+        icon: "fa fa-qrcode",
+        blank: true,
+    },
 ];
 
 const menuProformas = [
@@ -668,6 +674,7 @@ const salir = () => {
                             :ruta="item.route"
                             :icon="item.icon"
                             :array-ruta-class-active="item.active"
+                            :blank="item.blank"
                         />
                     </template>
 

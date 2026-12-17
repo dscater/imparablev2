@@ -35,12 +35,16 @@ class ProductoService
         private NotificacionService $notificacion_service,
     ) {}
 
-    public function listado($activo = null): Collection
+    public function listado($activo = null, $tipo = null): Collection
     {
         $productos = Producto::select("productos.*")
             ->with(["marca:id,nombre", "categoria:id,nombre"]);
         if ($activo && $activo == 1) {
             $productos->where("activo", 1);
+        }
+
+        if ($tipo) {
+            $productos->where("tipo", $tipo);
         }
 
         $productos = $productos->get();

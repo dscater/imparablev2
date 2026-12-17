@@ -6,6 +6,7 @@ use App\Models\Configuracion;
 use App\Services\HistorialAccionService;
 use App\Models\Inscripcion;
 use App\Models\Producto;
+use App\Models\InscripcionPausa;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Exception;
@@ -14,7 +15,6 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
-use App\Models\InscripcionPausa;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -24,7 +24,11 @@ class InscripcionService
 {
     private $modulo = "INSCRIPCIONES";
 
-    public function __construct(private  CargarArchivoService $cargarArchivoService, private HistorialAccionService $historialAccionService) {}
+    public function __construct(
+        private  CargarArchivoService $cargarArchivoService,
+        private HistorialAccionService $historialAccionService,
+        private UserService $user_service
+    ) {}
 
     public function listado(): Collection
     {
@@ -51,8 +55,14 @@ class InscripcionService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        $estado,
+        $producto_id,
+        array $orderBy = []
+    ): LengthAwarePaginator {
         $inscripcions = Inscripcion::select("inscripcions.*")
             ->where("status", 1)
             ->with([
@@ -66,28 +76,19 @@ class InscripcionService
                 'venta_detalle:id,venta_id,producto_id',
             ]);
 
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $inscripcions->where("inscripcions.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $inscripcions->whereBetween("inscripcions.$key", $value);
-            }
-        }
-
-        // Búsqueda en múltiples columnas con LIKE
-        if (!empty($search) && !empty($columnsSerachLike)) {
-            $inscripcions->where(function ($query) use ($search, $columnsSerachLike) {
-                foreach ($columnsSerachLike as $col) {
-                    $query->orWhere("$col", "LIKE", "%$search%");
-                }
+        $inscripcions->when(trim($search ?? '') !== '', function ($q) use ($search) {
+            $q->whereHas('cliente', function ($q2) use ($search) {
+                $q2->buscarNombre($search);
             });
-        }
+        });
+
+        $inscripcions->when(isset($producto_id) && trim($producto_id) != '', function ($q) use ($producto_id) {
+            $q->where("producto_id", $producto_id);
+        });
+
+        $inscripcions->when(isset($estado) && trim($estado) != '', function ($q) use ($estado) {
+            $q->where("estado", $estado);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {
@@ -107,16 +108,277 @@ class InscripcionService
      * @param array $datos
      * @return Inscripcion
      */
-    public function crear(array $datos): Inscripcion
+    public function crear(array $datos, VentaDetalle $venta_detalle)
     {
-        $inscripcion = Inscripcion::create([
-            "nombre" => mb_strtoupper($datos["nombre"]),
+        $cliente = Cliente::findOrFail($datos["cliente_id"]);
+
+        // Obtener o crear usuario del cliente
+        $user_cliente = $this->user_service
+            ->obtenerOCrearUsuarioCliente($cliente);
+
+        $fecha_inicio = Carbon::parse($datos["fecha_inicio"])
+            ->startOfDay();
+
+        $hoy = Carbon::today();
+
+        // Obtener producto
+        $producto = $venta_detalle->producto;
+
+        // Calcular fecha de finalización
+        $fecha_fin = null;
+
+        if (!$producto->indefinido) {
+            $fecha_fin = $fecha_inicio->copy()
+                ->addDays($producto->duracion_dias - 1);
+        }
+
+        // Determinar estado inicial
+        if ($fecha_inicio->gt($hoy)) {
+
+            // Fecha futura
+            $estado = 3;
+        } elseif (
+            $fecha_fin !== null &&
+            $fecha_fin->lt($hoy)
+        ) {
+
+            // Fecha de finalización vencida
+            $estado = 0;
+        } else {
+
+            // Fecha actual o anterior todavía vigente
+            $estado = 1;
+        }
+
+        // Calcular días restantes
+        $dias_restantes = 0;
+
+        if ($estado == 3) {
+            $dias_restantes = $producto->indefinido
+                ? 0
+                : $producto->duracion_dias;
+        } elseif ($estado == 1 && $fecha_fin !== null) {
+
+            $dias_restantes = $hoy->diffInDays($fecha_fin) + 1;
+        }
+
+        return $venta_detalle->inscripcions()->create([
+            "sucursal_id" => $datos["sucursal_id"],
+            "user_cliente_id" => $user_cliente->id,
+            "cliente_id" => $cliente->id,
+            "producto_id" => $producto->id,
+            "fecha_inicio" => $fecha_inicio->format('Y-m-d'),
+            "estado" => $estado,
+            "dias_restantes" => $dias_restantes,
+            "fecha_fin" => $fecha_fin?->format('Y-m-d'),
+            "declaracion_jurada" => $datos["declaracion_jurada"] ?? null,
+            "fecha" => $datos["fecha"],
+            "hora" => $datos["hora"],
+            "user_id" => $datos["user_id"],
         ]);
+    }
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UNA INSCRIPCIÓN", $inscripcion);
+    public function actualizarEstados()
+    {
+        $hoy = Carbon::today();
 
-        return $inscripcion;
+        $resultado = [
+            'activadas' => 0,
+            'finalizadas' => 0,
+            'pausas_aplicadas' => 0,
+            'pausas_finalizadas' => 0,
+            'reactivadas' => 0,
+        ];
+
+        /*
+    |--------------------------------------------------------------------------
+    | 1. ACTIVAR O FINALIZAR INSCRIPCIONES PENDIENTES
+    |--------------------------------------------------------------------------
+    */
+
+        $pendientes = Inscripcion::where('estado', 3)
+            ->where('status', 1)
+            ->whereDate('fecha_inicio', '<=', $hoy)
+            ->get();
+
+        foreach ($pendientes as $inscripcion) {
+
+            $fecha_fin = $inscripcion->fecha_fin
+                ? Carbon::parse($inscripcion->fecha_fin)
+                : null;
+
+            // Si ya venció
+            if ($fecha_fin && $fecha_fin->lt($hoy)) {
+
+                $inscripcion->update([
+                    'estado' => 0,
+                    'dias_restantes' => 0,
+                ]);
+
+                $resultado['finalizadas']++;
+            } else {
+
+                // Todavía está vigente o es indefinida
+                $dias_restantes = $fecha_fin
+                    ? (int) $hoy->diffInDays($fecha_fin) + 1
+                    : 0;
+
+                $inscripcion->update([
+                    'estado' => 1,
+                    'dias_restantes' => $dias_restantes,
+                ]);
+
+                $resultado['activadas']++;
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 2. FINALIZAR PAUSAS QUE YA TERMINARON
+    |--------------------------------------------------------------------------
+    */
+
+        $this->finalizarPausasVencidas($hoy, $resultado);
+
+        /*
+    |--------------------------------------------------------------------------
+    | 3. APLICAR PAUSAS PROGRAMADAS
+    |--------------------------------------------------------------------------
+    */
+        $pausas_programadas = InscripcionPausa::with('inscripcion')
+            ->where('estado', 'PROGRAMADA')
+            ->whereDate('fecha_inicio', '<=', $hoy)
+            ->orderBy('fecha_inicio')
+            ->get();
+
+        foreach ($pausas_programadas as $pausa) {
+
+            $inscripcion = $pausa->inscripcion;
+
+            if (!$inscripcion || $inscripcion->status != 1) {
+                continue;
+            }
+
+            if ($inscripcion->estado != 1) {
+                continue;
+            }
+
+            // Evitar pausas simultáneas
+            $tiene_pausa_activa = InscripcionPausa::where(
+                'inscripcion_id',
+                $inscripcion->id
+            )
+                ->where('estado', 'ACTIVA')
+                ->exists();
+
+            if ($tiene_pausa_activa) {
+                continue;
+            }
+
+            // Aplicar utilizando la lógica existente
+            $this->aplicarPausa($pausa);
+
+            $resultado['pausas_aplicadas']++;
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 4. FINALIZAR PAUSAS QUE TERMINARON
+    |--------------------------------------------------------------------------
+    |
+    | Se ejecuta nuevamente porque podría existir una pausa
+    | que comenzó y terminó mientras el usuario no ingresaba.
+    |
+    */
+
+        $this->finalizarPausasVencidas($hoy, $resultado);
+
+        /*
+    |--------------------------------------------------------------------------
+    | 5. FINALIZAR INSCRIPCIONES ACTIVAS VENCIDAS
+    |--------------------------------------------------------------------------
+    */
+
+        $vencidas = Inscripcion::where('estado', 1)
+            ->where('status', 1)
+            ->whereNotNull('fecha_fin')
+            ->whereDate('fecha_fin', '<', $hoy)
+            ->get();
+
+        foreach ($vencidas as $inscripcion) {
+
+            $inscripcion->update([
+                'estado' => 0,
+                'dias_restantes' => 0,
+            ]);
+
+            $resultado['finalizadas']++;
+        }
+
+        return $resultado;
+    }
+
+    private function finalizarPausasVencidas(
+        Carbon $hoy,
+        array &$resultado
+    ) {
+        $pausas = InscripcionPausa::with('inscripcion')
+            ->where('estado', 'ACTIVA')
+            ->whereDate('fecha_fin_pausa', '<', $hoy)
+            ->get();
+
+        foreach ($pausas as $pausa) {
+
+            $inscripcion = $pausa->inscripcion;
+
+            if (!$inscripcion) {
+                continue;
+            }
+
+            // La fecha nueva ya fue calculada al aplicar la pausa.
+            $fechaFin = $pausa->fecha_fin_nueva
+                ?? $pausa->fecha_fin_anterior;
+
+            $fechaFin = $fechaFin
+                ? Carbon::parse($fechaFin)->startOfDay()
+                : null;
+
+            if (
+                $inscripcion->status == 1 &&
+                $inscripcion->estado == 2
+            ) {
+
+                // Actualizar fecha de finalización.
+                $inscripcion->fecha_fin = $fechaFin?->toDateString();
+
+                if ($fechaFin && $fechaFin->lt($hoy)) {
+
+                    // La inscripción ya venció.
+                    $inscripcion->estado = 0;
+                    $inscripcion->dias_restantes = 0;
+                } else {
+
+                    // Reactivar inscripción.
+                    $inscripcion->estado = 1;
+
+                    $inscripcion->dias_restantes = $fechaFin
+                        ? (int) $hoy->diffInDays($fechaFin) + 1
+                        : 0;
+
+                    $resultado['reactivadas']++;
+                }
+
+                $inscripcion->save();
+            }
+
+            // Finalizar pausa.
+            $pausa->update([
+                'estado' => 'FINALIZADA',
+                'fecha_reactivacion' => now(),
+            ]);
+
+            $resultado['pausas_finalizadas']++;
+        }
     }
 
     public function generarQr(Inscripcion $inscripcion): string
@@ -545,8 +807,12 @@ class InscripcionService
         $inscripcion = Inscripcion::with('producto')
             ->lockForUpdate()
             ->findOrFail($inscripcion->id);
-
         // 1. La inscripción debe estar activa.
+        if ($inscripcion->status != 1) {
+            throw ValidationException::withMessages([
+                'error' => 'No se puede pausar una inscripción eliminada.',
+            ]);
+        }
         if ($inscripcion->estado != 1) {
             throw ValidationException::withMessages([
                 'error' => 'Solamente se pueden pausar inscripciones activas.',
@@ -671,9 +937,11 @@ class InscripcionService
             ]);
         }
 
-        $hoy = today();
+        $hoy = Carbon::today();
 
         $fechaInicioPausa = Carbon::parse($pausa->fecha_inicio)->startOfDay();
+
+        $fechaFinPausa = Carbon::parse($pausa->fecha_fin_pausa)->startOfDay();
 
         // No aplicar una pausa antes de su fecha programada.
         if ($fechaInicioPausa->gt($hoy)) {
@@ -682,10 +950,33 @@ class InscripcionService
             ]);
         }
 
+        // Validar duración de la pausa.
+        if ($pausa->dias_pausa < 1) {
+            throw ValidationException::withMessages([
+                'error' => 'Los días de pausa deben ser mayores a cero.',
+            ]);
+        }
+
+        // Verificar que las fechas coincidan con los días registrados.
+        $fechaFinEsperada = $fechaInicioPausa->copy()
+            ->addDays($pausa->dias_pausa - 1);
+
+        if (!$fechaFinPausa->equalTo($fechaFinEsperada)) {
+            throw ValidationException::withMessages([
+                'error' => 'Las fechas de la pausa no coinciden con su duración.',
+            ]);
+        }
+
         // Bloquear la inscripción.
         $inscripcion = Inscripcion::with('producto')
             ->lockForUpdate()
             ->findOrFail($pausa->inscripcion_id);
+
+        if ($inscripcion->status != 1) {
+            throw ValidationException::withMessages([
+                'error' => 'No se puede pausar una inscripción eliminada.',
+            ]);
+        }
 
         if ($inscripcion->estado != 1) {
             throw ValidationException::withMessages([
@@ -701,10 +992,15 @@ class InscripcionService
             ]);
         }
 
-        // Guardar el estado anterior para el historial.
+        // Guardar estado anterior para el historial.
         $oldInscripcion = clone $inscripcion;
 
-        // 1. Productos de duración fija.
+        /*
+    |--------------------------------------------------------------------------
+    | 1. PRODUCTOS DE DURACIÓN FIJA
+    |--------------------------------------------------------------------------
+    */
+
         if ($producto->indefinido == 0) {
 
             if (!$inscripcion->fecha_fin) {
@@ -713,47 +1009,70 @@ class InscripcionService
                 ]);
             }
 
-            $fechaFinAnterior = Carbon::parse($inscripcion->fecha_fin)->startOfDay();
+            $fechaFinAnterior = Carbon::parse($inscripcion->fecha_fin)
+                ->startOfDay();
 
-            // Verificar nuevamente la vigencia al momento de aplicar la pausa.
+            // Verificar la vigencia al comenzar la pausa.
             if ($fechaInicioPausa->gt($fechaFinAnterior)) {
                 throw ValidationException::withMessages([
                     'error' => 'La inscripción venció antes de comenzar la pausa programada.',
                 ]);
             }
 
-            // Calcular los días restantes, incluyendo el día de inicio y vencimiento.
-            $diasRestantes = $fechaInicioPausa->diffInDays($fechaFinAnterior) + 1;
+            // Calcular días restantes incluyendo el día de inicio y vencimiento.
+            $diasRestantes = (int) $fechaInicioPausa
+                ->diffInDays($fechaFinAnterior) + 1;
 
-            // Extender la fecha de vencimiento por los días de pausa.
+            // Extender la fecha por todos los días de pausa.
             $fechaFinNueva = $fechaFinAnterior->copy()
-                ->addDays($pausa->dias_pausa - 1);
+                ->addDays($pausa->dias_pausa);
 
-            // Actualizar la inscripción.
+            // Actualizar inscripción.
             $inscripcion->dias_restantes = $diasRestantes;
             $inscripcion->fecha_fin = $fechaFinNueva->toDateString();
 
-            // Guardar los datos históricos de la pausa.
+            // Guardar auditoría.
             $pausa->dias_restantes = $diasRestantes;
             $pausa->fecha_fin_anterior = $fechaFinAnterior->toDateString();
             $pausa->fecha_fin_nueva = $fechaFinNueva->toDateString();
         }
 
-        // 2. Productos indefinidos.
-        // No modificamos fecha_fin ni dias_restantes.
+        /*
+    |--------------------------------------------------------------------------
+    | 2. PRODUCTOS INDEFINIDOS
+    |--------------------------------------------------------------------------
+    |
+    | No modificamos fecha_fin ni dias_restantes.
+    |
+    */
 
-        // 3. Actualizar el estado de la inscripción.
+        /*
+    |--------------------------------------------------------------------------
+    | 3. ACTUALIZAR ESTADO DE INSCRIPCIÓN
+    |--------------------------------------------------------------------------
+    */
+
         $inscripcion->estado = 2;
         $inscripcion->save();
 
-        // 4. Actualizar el historial de pausas.
+        /*
+    |--------------------------------------------------------------------------
+    | 4. ACTUALIZAR PAUSA
+    |--------------------------------------------------------------------------
+    */
+
         $pausa->estado = 'ACTIVA';
         $pausa->fecha_aplicacion = now();
         $pausa->user_aplicacion_id = Auth::id();
 
         $pausa->save();
 
-        // 5. Registrar la acción.
+        /*
+    |--------------------------------------------------------------------------
+    | 5. REGISTRAR HISTORIAL
+    |--------------------------------------------------------------------------
+    */
+
         $this->historialAccionService->registrarAccion(
             $this->modulo,
             'MODIFICACIÓN',

@@ -9,6 +9,7 @@ class Asistencia extends Model
 {
     protected $fillable = [
         'inscripcion_id',
+        'cliente_servicio_id',
         'cliente_id',
         'sucursal_id',
         'fecha',
@@ -24,6 +25,11 @@ class Asistencia extends Model
     public function inscripcion()
     {
         return $this->belongsTo(Inscripcion::class);
+    }
+
+    public function clienteServicio()
+    {
+        return $this->belongsTo(ClienteServicio::class);
     }
 
     public function cliente()
