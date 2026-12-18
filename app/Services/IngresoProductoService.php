@@ -17,6 +17,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
 
 class IngresoProductoService
 {
@@ -139,6 +140,8 @@ class IngresoProductoService
             "cancelado" => $total_cancelado,
             "saldo" => $datos["saldo"],
             "tipo_compra" => mb_strtoupper($datos["tipo_compra"]),
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
             "fecha_registro" => $fecha_actual,
             "user_id" => $user->id,
         ]);
@@ -231,167 +234,550 @@ class IngresoProductoService
         return $codigo;
     }
 
+
+
+
     public function verificar(array $datos, IngresoProducto $ingreso_producto)
     {
-        $count_faltantes = 0;
+        $fecha = Carbon::now('America/La_Paz');
 
-        $fecha_actual  = date("Y-m-d");
-        $hora_actual  = date("H:i:s");
-        foreach ($datos["ingreso_detalles"] as $detalle) {
-            $producto = Producto::findOrFail($detalle["producto_id"]);
+        $total_recepciones = 0;
+
+        foreach ($datos['ingreso_detalles_pendientes'] ?? [] as $detalle) {
+
+            if (empty($detalle['ingreso_recepcions'])) {
+                continue;
+            }
+
+            $ingreso_detalle = IngresoDetalle::where(
+                'ingreso_producto_id',
+                $ingreso_producto->id
+            )
+                ->whereKey($detalle['id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($ingreso_detalle->estado_ingreso === 'VERIFICADO') {
+                throw new Exception(
+                    "El producto {$ingreso_detalle->producto->nombre} ya fue verificado."
+                );
+            }
+
+            $producto = $ingreso_detalle->producto;
+
             $total_verificado = 0;
-            // recorrer las recepciones
-            $array_recepcions = [];
-            foreach ($detalle["ingreso_recepcions"] as $key_detalle => $recepcion) {
-                $sucursal = Sucursal::find($recepcion["sucursal_id"]);
-                if (!$recepcion["cantidad"] || (float)$recepcion["cantidad"] <= 0) {
-                    throw new Exception("La cantidad ingresada del producto {$producto->nombre}, en el almacén {$sucursal->nombre} es invalida");
+            $subtotal_detalle = 0;
+
+            foreach ($detalle['ingreso_recepcions'] as $recepcion) {
+
+                $cantidad = round((float) $recepcion['cantidad'], 4);
+
+                if ($cantidad <= 0) {
+                    continue;
                 }
-                $total_verificado += (float)$recepcion["cantidad"];
-                $array_recepcions[] = [
-                    "ingreso_producto_id" => $ingreso_producto->id,
-                    "ingreso_detalle_id" => $detalle["id"],
-                    "sucursal_id" => $sucursal->id,
-                    "producto_id" => $detalle["producto_id"],
-                    "cantidad" => $recepcion["cantidad"],
-                    "tipo" => "RECEPCION",
-                    "fecha" => $fecha_actual,
-                    "hora" => $hora_actual,
-                    "user_id" => Auth::user()->id
-                ];
-            }
 
-            $total_faltantes = (float)$detalle["cantidad"] - (float)$total_verificado;
-            $total_faltantes = number_format($total_faltantes, 2, ".", "");
+                $sucursal = Sucursal::findOrFail(
+                    $recepcion['sucursal_id']
+                );
 
-            $dato_ingreso_detalle = [
-                "verificado" => $total_verificado,
-                "faltantes" => $total_faltantes,
-                "observacion" => $detalle["observacion"] ?? NULL,
-                "cantidad_fisica" => $total_verificado,
-                "disponible" => $total_verificado,
-                "fecha_vencimiento" => $detalle["fecha_vencimiento"] ?? NULL,
-            ];
+                $costo = round(
+                    (float) (
+                        ($recepcion['costo'] ?? '') !== ''
+                        ? $recepcion['costo']
+                        : $ingreso_detalle->costo
+                    ),
+                    2
+                );
 
-            if ((float)$total_faltantes > 0) {
-                $count_faltantes++;
-            }
+                $fecha_vencimiento =
+                    $recepcion['fecha_vencimiento'] ?: null;
 
-            $ingreso_detalle = IngresoDetalle::findOrFail($detalle["id"]);
-            // ACTUALIZAR CANTIDADES DEL DETALLE
-            $ingreso_detalle->update($dato_ingreso_detalle);
+                $subtotal = round($cantidad * $costo, 2);
 
-            // REGISTRAR STOCKS
-            foreach ($array_recepcions as $recepcion) {
-                $ingreso_recepcion = IngresoRecepcion::create($recepcion);
+                $total_verificado += $cantidad;
+                $subtotal_detalle += $subtotal;
+                $total_recepciones++;
+
+                $ingreso_recepcion = IngresoRecepcion::create([
+                    'ingreso_producto_id' => $ingreso_producto->id,
+                    'ingreso_detalle_id' => $ingreso_detalle->id,
+                    'sucursal_id' => $sucursal->id,
+                    'producto_id' => $producto->id,
+
+                    'cantidad' => $cantidad,
+                    'cantidad_fisica' => $cantidad,
+                    'cantidad_salida' => 0,
+                    'disponible' => $cantidad,
+
+                    'costo' => $costo,
+                    'subtotal' => $subtotal,
+                    'fecha_vencimiento' => $fecha_vencimiento,
+
+                    'tipo' => 'RECEPCION',
+                    'fecha' => $fecha->format('Y-m-d'),
+                    'hora' => $fecha->format('H:i:s'),
+                    'user_id' => Auth::id(),
+                ]);
 
                 $this->kardex_producto_service->registrarMovimiento(
-                    $ingreso_recepcion->sucursal_id,
-                    "INGRESO DE PRODUCTO",
-                    "INGRESO",
+                    $sucursal->id,
+                    'INGRESO DE PRODUCTO',
+                    'INGRESO',
                     $ingreso_detalle->id,
                     $producto,
-                    $ingreso_recepcion->cantidad,
-                    $ingreso_detalle->costo,
+                    $cantidad,
+                    $costo,
                     $ingreso_producto->tipo_ingreso->nombre,
-                    "IngresoRecepcion",
+                    'IngresoRecepcion',
                     $ingreso_recepcion->id
                 );
             }
+
+            if ($total_verificado <= 0) {
+                continue;
+            }
+
+            $total_verificado = round($total_verificado, 4);
+
+            // // No permitir superar la cantidad solicitada.
+            // if ($total_verificado > (float) $ingreso_detalle->cantidad) {
+            //     throw new Exception(
+            //         "La cantidad recibida del producto {$producto->nombre} supera la cantidad solicitada."
+            //     );
+            // }
+
+            $faltantes = max(
+                0,
+                round(
+                    (float) $ingreso_detalle->cantidad - $total_verificado,
+                    4
+                )
+            );
+            $excedente = max(
+                0,
+                round($total_verificado - (float) $ingreso_detalle->cantidad, 4)
+            );
+
+            $ingreso_detalle->update([
+                'verificado' => $total_verificado,
+                'faltantes' => $faltantes,
+                'observacion' => $detalle['observacion'] ?? null,
+                'cantidad_fisica' => $total_verificado,
+                'cantidad_salida' => 0,
+                'disponible' => $total_verificado,
+                'excedente' => $excedente,
+                'subtotal' => round($subtotal_detalle, 2),
+                'estado_ingreso' => 'VERIFICADO',
+                'estado_faltantes' => $faltantes > 0
+                    ? 'PENDIENTE'
+                    : null,
+            ]);
         }
-        $ingreso_producto->estado_faltantes = $count_faltantes > 0 ? 'PENDIENTE' : 'SIN FALTANTES';
-        $ingreso_producto->estado_ingreso = 'VERIFICADO';
-        $ingreso_producto->save();
+
+        if ($total_recepciones === 0) {
+            throw new Exception(
+                'Debes registrar al menos una recepción de productos.'
+            );
+        }
+
+        // Comprobar si todavía existen detalles sin verificar.
+        $detalles_pendientes = IngresoDetalle::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )
+            ->where(function ($query) {
+                $query->whereNull('estado_ingreso')
+                    ->orWhere('estado_ingreso', '!=', 'VERIFICADO');
+            })
+            ->exists();
+
+        // Calcular el importe acumulado de todas las recepciones.
+        $total_compra = round(
+            IngresoRecepcion::where(
+                'ingreso_producto_id',
+                $ingreso_producto->id
+            )->sum('subtotal'),
+            2
+        );
+
+        $total_cancelado = round(
+            (float) $ingreso_producto->ingreso_metodos()->sum('monto'),
+            2
+        );
+
+        $saldo = round($total_compra - $total_cancelado, 2);
+
+        // Los pagos se comprueban al terminar la verificación inicial.
+        if (!$detalles_pendientes) {
+
+            if ($ingreso_producto->tipo_compra === 'AL CONTADO') {
+                if ($saldo != 0) {
+                    throw new Exception(
+                        'El total de la mercadería recibida no coincide con los pagos registrados. Debes ajustar los pagos antes de finalizar la verificación.'
+                    );
+                }
+
+                $saldo = 0;
+            } else {
+                if ($saldo < 0) {
+                    throw new Exception(
+                        'Los pagos registrados superan el total de la mercadería recibida.'
+                    );
+                }
+            }
+        }
+
+        // Estado global de faltantes.
+        $tiene_faltantes = IngresoDetalle::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )
+            ->where('estado_faltantes', 'PENDIENTE')
+            ->exists();
+
+        $ingreso_producto->update([
+            'total' => $total_compra,
+            'cancelado' => $total_cancelado,
+            'saldo' => $saldo,
+
+            'estado_ingreso' => $detalles_pendientes
+                ? 'PENDIENTE'
+                : 'VERIFICADO',
+
+            'estado_faltantes' => !$detalles_pendientes
+                ? ($tiene_faltantes ? 'PENDIENTE' : 'SIN FALTANTES')
+                : $ingreso_producto->estado_faltantes,
+        ]);
+
+        // Comprobar si todavía existen detalles pendientes de verificación inicial.
+        $detalles_pendientes = IngresoDetalle::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )
+            ->where(function ($query) {
+                $query->whereNull('estado_ingreso')
+                    ->orWhere('estado_ingreso', '!=', 'VERIFICADO');
+            })
+            ->exists();
+
+        // Comprobar si todavía existen faltantes pendientes.
+        $tiene_faltantes = IngresoDetalle::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )
+            ->where('estado_faltantes', 'PENDIENTE')
+            ->exists();
+
+        // Calcular el total real desde todas las recepciones registradas.
+        // No utilizar solamente las recepciones de esta ejecución.
+        $total_compra = IngresoRecepcion::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )->sum('subtotal');
+
+        $total_compra = round((float) $total_compra, 2);
+
+        $total_cancelado = round(
+            (float) $ingreso_producto->ingreso_metodos()->sum('monto'),
+            2
+        );
+
+        $saldo = round($total_compra - $total_cancelado, 2);
+
+        // Validar pagos solamente cuando toda la mercadería esté recibida.
+        if (!$detalles_pendientes && !$tiene_faltantes) {
+
+            if ($ingreso_producto->tipo_compra === 'AL CONTADO') {
+
+                if (abs($saldo) > 0.009) {
+                    throw new Exception(
+                        'El total de la mercadería recibida no coincide con los pagos registrados.'
+                    );
+                }
+
+                $saldo = 0;
+            } else {
+
+                if ($saldo < -0.009) {
+                    throw new Exception(
+                        'Los pagos registrados superan el total de la mercadería recibida.'
+                    );
+                }
+            }
+        }
+
+        // Actualizar la orden.
+        $ingreso_producto->update([
+            'total' => $total_compra,
+            'cancelado' => $total_cancelado,
+            'saldo' => $saldo,
+
+            // La orden se verifica cuando ya no quedan detalles pendientes.
+            'estado_ingreso' => $detalles_pendientes
+                ? 'PENDIENTE'
+                : 'VERIFICADO',
+
+            // No marcar como sin faltantes mientras existan detalles sin verificar.
+            'estado_faltantes' => $detalles_pendientes
+                ? $ingreso_producto->estado_faltantes
+                : ($tiene_faltantes ? 'PENDIENTE' : 'SIN FALTANTES'),
+        ]);
 
         return $ingreso_producto;
     }
 
+
+
+
     public function faltante(array $datos, IngresoProducto $ingreso_producto)
     {
-        $count_faltantes = 0;
+        $fecha = Carbon::now('America/La_Paz');
 
-        $fecha_actual  = date("Y-m-d");
-        $hora_actual  = date("H:i:s");
-        foreach ($datos["ingreso_detalles"] as $detalle) {
-            $producto = Producto::findOrFail($detalle["producto_id"]);
-            $total_verificado = 0;
-            // recorrer las recepciones
-            $array_recepcions = [];
-            if (!isset($detalle["ingreso_recepcions_faltantes"]))
+        foreach ($datos['ingreso_detalles_faltantes'] ?? [] as $detalle) {
+
+            if (empty($detalle['ingreso_recepcions_faltantes'])) {
                 continue;
+            }
 
-            foreach ($detalle["ingreso_recepcions_faltantes"] as $key_detalle => $recepcion) {
-                $sucursal = Sucursal::find($recepcion["sucursal_id"]);
-                if (!$recepcion["cantidad"] || (float)$recepcion["cantidad"] <= 0) {
+            $ingreso_detalle = IngresoDetalle::where(
+                'ingreso_producto_id',
+                $ingreso_producto->id
+            )
+                ->whereKey($detalle['id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $producto = $ingreso_detalle->producto;
+
+            // Comprobar que el producto ya fue verificado.
+            if ($ingreso_detalle->estado_ingreso !== 'VERIFICADO') {
+                throw new Exception(
+                    "El producto {$producto->nombre} todavía no fue verificado inicialmente."
+                );
+            }
+
+            if ($ingreso_detalle->estado_faltantes !== 'PENDIENTE') {
+                throw new Exception(
+                    "El producto {$producto->nombre} no tiene faltantes pendientes."
+                );
+            }
+
+            // Calcular los faltantes reales.
+            $total_verificado = (float) $ingreso_detalle->verificado;
+
+            $total_repuesto_anterior = (float) $ingreso_detalle
+                ->ingreso_recepcions_faltantes()
+                ->sum('cantidad');
+
+            $pendiente = round(
+                (float) $ingreso_detalle->cantidad
+                    - $total_verificado
+                    - $total_repuesto_anterior,
+                4
+            );
+
+            if ($pendiente <= 0) {
+                throw new Exception(
+                    "El producto {$producto->nombre} ya no tiene cantidades pendientes."
+                );
+            }
+
+            $total_nuevo = 0;
+
+            // Procesar las nuevas asignaciones.
+            foreach ($detalle['ingreso_recepcions_faltantes'] as $recepcion) {
+
+                $cantidad = round(
+                    (float) ($recepcion['cantidad'] ?? 0),
+                    4
+                );
+
+                if ($cantidad <= 0) {
                     continue;
                 }
-                $total_verificado += (float)$recepcion["cantidad"];
-                $array_recepcions[] = [
-                    "ingreso_producto_id" => $ingreso_producto->id,
-                    "ingreso_detalle_id" => $detalle["id"],
-                    "sucursal_id" => $sucursal->id,
-                    "producto_id" => $detalle["producto_id"],
-                    "cantidad" => $recepcion["cantidad"],
-                    "tipo" => "FALTANTE",
-                    "fecha" => $fecha_actual,
-                    "hora" => $hora_actual,
-                    "user_id" => Auth::user()->id,
-                ];
-            }
 
-            $ingreso_detalle = IngresoDetalle::findOrFail($detalle["id"]);
-            $total_repuesto = $total_verificado + (float)$ingreso_detalle->repuesto;
+                $sucursal = Sucursal::findOrFail(
+                    $recepcion['sucursal_id']
+                );
 
-            $total_verificado = (float)$ingreso_detalle->verificado + (float)$total_repuesto;
-            $total_faltantes = (float)$ingreso_detalle->cantidad - (float)$total_verificado;
-            $total_faltantes = number_format($total_faltantes, 2, ".", "");
+                $costo = round(
+                    (float) (
+                        ($recepcion['costo'] ?? '') !== ''
+                        ? $recepcion['costo']
+                        : $ingreso_detalle->costo
+                    ),
+                    2
+                );
 
-            $dato_ingreso_detalle = [
-                "faltantes" => $total_faltantes,
-                "repuesto" => $total_repuesto,
-                "observacion" => $item["observacion"] ?? NULL,
-                "cantidad_fisica" => $total_verificado,
-                "disponible" => $total_verificado - $detalle->cantidad_salida, // es posible que se vendieran algunas unidades
-            ];
-            if ((float)$total_faltantes > 0) {
-                $count_faltantes++;
-            }
+                if ($costo < 0) {
+                    throw new Exception(
+                        "El costo del producto {$producto->nombre} no es válido."
+                    );
+                }
 
-            // ACTUALIZAR CANTIDAD
-            $ingreso_detalle->update($dato_ingreso_detalle);
+                $fecha_vencimiento =
+                    $recepcion['fecha_vencimiento'] ?? null;
 
-            // REGISTRAR STOCKS
-            foreach ($array_recepcions as $recepcion) {
-                $ingreso_recepcion = IngresoRecepcion::create($recepcion);
+                $fecha_vencimiento =
+                    $fecha_vencimiento !== ''
+                    ? $fecha_vencimiento
+                    : null;
 
+                $subtotal = round($cantidad * $costo, 2);
+
+                $total_nuevo += $cantidad;
+
+                // Crear nuevo lote de inventario.
+                $ingreso_recepcion = IngresoRecepcion::create([
+                    'ingreso_producto_id' => $ingreso_producto->id,
+                    'ingreso_detalle_id' => $ingreso_detalle->id,
+                    'sucursal_id' => $sucursal->id,
+                    'producto_id' => $producto->id,
+
+                    'cantidad' => $cantidad,
+                    'cantidad_fisica' => $cantidad,
+                    'cantidad_salida' => 0,
+                    'disponible' => $cantidad,
+
+                    'costo' => $costo,
+                    'subtotal' => $subtotal,
+                    'fecha_vencimiento' => $fecha_vencimiento,
+
+                    'tipo' => 'FALTANTE',
+                    'fecha' => $fecha->format('Y-m-d'),
+                    'hora' => $fecha->format('H:i:s'),
+                    'user_id' => Auth::id(),
+                ]);
+
+                // Registrar Kardex con el costo del nuevo lote.
                 $this->kardex_producto_service->registrarMovimiento(
-                    $ingreso_recepcion->sucursal_id,
-                    "INGRESO DE PRODUCTO",
-                    "INGRESO",
+                    $sucursal->id,
+                    'INGRESO DE PRODUCTO',
+                    'INGRESO',
                     $ingreso_detalle->id,
                     $producto,
-                    $ingreso_recepcion->cantidad,
-                    $ingreso_detalle->costo,
+                    $cantidad,
+                    $costo,
                     $ingreso_producto->tipo_ingreso->nombre,
-                    "IngresoRecepcion",
+                    'IngresoRecepcion',
                     $ingreso_recepcion->id
                 );
             }
 
-            // HISTORIAL REPOSICIÓN faltantes
+            $total_nuevo = round($total_nuevo, 4);
+
+            if ($total_nuevo <= 0) {
+                continue;
+            }
+
+            // // No permitir recibir más de lo pendiente.
+            // if ($total_nuevo > $pendiente) {
+            //     throw new Exception(
+            //         "La cantidad asignada del producto {$producto->nombre} supera los {$pendiente} faltantes pendientes."
+            //     );
+            // }
+
+            // Calcular acumulados de faltantes.
+            $total_repuesto = round(
+                $total_repuesto_anterior + $total_nuevo,
+                4
+            );
+
+            $total_recibido = round(
+                $total_verificado + $total_repuesto,
+                4
+            );
+
+            $total_faltantes = max(
+                0,
+                round(
+                    (float) $ingreso_detalle->cantidad - $total_recibido,
+                    4
+                )
+            );
+
+            // Actualizar resumen de todos los lotes.
+            $recepciones = IngresoRecepcion::where(
+                'ingreso_detalle_id',
+                $ingreso_detalle->id
+            );
+
+            $cantidad_fisica = (clone $recepciones)
+                ->sum('cantidad_fisica');
+
+            $cantidad_salida = (clone $recepciones)
+                ->sum('cantidad_salida');
+
+            $disponible = (clone $recepciones)
+                ->sum('disponible');
+
+            $excedente = max(
+                0,
+                round($total_recibido - (float) $ingreso_detalle->cantidad, 4)
+            );
+
+            $subtotal_detalle = (clone $recepciones)
+                ->sum('subtotal');
+
+            $ingreso_detalle->update([
+                'faltantes' => $total_faltantes,
+                'repuesto' => $total_repuesto,
+
+                'cantidad_fisica' => $cantidad_fisica,
+                'cantidad_salida' => $cantidad_salida,
+                'disponible' => $disponible,
+                "excedente" => $excedente,
+
+                'subtotal' => $subtotal_detalle,
+
+                'estado_faltantes' => $total_faltantes > 0
+                    ? 'PENDIENTE'
+                    : 'COMPLETO',
+            ]);
+
+            // Registrar solamente la cantidad recibida en esta operación.
             $this->ingreso_faltante_service->crear([
-                "ingreso_producto_id" => $ingreso_detalle->ingreso_producto_id,
-                "ingreso_detalle_id" => $ingreso_detalle->id,
-                "cantidad" => $total_repuesto,
+                'ingreso_producto_id' => $ingreso_producto->id,
+                'ingreso_detalle_id' => $ingreso_detalle->id,
+                'cantidad' => $total_nuevo,
             ]);
         }
-        if ($count_faltantes == 0) {
-            // VOLVER A VERIFICAR POR CONSULTA
-            $count_faltantes = $ingreso_producto->ingreso_detalles_faltantes()->count();
-        }
-        $ingreso_producto->estado_faltantes = $count_faltantes > 0 ? 'PENDIENTE' : 'COMPLETO';
-        $ingreso_producto->save();
+
+        // Comprobar si todavía existen faltantes en otros productos.
+        $tiene_faltantes = IngresoDetalle::where(
+            'ingreso_producto_id',
+            $ingreso_producto->id
+        )
+            ->where('estado_faltantes', 'PENDIENTE')
+            ->exists();
+
+        // Actualizar importes de toda la orden.
+        $total_compra = round(
+            (float) IngresoRecepcion::where(
+                'ingreso_producto_id',
+                $ingreso_producto->id
+            )->sum('subtotal'),
+            2
+        );
+
+        $total_cancelado = round(
+            (float) $ingreso_producto->ingreso_metodos()->sum('monto'),
+            2
+        );
+
+        $ingreso_producto->update([
+            'total' => $total_compra,
+            'cancelado' => $total_cancelado,
+            'saldo' => round($total_compra - $total_cancelado, 2),
+
+            'estado_faltantes' => $tiene_faltantes
+                ? 'PENDIENTE'
+                : 'COMPLETO',
+        ]);
+
+        return $ingreso_producto;
     }
+
 
     /**
      * Actualizar ingreso_producto
@@ -402,6 +788,10 @@ class IngresoProductoService
      */
     public function actualizar(array $datos, IngresoProducto $ingreso_producto): IngresoProducto
     {
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
         $old_ingreso_producto = clone $ingreso_producto;
         $old_ingreso_producto->loadMissing(["ingreso_detalles"]);
         $ingreso_producto->update([
@@ -410,10 +800,12 @@ class IngresoProductoService
             "tipo_ingreso_id" => $datos["tipo_ingreso_id"],
             "proveedor_id" => $datos["proveedor_id"],
             "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
+            "tipo_compra" => $datos["tipo_compra"],
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? NULL,
             "total" => $datos["total"],
             "cancelado" => $datos["cancelado"],
             "saldo" => $datos["saldo"],
-            "user_id" => Auth::user()->id,
         ]);
 
         if (!$ingreso_producto->codigo) {

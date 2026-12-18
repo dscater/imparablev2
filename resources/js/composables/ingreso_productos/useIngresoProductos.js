@@ -1,5 +1,6 @@
 import { useForm } from "@inertiajs/vue3";
 import { onMounted, ref } from "vue";
+import { useDate } from "../useDate";
 
 export const useIngresoProductos = () => {
     const initialState = {
@@ -16,6 +17,8 @@ export const useIngresoProductos = () => {
         total_cancelado: 0,
         saldo: "",
         tipo_compra: "CRÉDITO",
+        fecha: useDate().getFechaActual(),
+        hora: useDate().getHoraActual(),
         fecha_registro: "",
         user_id: "",
         status: "",
@@ -23,6 +26,8 @@ export const useIngresoProductos = () => {
         ingreso_metodos_ids: [],
         metodos_eliminados: [],
         ingreso_detalles: [],
+        ingreso_detalles_pendientes: [],
+        ingreso_detalles_faltantes: [],
         ingreso_recepcions: [],
         eliminados_recepcions: [],
         eliminados: [],

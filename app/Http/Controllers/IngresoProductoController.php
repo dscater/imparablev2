@@ -194,7 +194,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('compra_pagos_' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('compra_pagos_' . $ingreso_producto->id . '.pdf');
     }
 
     public function eliminar_pago(IngresoPago $ingreso_pago): JsonResponse|Response
@@ -306,8 +306,10 @@ class IngresoProductoController extends Controller
         $fecha_ini = $request->input("fecha_ini", null);
         $fecha_fin = $request->input("fecha_fin", null);
 
-        $ingreso_productos = IngresoProducto::with(["sucursal", "sucursal", "tipo_ingreso", "proveedor", "ingreso_detalles.producto"])
-            ->where("estado_ingreso", "PENDIENTE");
+        $ingreso_productos = IngresoProducto::with(["sucursal", "tipo_ingreso", "proveedor", "ingreso_detalles.producto"])
+            ->whereHas("ingreso_detalles", function ($q) {
+                $q->where("estado_ingreso", "PENDIENTE");
+            });
 
         if ($sucursal_id && $sucursal_id != 'todos') {
             $ingreso_productos->where("sucursal_id", $sucursal_id);
@@ -318,10 +320,12 @@ class IngresoProductoController extends Controller
         }
 
         if ($fecha_ini && $fecha_fin) {
-            $ingreso_productos->whereBetween("fecha_registro", [$fecha_ini, $fecha_fin]);
+            $ingreso_productos->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
         }
 
-        $ingreso_productos = $ingreso_productos->get();
+        $ingreso_productos = $ingreso_productos
+            ->orderBy("id", "desc")
+            ->get();
         return response()->JSON($ingreso_productos);
     }
 
@@ -333,8 +337,10 @@ class IngresoProductoController extends Controller
         $fecha_ini = $request->input("fecha_ini", null);
         $fecha_fin = $request->input("fecha_fin", null);
 
-        $ingreso_productos = IngresoProducto::with(["sucursal", "sucursal", "tipo_ingreso", "proveedor", "ingreso_detalles.producto", "ingreso_detalles_faltantes"])
-            ->where("estado_faltantes", "PENDIENTE");
+        $ingreso_productos = IngresoProducto::with(["sucursal", "tipo_ingreso", "proveedor", "ingreso_detalles.producto"])
+            ->whereHas("ingreso_detalles", function ($q) {
+                $q->where("estado_faltantes", "PENDIENTE");
+            });
 
         if ($sucursal_id && $sucursal_id != 'todos') {
             $ingreso_productos->where("sucursal_id", $sucursal_id);
@@ -345,7 +351,7 @@ class IngresoProductoController extends Controller
         }
 
         if ($fecha_ini && $fecha_fin) {
-            $ingreso_productos->whereBetween("fecha_registro", [$fecha_ini, $fecha_fin]);
+            $ingreso_productos->whereBetween("fecha", [$fecha_ini, $fecha_fin]);
         }
 
         $ingreso_productos = $ingreso_productos->get();
@@ -362,7 +368,7 @@ class IngresoProductoController extends Controller
 
     public function verificacion_create(IngresoProducto $ingreso_producto)
     {
-        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "sucursal", "ingreso_detalles.producto", "ingreso_detalles.ingreso_recepcions"]);
+        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "sucursal", "ingreso_detalles_pendientes.producto", "ingreso_detalles_pendientes.ingreso_recepcions"]);
         return Inertia::render("Admin/IngresoProductos/VerificacionCreate", compact("ingreso_producto"));
     }
 
@@ -400,22 +406,31 @@ class IngresoProductoController extends Controller
 
     public function faltantes_create(IngresoProducto $ingreso_producto)
     {
-        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "sucursal"]);
+        $ingreso_producto->load([
+            'proveedor',
+            'sucursal',
+            'ingreso_detalles_faltantes.producto',
+        ]);
 
-        $ingreso_producto->ingreso_detalles = IngresoDetalle::with(["producto",  "ingreso_recepcions"])
-            ->where("ingreso_producto_id", $ingreso_producto->id)
-            ->where("faltantes", ">", 0)
-            ->get();
+        // En el formulario de registro no mostrar recepciones anteriores.
+        $ingreso_producto->ingreso_detalles_faltantes->each(function ($detalle) {
+            $detalle->setRelation(
+                'ingreso_recepcions_faltantes',
+                collect()
+            );
+        });
 
-        return Inertia::render("Admin/IngresoProductos/FaltantesCreate", compact("ingreso_producto"));
+        return Inertia::render(
+            'Admin/IngresoProductos/FaltantesCreate',
+            compact('ingreso_producto')
+        );
     }
     public function faltantes_edit(IngresoProducto $ingreso_producto)
     {
-        $ingreso_producto = $ingreso_producto->load(["proveedor", "sucursal", "sucursal"]);
-        $ingreso_producto->ingreso_detalles = IngresoDetalle::with(["producto", "ingreso_recepcions_faltantes", "ingreso_recepcions"])
-            ->where("ingreso_producto_id", $ingreso_producto->id)
-            ->where("faltantes", ">", 0)
-            ->get();
+        $ingreso_producto->load([
+            'ingreso_detalles_faltantes.producto',
+            'ingreso_detalles_faltantes.ingreso_recepcions_faltantes',
+        ]);
         return Inertia::render("Admin/IngresoProductos/FaltantesEdit", compact("ingreso_producto"));
     }
 
@@ -459,7 +474,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('orden_compra' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('orden_compra' . $ingreso_producto->id . '.pdf');
     }
 
     public function verificar_pdf(IngresoProducto $ingreso_producto)
@@ -472,7 +487,7 @@ class IngresoProductoController extends Controller
         $alto = $canvas->get_height();
         $ancho = $canvas->get_width();
         $canvas->page_text($ancho - 90, $alto - 25, "Página {PAGE_NUM} de {PAGE_COUNT}", null, 9, array(0, 0, 0));
-        return $pdf->stream('orden_compra_verificacion_' . $ingreso_producto->codigo . '.pdf');
+        return $pdf->stream('orden_compra_verificacion_' . $ingreso_producto->id . '.pdf');
     }
 
     public function edit(IngresoProducto $ingreso_producto): ResponseInertia

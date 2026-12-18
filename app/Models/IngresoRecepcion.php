@@ -12,6 +12,12 @@ class IngresoRecepcion extends Model
         "sucursal_id",
         "producto_id",
         "cantidad",
+        "cantidad_fisica", // Cantidad que ingresa al stock existente del lote
+        "cantidad_salida", // Cantidad salida del lote
+        "disponible", // Cantidad disponible del lote
+        "fecha_vencimiento",
+        "costo",
+        "subtotal",
         "tipo", // RECEPCION: lo que se recibio y distribuyo a los almacenes, FALTANTE: lo que se recibio segun faltantes de RECEPCION
         "fecha",
         "hora",

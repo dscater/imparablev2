@@ -31,6 +31,8 @@ class IngresoProductoUpdateRequest extends FormRequest
             "tipo_ingreso_id" => "required",
             "proveedor_id" => "required",
             "tipo_compra" => "required",
+            "fecha" => "required|date",
+            "hora" => "nullable",
             "descripcion" => "nullable",
             "total" => "required",
             "cancelado_efectivo" => "required|decimal:0,2|min:0",
@@ -65,6 +67,8 @@ class IngresoProductoUpdateRequest extends FormRequest
             "cancelado_qr.decimal" => "Debes ingresar un valor númerico de hasta 2 decimales",
             "cancelado_qr.min" => "Debes ingresar un valor númerico no puede ser menor :min",
             "saldo.required" => "No se encontró el saldo de la compra",
+            "fecha.required" => "Debes ingresar la fecha",
+            "fecha.date" => "Debes ingresar una fecha valida",
         ];
     }
 }

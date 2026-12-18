@@ -840,7 +840,7 @@ function obtenerAnchoMinimoColumna(column, index) {
 
     const labelWidth = label?.scrollWidth ?? label?.offsetWidth ?? 0;
 
-    const padding = Number(column.padding ?? 32);
+    const padding = Number(column.padding ?? 36);
 
     const titleWidth = labelWidth + padding;
 

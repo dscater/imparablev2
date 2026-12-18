@@ -282,6 +282,10 @@ details[open] .details-arrow {
     border-left: 4px solid var(--bgPrimary) !important;
 }
 
+.concept-row.concept-row-product {
+    grid-template-columns: 1fr;
+}
+
 .concept-row-service {
     border-left: 4px solid var(--bgInfo) !important;
 }

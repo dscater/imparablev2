@@ -10,7 +10,7 @@ const { getFechaActual } = useDate();
 const { props: props_page } = usePage();
 
 const props = defineProps({
-    almacens: {
+    sucursals: {
         type: Array,
         default: () => [],
     },
@@ -19,8 +19,8 @@ const props = defineProps({
 const { setIngresoProducto, limpiarIngresoProducto, form } =
     useIngresoProductos();
 
-// const listAlmacens = ref([]);
-const almacen_id = ref("todos");
+// const listSucursals = ref([]);
+const sucursal_id = ref("todos");
 const codigo = ref("");
 const fecha_ini = ref("");
 const fecha_fin = ref("");
@@ -30,7 +30,7 @@ const cargarIngresosFaltantes = () => {
     axios
         .get(route("ingreso_productos.lista_faltantes"), {
             params: {
-                almacen_id: almacen_id.value,
+                sucursal_id: sucursal_id.value,
                 codigo: codigo.value,
                 fecha_ini: fecha_ini.value,
                 fecha_fin: fecha_fin.value,
@@ -80,22 +80,22 @@ onBeforeMount(() => {
         </template>
         <div class="row mb-2">
             <div class="col-md-3 col-sm-12">
-                <span class="text-muted text-sm">Almacén</span>
+                <span class="text-muted text-sm">Sucursal</span>
                 <el-select
-                    v-model="almacen_id"
+                    v-model="sucursal_id"
                     class="el-select-input-group-right"
                     no-data-text="Sin datos"
                     no-match-text="Sin resultados"
-                    placeholder="Seleccionar Almacén"
+                    placeholder="Seleccionar Sucursal"
                     filterable
                     @change="cargarIngresosFaltantes"
                 >
-                    <el-option value="todos" label="Todos los almacenes" />
+                    <el-option value="todos" label="Todos los sucursales" />
                     <el-option
-                        v-for="item in almacens"
+                        v-for="item in sucursals"
                         :key="item.id"
                         :value="item.id"
-                        :label="`${item.nombre} ${item.sucursal ? ' - ' + item.sucursal.nombre : ''}`"
+                        :label="`${item.nombre}`"
                     ></el-option>
                 </el-select>
             </div>
@@ -232,10 +232,7 @@ onBeforeMount(() => {
                             >
                                 <div class="row">
                                     <div class="col-12 text-md">
-                                        {{
-                                            item.ingreso_detalles_faltantes
-                                                .length
-                                        }}
+                                        {{ item.ingreso_detalles.length }}
                                     </div>
                                     <div
                                         class="col-12 text-xs text-danger text-center"

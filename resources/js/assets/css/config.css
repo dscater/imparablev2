@@ -268,6 +268,10 @@ body .mi-table .mi-content-header thead tr th {
     background: var(--bgTableHeader);
     color: var(--textSecondary);
 }
+
+body .mi-table .mi-content-header thead tr th .accion {
+    margin-left: 0.3em;
+}
 body .mi-table thead.bg__danger tr th {
     color: var(--bgWhite);
     background-color: var(--bgDanger);

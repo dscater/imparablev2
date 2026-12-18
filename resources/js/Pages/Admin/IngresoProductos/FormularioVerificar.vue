@@ -95,9 +95,10 @@ const enviarFormulario = () => {
 
 const emits = defineEmits(["envio-formulario"]);
 
-const agregarAlmacen = (detalle) => {
-    console.log(detalle);
-    if (!detalle.ingreso_recepcions) detalle.ingreso_recepcions = [];
+const agregarSucursal = (detalle) => {
+    if (!detalle.ingreso_recepcions) {
+        detalle.ingreso_recepcions = [];
+    }
 
     detalle.ingreso_recepcions.push({
         id: 0,
@@ -105,38 +106,74 @@ const agregarAlmacen = (detalle) => {
         ingreso_detalle_id: detalle.id,
         sucursal_id: "",
         producto_id: detalle.producto_id,
+
         cantidad: 0,
+        cantidad_fisica: 0,
+        cantidad_salida: 0,
+        disponible: 0,
+
+        costo: detalle.costo ?? 0,
+        subtotal: 0,
         fecha_vencimiento: detalle.fecha_vencimiento ?? "",
+
         tipo: "RECEPCION",
     });
 };
 
+const calcularSubtotalRecepcion = (recepcion) => {
+    recepcion.subtotal = (
+        Number(recepcion.cantidad || 0) * Number(recepcion.costo || 0)
+    ).toFixed(2);
+
+    recepcion.cantidad_fisica = Number(recepcion.cantidad || 0);
+    recepcion.disponible = Number(recepcion.cantidad || 0);
+    recepcion.cantidad_salida = 0;
+};
+
 const totalesDetalles = computed(() => {
-    const totales = {};
-    form.ingreso_detalles.forEach((detalle, index) => {
-        const verificado = getTotalRecibidoDetalle(detalle);
-        totales[index] = {
-            solicitado: detalle.cantidad,
-            verificado: verificado,
-            faltantes: getFaltantesDetalle(detalle, verificado),
+    return form.ingreso_detalles_pendientes.map((detalle) => {
+        const solicitado = Number(detalle.cantidad) || 0;
+
+        const verificado = (detalle.ingreso_recepcions || []).reduce(
+            (total, recepcion) => {
+                return total + (Number(recepcion.cantidad) || 0);
+            },
+            0,
+        );
+
+        return {
+            solicitado,
+            verificado,
+            faltantes: Math.max(0, solicitado - verificado),
+            subtotal: (detalle.ingreso_recepcions || [])
+                .reduce((total, recepcion) => {
+                    return total + (Number(recepcion.subtotal) || 0);
+                }, 0)
+                .toFixed(2),
         };
     });
-    return totales;
 });
 
-const getTotalRecibidoDetalle = (detalle) => {
-    return detalle.ingreso_recepcions.reduce((acc, item) => {
-        return acc + Number(item.cantidad ?? 0);
-    }, 0);
+const getTotalVerificado = (detalle) => {
+    return (detalle.ingreso_recepcions ?? []).reduce(
+        (total, recepcion) => total + Number(recepcion.cantidad || 0),
+        0,
+    );
 };
 
-const getFaltantesDetalle = (detalle, verificado) => {
-    return parseFloat(
-        Number(detalle.cantidad) - Number(verificado ?? 0),
-    ).toFixed(2);
+const getResumenVerificacion = (detalle) => {
+    const solicitado = Number(detalle.cantidad || 0);
+    const recibido = getTotalVerificado(detalle);
+
+    return {
+        solicitado,
+        recibido,
+        faltantes: Math.max(0, solicitado - recibido),
+        excedente: Math.max(0, recibido - solicitado),
+    };
 };
 
-const quitarAlmacen = (detalle, index_recepcion) => {
+const quitarSucursal = (detalle, index_recepcion) => {
     if (detalle.ingreso_recepcions[index_recepcion].id != 0) {
         form.eliminados_recepcions.push(
             detalle.ingreso_recepcions[index_recepcion].id,
@@ -145,23 +182,23 @@ const quitarAlmacen = (detalle, index_recepcion) => {
     detalle.ingreso_recepcions.splice(index_recepcion, 1);
 };
 
-const listAlmacens = ref([]);
+const listSucursals = ref([]);
 
-const cargarAlmacens = async () => {
+const cargarSucursals = async () => {
     try {
         const res = await axios.get(route("sucursals.listado"), {
             params: {
                 activo: 1,
             },
         });
-        listAlmacens.value = res.data.sucursals;
+        listSucursals.value = res.data.sucursals;
     } catch (e) {
         console.log(e);
     } finally {
     }
 };
 onMounted(() => {
-    cargarAlmacens();
+    cargarSucursals();
 });
 </script>
 
@@ -169,13 +206,20 @@ onMounted(() => {
     <form @submit.prevent="enviarFormulario()">
         <div class="row">
             <div class="col-12">
-                <div class="card">
-                    <div class="card-body bg-dark text-white">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body bg-success-subtle pb-1 rounded">
                         <div class="row">
                             <div class="col-12">
-                                <span class="float-end text-sm"
+                                <h4
+                                    class="text-center text-danger fs-6 fw-bold"
+                                >
+                                    REGISTRANDO FALTANTES
+                                </h4>
+                            </div>
+                            <div class="col-12">
+                                <span class="float-end text-sm fw-bold"
                                     ><i class="fa fa-calendar-alt"></i>
-                                    {{ form.fecha_registro_t }}</span
+                                    {{ form.fecha_hora_t }}</span
                                 >
                                 <h4 class="text-primary fw-bold fs-5">
                                     <i class="fa fa-barcode"></i>
@@ -183,15 +227,15 @@ onMounted(() => {
                                 </h4>
                             </div>
                             <div class="col-12">
-                                <span class="float-end text-sm"
+                                <span class="float-end text-sm fw-bold"
                                     ><i class="fa fa-truck"></i>
                                     {{ form.proveedor?.nombre }}</span
                                 >
                                 <h4 class="fw-bold fs-5">
                                     <span class="txtActivo"
-                                        >Bs. {{ form.total }}</span
+                                        >Total Bs. {{ form.total }}</span
                                     >
-                                    <span class="text-white fw-normal"> |</span>
+                                    <span class="vr ms-1 h-100 bg1"></span>
                                     <span class="txtInactivo">
                                         Saldo Bs.
                                         {{ form.saldo }}
@@ -205,11 +249,13 @@ onMounted(() => {
             <div class="col-12">
                 <div
                     class="card mt-2"
-                    v-for="(detalle, index_detalle) in form.ingreso_detalles"
+                    v-for="(
+                        detalle, index_detalle
+                    ) in form.ingreso_detalles_pendientes"
                 >
-                    <div class="card-header bg2">
+                    <div class="card-header bg2 pt-1">
                         <div class="row g-1 align-items-center">
-                            <div class="col-3">
+                            <div class="col-6">
                                 <div class="row">
                                     <div class="col-12">
                                         <h4
@@ -220,71 +266,122 @@ onMounted(() => {
                                             {{ detalle.producto.codigo }}
                                         </h4>
                                     </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div
+                                    class="row g-2 text-white justify-content-end"
+                                >
                                     <div
-                                        class="col-12"
+                                        class="col-6"
                                         v-if="detalle.fecha_vencimiento"
                                     >
+                                        <label
+                                            ><i class="fa fa-calendar-day"></i>
+                                            Fecha de Vencimiento</label
+                                        >
+                                        <input
+                                            type="date"
+                                            class="form-control"
+                                            v-model="detalle.fecha_vencimiento"
+                                        />
+                                    </div>
+                                    <div class="col-6">
+                                        <label
+                                            ><i class="fa fa-money-bill"></i>
+                                            Costo Bs.</label
+                                        >
+                                        <input
+                                            class="form-control"
+                                            v-model="detalle.costo"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-1">
+                                    <div class="col-3">
                                         <div class="input-group">
-                                            <span class="input-group-text">
-                                                <i
-                                                    class="fa fa-calendar-day"
-                                                ></i>
+                                            <span
+                                                class="input-group-text fw-bold bgPrimary2 text-primary text-xs"
+                                            >
+                                                Solicitado:
                                             </span>
-                                            <input
-                                                type="date"
-                                                class="form-control"
-                                                v-model="
-                                                    detalle.fecha_vencimiento
+                                            <div
+                                                class="form-control bgPrimary2 text-primary fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].solicitado
                                                 "
-                                            />
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold bgActivo2 text-success text-xs"
+                                            >
+                                                Recibido:
+                                            </span>
+                                            <div
+                                                class="form-control bgActivo2 text-success fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].verificado
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold text-xs bgInactivo2 text-danger"
+                                            >
+                                                Faltantes:
+                                            </span>
+                                            <div
+                                                class="form-control bgInactivo2 text-danger fw-bold"
+                                                v-text="
+                                                    totalesDetalles[
+                                                        index_detalle
+                                                    ].faltantes
+                                                "
+                                            ></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-3">
+                                        <div class="input-group">
+                                            <span
+                                                class="input-group-text fw-bold text-xs bg-info-subtle text-info"
+                                            >
+                                                Excedente:
+                                            </span>
+                                            <div
+                                                class="form-control bg-info-subtle text-info fw-bold"
+                                            >
+                                                {{
+                                                    getResumenVerificacion(
+                                                        detalle,
+                                                    ).excedente
+                                                }}
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-3">
+
+                            <div class="col-12">
                                 <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold bgPrimary2 text-primary text-xs"
-                                    >
-                                        Solicitado:
+                                    <span class="input-group-text fw-bold">
+                                        Total Producto Bs.
                                     </span>
                                     <div
-                                        class="form-control bgPrimary2 text-primary fw-bold"
+                                        class="form-control fw-bold text-end text-success"
                                         v-text="
                                             totalesDetalles[index_detalle]
-                                                .solicitado
-                                        "
-                                    ></div>
-                                </div>
-                            </div>
-                            <div class="col-3">
-                                <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold bgActivo2 text-success text-xs"
-                                    >
-                                        Recibido:
-                                    </span>
-                                    <div
-                                        class="form-control bgActivo2 text-success fw-bold"
-                                        v-text="
-                                            totalesDetalles[index_detalle]
-                                                .verificado
-                                        "
-                                    ></div>
-                                </div>
-                            </div>
-                            <div class="col-3">
-                                <div class="input-group">
-                                    <span
-                                        class="input-group-text fw-bold text-xs bgInactivo2 text-danger"
-                                    >
-                                        Faltantes:
-                                    </span>
-                                    <div
-                                        class="form-control bgInactivo2 text-danger fw-bold"
-                                        v-text="
-                                            totalesDetalles[index_detalle]
-                                                .faltantes
+                                                .subtotal
                                         "
                                     ></div>
                                 </div>
@@ -310,7 +407,7 @@ onMounted(() => {
                                                         type="button"
                                                         class="text-danger btn fs-8 border-0 p-0"
                                                         @click="
-                                                            quitarAlmacen(
+                                                            quitarSucursal(
                                                                 detalle,
                                                                 index_recepcion,
                                                             )
@@ -324,7 +421,7 @@ onMounted(() => {
                                                 </div>
                                                 <div class="col-6">
                                                     <span
-                                                        class="fs-8 text-muted fw-normal"
+                                                        class="fs-8 text-muted"
                                                         >Sucursal</span
                                                     >
                                                     <el-select
@@ -332,14 +429,18 @@ onMounted(() => {
                                                             recepcion.sucursal_id
                                                         "
                                                         class="w-100"
-                                                        size="small"
                                                         no-data-text="Sin datos"
                                                         no-match-text="Sin resultados"
                                                         placeholder="Sucursal"
                                                         filterable
                                                     >
+                                                        <template #prefix>
+                                                            <i
+                                                                class="fa fa-building"
+                                                            ></i>
+                                                        </template>
                                                         <el-option
-                                                            v-for="sucursal in listAlmacens"
+                                                            v-for="sucursal in listSucursals"
                                                             :key="sucursal.id"
                                                             :value="sucursal.id"
                                                             :label="`${sucursal.nombre}`"
@@ -348,16 +449,87 @@ onMounted(() => {
                                                 </div>
                                                 <div class="col-6">
                                                     <span
-                                                        class="fs-8 text-muted fw-normal"
+                                                        class="fs-8 text-muted"
                                                         >Cantidad</span
                                                     >
                                                     <input
                                                         type="number"
-                                                        v-model="
+                                                        min="0"
+                                                        step="0.0001"
+                                                        v-model.number="
                                                             recepcion.cantidad
+                                                        "
+                                                        @input="
+                                                            calcularSubtotalRecepcion(
+                                                                recepcion,
+                                                            )
                                                         "
                                                         class="form-control form-control-sm"
                                                     />
+                                                </div>
+                                                <div class="col-12">
+                                                    <div
+                                                        class="row justify-content-end"
+                                                    >
+                                                        <div
+                                                            class="col-6"
+                                                            v-if="
+                                                                detalle.fecha_vencimiento
+                                                            "
+                                                        >
+                                                            <span
+                                                                class="fs-8 text-muted"
+                                                                >Vencimiento</span
+                                                            >
+                                                            <input
+                                                                type="date"
+                                                                v-model="
+                                                                    recepcion.fecha_vencimiento
+                                                                "
+                                                                class="form-control form-control-sm"
+                                                            />
+                                                        </div>
+                                                        <div class="col-6">
+                                                            <span
+                                                                class="fs-8 text-muted"
+                                                                >Costo Bs.</span
+                                                            >
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                step="0.01"
+                                                                v-model.number="
+                                                                    recepcion.costo
+                                                                "
+                                                                @input="
+                                                                    calcularSubtotalRecepcion(
+                                                                        recepcion,
+                                                                    )
+                                                                "
+                                                                class="form-control form-control-sm"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 mt-2">
+                                                    <div
+                                                        class="input-group input-group-sm"
+                                                    >
+                                                        <span
+                                                            class="input-group-text fw-bold"
+                                                        >
+                                                            Subtotal Bs.
+                                                        </span>
+                                                        <div
+                                                            class="form-control text-end fw-bold text-success"
+                                                            v-text="
+                                                                Number(
+                                                                    recepcion.subtotal ||
+                                                                        0,
+                                                                ).toFixed(2)
+                                                            "
+                                                        ></div>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -370,21 +542,22 @@ onMounted(() => {
                                     style="border-color: var(--bg7)"
                                 >
                                     <h4
-                                        class="text7 fs-6 fw-normal text-center p-2"
+                                        class="text-muted fs-8 fw-normal text-center p-2"
                                     >
-                                        <i class="fa fa-warehouse"></i><br />
-                                        No se agregó ningún almacén
+                                        <i class="fa fa-building"></i><br />
+                                        No se agregó ninguna Sucursal
                                     </h4>
                                 </div>
                             </template>
-                            <div class="col-6 my-2">
+                            <div class="col-sm-6 col-md-3 col-lg-3">
                                 <button
                                     type="button"
                                     class="agregar btn btn-outline-primary border h-100 w-100"
-                                    @click.prevent="agregarAlmacen(detalle)"
+                                    @click.prevent="agregarSucursal(detalle)"
                                 >
                                     <i class="fa fa-plus"></i><br />
                                     Agregar Sucursal
+                                    <i class="fa fa-building"></i>
                                 </button>
                             </div>
                         </div>

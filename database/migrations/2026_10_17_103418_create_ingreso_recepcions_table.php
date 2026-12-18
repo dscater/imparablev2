@@ -18,6 +18,12 @@ return new class extends Migration
             $table->unsignedBigInteger("sucursal_id");
             $table->unsignedBigInteger("producto_id");
             $table->double("cantidad", 8, 2);
+            $table->double("cantidad_fisica", 8, 2)->nullable(); // Cantidad que ingresa al stock
+            $table->double("cantidad_salida", 8, 2)->nullable()->default(0); // Cantidad salida del lote
+            $table->double("disponible", 8, 2)->nullable(); // Cantidad disponible del lote
+            $table->date("fecha_vencimiento")->nullable();
+            $table->decimal("costo", 24, 2);
+            $table->decimal("subtotal", 24, 2);
             $table->string("tipo"); // RECEPCION, FALTANTE
             $table->date("fecha")->nullable();
             $table->time("hora")->nullable();

@@ -223,6 +223,7 @@ const agregarProductoCompra = async (item) => {
                 tipo_ingreso_id: tipo_ingreso_id,
                 producto: producto,
                 producto_id: producto.id,
+                fecha_vencimiento: "",
                 cantidad: cantidad,
                 costo: costo,
                 subtotal: subtotal.toFixed(2),
@@ -407,7 +408,7 @@ onMounted(() => {
                             style="
                                 background: linear-gradient(
                                     135deg,
-                                    var(--bgInfo),
+                                    var(--bg1),
                                     var(--bg2)
                                 );
                             "
@@ -734,8 +735,8 @@ onMounted(() => {
                             style="
                                 background: linear-gradient(
                                     135deg,
-                                    var(--bgInfo),
-                                    var(--bg2)
+                                    var(--bg2),
+                                    var(--bg1)
                                 );
                             "
                         >
@@ -743,7 +744,7 @@ onMounted(() => {
                                 <div class="col-12">
                                     <h4 class="card-title text-white pt-1">
                                         <i class="fa fa-clipboard-check"></i>
-                                        Datos de la compra
+                                        Datos del pedido
                                     </h4>
                                     <div
                                         class="float-end badge section-summary-value rounded-circle fs-6"
@@ -770,6 +771,44 @@ onMounted(() => {
                                             {{ form.errors?.codigo }}
                                         </li>
                                     </ul>
+                                </div>
+                                <div class="col-md-12 mt-2">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <label class="required"
+                                                >Fecha</label
+                                            >
+                                            <input
+                                                type="date"
+                                                class="form-control"
+                                                v-model="form.fecha"
+                                            />
+                                            <ul
+                                                v-if="form.errors?.fecha"
+                                                class="d-block text-danger list-unstyled"
+                                            >
+                                                <li class="parsley-required">
+                                                    {{ form.errors?.fecha }}
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="">Hora</label>
+                                            <input
+                                                type="time"
+                                                class="form-control"
+                                                v-model="form.hora"
+                                            />
+                                            <ul
+                                                v-if="form.errors?.hora"
+                                                class="d-block text-danger list-unstyled"
+                                            >
+                                                <li class="parsley-required">
+                                                    {{ form.errors?.hora }}
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="col-md-6 mt-2">
                                     <label class="required">Proveedor</label>
@@ -1031,6 +1070,12 @@ onMounted(() => {
                                             >
                                                 <span
                                                     class="d-flex align-items-center gap-2 text-success small fw-semibold"
+                                                    :class="{
+                                                        'text-success':
+                                                            item.fecha_vencimiento,
+                                                        'text-danger':
+                                                            !item.fecha_vencimiento,
+                                                    }"
                                                     ><i
                                                         class="fas fa-calendar-day"
                                                     ></i
@@ -1058,15 +1103,14 @@ onMounted(() => {
                                                 ></span>
                                             </summary>
                                             <div
-                                                class="plan-assignment-body mt-2 p-2 pt-0 rounded"
+                                                class="plan-assignment-body p-0 rounded"
                                             >
-                                                <!-- FUTURO: reemplazar por las asignaciones reales -->
                                                 <div
-                                                    class="row g-2 align-items-center"
+                                                    class="row g-0 align-items-center"
                                                 >
-                                                    <div class="col-12 pt-2">
+                                                    <div class="col-12 p-0">
                                                         <div
-                                                            class="input-group"
+                                                            class="input-group input-group-sm"
                                                         >
                                                             <input
                                                                 type="date"
@@ -1075,23 +1119,19 @@ onMounted(() => {
                                                                     item.fecha_vencimiento
                                                                 "
                                                             />
-                                                            <div
-                                                                class="input-group-append"
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-secondary btn-sm text-xs"
+                                                                @click="
+                                                                    limpiarFecha(
+                                                                        index,
+                                                                    )
+                                                                "
                                                             >
-                                                                <button
-                                                                    type="button"
-                                                                    class="btn btn-secondary btn-sm text-xs border-0 rounded-0"
-                                                                    @click="
-                                                                        limpiarFecha(
-                                                                            index,
-                                                                        )
-                                                                    "
-                                                                >
-                                                                    <i
-                                                                        class="fa fa-times"
-                                                                    ></i>
-                                                                </button>
-                                                            </div>
+                                                                <i
+                                                                    class="fa fa-sync"
+                                                                ></i>
+                                                            </button>
                                                         </div>
                                                     </div>
                                                 </div>

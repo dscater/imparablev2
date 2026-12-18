@@ -22,6 +22,8 @@ return new class extends Migration
             $table->decimal("cancelado", 24, 2)->default(0);
             $table->decimal("saldo", 24, 2)->default(0);
             $table->string("tipo_compra"); //CONTADO, CRÉDITO
+            $table->date("fecha")->nullable();
+            $table->time("hora")->nullable();
             $table->date("fecha_registro")->nullable();
             $table->unsignedBigInteger("user_id");
             $table->string("estado_ingreso")->default("PENDIENTE"); //PENDIENTE, VERIFICADO

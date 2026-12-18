@@ -22,7 +22,7 @@ const headers = [
         width: "4%",
     },
     {
-        label: "ALMACÉN-SUCURSAL",
+        label: "SUCURSAL",
         key: "ubicacion",
         sortable: true,
     },
@@ -49,6 +49,11 @@ const headers = [
     {
         label: "VERIFICADO / FALTANTES",
         key: "estado",
+        sortable: true,
+    },
+    {
+        label: "FECHA",
+        key: "fecha",
         sortable: true,
     },
     {
@@ -222,11 +227,10 @@ function tablaConError() {
                             @ready="tablaPreparada"
                             @load-error="tablaConError"
                         >
+                            <template #fecha="{ item }">
+                                <span class="">{{ item.fecha_hora_t }}</span>
+                            </template>
                             <template #ubicacion="{ item }">
-                                <span class="text-dark text-sm">{{
-                                    item.almacen?.nombre
-                                }}</span>
-                                -
                                 <span class="text-dark text-sm">{{
                                     item.sucursal?.nombre
                                 }}</span>

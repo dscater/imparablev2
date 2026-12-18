@@ -25,9 +25,12 @@ return new class extends Migration
             $table->double("cantidad_fisica", 8, 2)->nullable(); // Cantidad que ingresa al stock
             $table->double("cantidad_salida", 8, 2)->nullable(); // Cantidad salida del lote
             $table->double("disponible", 8, 2)->nullable(); // Cantidad disponible del lote
+            $table->double("excedente", 8, 2)->nullable(); // Cantidad disponible del lote
             $table->date("fecha_vencimiento")->nullable();
             $table->decimal("costo", 24, 2);
             $table->decimal("subtotal", 24, 2);
+            $table->string("estado_ingreso")->default("PENDIENTE"); //PENDIENTE, VERIFICADO
+            $table->string("estado_faltantes")->nullable()->default(NULL); //NULL, SIN FALTANTES, PENDIENTE, COMPLETO 
             $table->timestamps();
 
             $table->foreign("sucursal_id")->on("sucursales")->references("id");

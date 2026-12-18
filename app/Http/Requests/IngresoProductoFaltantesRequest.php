@@ -29,7 +29,7 @@ class IngresoProductoFaltantesRequest extends FormRequest
             "total" => "required",
             // "total_cancelado" => "required",
             "saldo" => "required",
-            "ingreso_detalles" => ["required", new IngresoDetalleFaltantesRule()],
+            "ingreso_detalles_faltantes" => ["required", new IngresoDetalleFaltantesRule($this->ingreso_producto->id)],
         ];
     }
 
