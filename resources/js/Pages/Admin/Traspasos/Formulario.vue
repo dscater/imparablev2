@@ -1,12 +1,13 @@
 <script setup>
-// TOAST
+import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue";
 import { toast } from "vue3-toastify";
 import "vue3-toastify/dist/index.css";
-import { watch, ref, computed, onMounted, nextTick } from "vue";
 import MiPaginacion from "@/Components/MiPaginacion.vue";
+
 const props = defineProps({
     form: {
         type: Object,
+        required: true,
     },
     sucursals: {
         type: Array,
@@ -14,164 +15,135 @@ const props = defineProps({
     },
 });
 
-const enviando = ref(false);
+const emits = defineEmits(["envio-formulario"]);
+
 const form = props.form;
+
+const enviando = ref(false);
+const loadingLista = ref(false);
+
+const sucursal_origen_id = ref("");
+const sucursal_destino_id = ref("");
+const producto_id = ref("");
+
+const categoria_id = ref("todos");
+const marca_id = ref("todos");
+
+const listLotesProductoSucursal = ref([]);
+const listProductos = ref([]);
+
+const cargandoProductos = ref(false);
+const currentPage = ref(1);
+const perPage = ref(24);
+const total_registros = ref(0);
+
+let temporizadorProductos = null;
+let ultimaBusqueda = 0;
+let temporizadorFiltros = null;
 
 const textBtn = computed(() => {
     if (enviando.value) {
         return `<i class="fa fa-spin fa-spinner"></i> Enviando...`;
     }
-    if (form.id == 0) {
-        return `<i class="fa fa-save"></i> Registrar Traspaso`;
-    }
-    return `<i class="fa fa-edit"></i> Actualizar`;
+
+    return form.id == 0
+        ? `<i class="fa fa-save"></i> Registrar Traspaso`
+        : `<i class="fa fa-edit"></i> Actualizar`;
 });
 
-const enviarFormulario = () => {
-    enviando.value = true;
-    form.sucursal_origen_id = sucursal_origen_id.value;
-    form.sucursal_destino_id = sucursal_destino_id.value;
-    let url =
-        form.id == 0
-            ? route("traspasos.store")
-            : route("traspasos.update", form.id);
-
-    form.post(url, {
-        preserveScroll: true,
-        forceFormData: true,
-        onSuccess: (response) => {
-            console.log("correcto");
-            const success =
-                response.props.flash.success ?? "Proceso realizado con éxito";
-            const url_blank = response.props.url_blank ?? null;
-            Swal.fire({
-                icon: "success",
-                title: "Correcto",
-                html: `<strong>${success}</strong>`,
-                confirmButtonText: `Aceptar`,
-                customClass: {
-                    confirmButton: "btn-alert-success",
-                },
-            });
-
-            if (url_blank) {
-                window.open(url_blank, "_blank");
-            }
-
-            cargarLotesProductoSucursal();
-            emits("envio-formulario");
-        },
-        onError: (err, code) => {
-            console.log(code ?? "");
-            if (Object.keys(form.errors).length > 0) {
-                const errores = Object.values(form.errors)
-                    .map((error) => `<li>${error}</li>`)
-                    .join("");
-
-                Swal.fire({
-                    icon: "error",
-                    title: "Errores de validación",
-                    html: `
-                <p>Existen errores en el formulario:</p>
-                <ul style="text-align:left;">
-                    ${errores}
-                </ul>
-            `,
-                    confirmButtonText: "Aceptar",
-                    customClass: {
-                        confirmButton: "btn-error",
-                    },
-                });
-            } else {
-                Swal.fire({
-                    icon: "error",
-                    title: "Error",
-                    text: "Ocurrió un error inesperado, contacte con el administrador.",
-                    confirmButtonText: "Aceptar",
-                    customClass: {
-                        confirmButton: "btn-error",
-                    },
-                });
-            }
-        },
-        onFinish: () => {
-            enviando.value = false;
-        },
-    });
-};
-
-const emits = defineEmits(["envio-formulario"]);
-
-// const listSucursals = ref([]);
+// Sucursales disponibles como destino.
 const listSucursalsDestino = computed(() => {
-    sucursal_destino_id.value = "";
-    if (!props.sucursals) return [];
     return props.sucursals.filter(
         (item) => item.id != sucursal_origen_id.value,
     );
 });
-const tipo_traspaso_id_default = ref("");
-const listLotesProductoSucursal = ref([]);
-const loadingLista = ref(true);
-const sucursal_origen_id = ref("");
-const sucursal_destino_id = ref("");
-const categoria_id = ref("todos");
-const marca_id = ref("todos");
-const producto_id = ref("");
-const currentPage = ref(1);
-const perPage = ref(24);
-const total_registros = ref(0);
-const cambioDePagina = async (value) => {
-    loadingLista.value = true;
-    currentPage.value = value;
+
+// No modificar refs dentro de un computed.
+watch(sucursal_origen_id, (nuevoValor, anteriorValor) => {
+    if (nuevoValor !== anteriorValor) {
+        sucursal_destino_id.value = "";
+        currentPage.value = 1;
+        listLotesProductoSucursal.value = [];
+        cargarLotesProductoSucursal();
+    }
+});
+
+// Cambiar sucursal destino no afecta los lotes de origen.
+const detectarCambioSelect = () => {
+    currentPage.value = 1;
+    cargarLotesProductoSucursal();
 };
 
-const cargarLotesProductoSucursal = async () => {
-    loadingLista.value = true;
-    listLotesProductoSucursal.value = [];
+const cambioDePagina = (value) => {
+    currentPage.value = value;
+    cargarLotesProductoSucursal();
+};
 
-    if (producto_id.value == "" || sucursal_origen_id.value == "") {
-        loadingLista.value = false;
+// Cargar recepciones individuales, no IngresoDetalle agrupados.
+const cargarLotesProductoSucursal = async () => {
+    if (!producto_id.value || !sucursal_origen_id.value) {
+        listLotesProductoSucursal.value = [];
+        total_registros.value = 0;
         return;
     }
 
-    axios
-        .get(route("producto_sucursals.getLotesProductoSucursal"), {
-            params: {
-                sucursal_id: sucursal_origen_id.value,
-                producto_id: producto_id.value,
-                categoria_id: categoria_id.value,
-                marca_id: marca_id.value,
-                disponibles: true,
-                page: currentPage.value,
-                per_page: perPage.value,
+    loadingLista.value = true;
+
+    try {
+        const response = await axios.get(
+            route("producto_sucursals.getLotesProductoSucursal"),
+            {
+                params: {
+                    sucursal_id: sucursal_origen_id.value,
+                    producto_id: producto_id.value,
+                    categoria_id: categoria_id.value,
+                    marca_id: marca_id.value,
+                    disponibles: true,
+                    page: currentPage.value,
+                    per_page: perPage.value,
+                },
             },
-        })
-        .then((response) => {
-            listLotesProductoSucursal.value = response.data.data.map(
-                (item) => ({
-                    ...item,
-                    cantidad_traspaso: 1,
-                    disponible_aux: Number(item.disponible),
-                }),
+        );
+
+        listLotesProductoSucursal.value = response.data.data.map((item) => ({
+            ...item,
+
+            // La PK debe ser IngresoRecepcion.id.
+            ingreso_recepcion_id: item.ingreso_recepcion_id ?? item.id,
+
+            cantidad_traspaso: 1,
+            disponible_aux: Number(item.disponible),
+            disponible: Number(item.disponible),
+        }));
+
+        total_registros.value = response.data.total;
+
+        // Si estamos editando, reflejar las cantidades que ya están
+        // seleccionadas en el formulario.
+        listLotesProductoSucursal.value.forEach((lote) => {
+            const detalleExistente = form.traspaso_detalles.find(
+                (detalle) =>
+                    Number(detalle.ingreso_recepcion_id) ===
+                    Number(lote.ingreso_recepcion_id),
             );
 
-            total_registros.value = response.data.total;
-        })
-        .catch((error) => {
-            console.error("Error al cargar lotes:", error);
-            listLotesProductoSucursal.value = [];
-            total_registros.value = 0;
-        })
-        .finally(() => {
-            loadingLista.value = false;
+            if (detalleExistente) {
+                lote.disponible =
+                    lote.disponible_aux - Number(detalleExistente.cantidad);
+            }
         });
-};
-const listProductos = ref([]);
-const cargandoProductos = ref(false);
-let temporizadorProductos = null;
-let ultimaBusqueda = 0;
+    } catch (error) {
+        console.error("Error al cargar recepciones:", error);
+        listLotesProductoSucursal.value = [];
+        total_registros.value = 0;
 
+        toast.error("No se pudieron cargar los lotes disponibles");
+    } finally {
+        loadingLista.value = false;
+    }
+};
+
+// Búsqueda remota de productos.
 const buscarProductos = (texto) => {
     clearTimeout(temporizadorProductos);
 
@@ -189,10 +161,12 @@ const buscarProductos = (texto) => {
 
         try {
             const response = await axios.get(route("productos.buscar"), {
-                params: { q: busqueda, tipo: "PRODUCTO" },
+                params: {
+                    q: busqueda,
+                    tipo: "PRODUCTO",
+                },
             });
 
-            // Ignorar respuestas de búsquedas anteriores.
             if (peticion === ultimaBusqueda) {
                 listProductos.value = response.data;
             }
@@ -209,150 +183,255 @@ const buscarProductos = (texto) => {
     }, 300);
 };
 
-const detectarCambioSelect = () => {
-    currentPage.value = 1;
-    cargarLotesProductoSucursal();
-};
-
-const intervalNombre = ref(null);
-const filtrarNombres = () => {
-    clearInterval(intervalNombre.value);
-    intervalNombre.value = setTimeout(() => {
-        cargarLotesProductoSucursal();
-    }, 370);
-};
-
-const cargarListas = () => {};
-
+// Agregar una recepción al traspaso.
 const agregarProductoTraspaso = async (item) => {
     const disponible = Number(item.disponible);
     const cantidad = Number(item.cantidad_traspaso);
-    if (!disponible || disponible < cantidad) {
+    const recepcionId = Number(item.ingreso_recepcion_id);
+
+    if (!cantidad || cantidad <= 0) {
+        toast.error("Debe ingresar una cantidad válida");
+        return;
+    }
+
+    if (!recepcionId) {
+        toast.error(
+            "La recepción seleccionada no tiene un identificador válido",
+        );
+        return;
+    }
+
+    if (cantidad > disponible) {
         toast.error("Stock insuficiente para agregar el producto");
         return;
     }
 
-    if (!cantidad || cantidad <= 0) {
-        toast.error("Debe ingresar una cantidad valido");
-        return;
-    }
-
     try {
-        const resp = await axios.get(route("productos.show", item.producto_id));
-        const producto = resp.data;
+        const producto = (
+            await axios.get(route("productos.show", item.producto_id))
+        ).data;
 
+        // La misma recepción no debe duplicarse en el formulario.
         const indexExiste = form.traspaso_detalles.findIndex(
-            (elem) =>
-                elem.producto_id == producto.id &&
-                elem.ingreso_detalle_id == item.id,
+            (detalle) => Number(detalle.ingreso_recepcion_id) === recepcionId,
         );
-        // console.log(indexExiste);
+
         if (indexExiste < 0) {
-            // no existe
             form.traspaso_detalles.push({
                 id: 0,
-                traspaso_id: "",
-                ingreso_detalle_id: item.id,
-                ingreso_detalle: item,
+                traspaso_id: null,
+
+                // Referencia principal al lote físico.
+                ingreso_recepcion_id: recepcionId,
+
+                // Se conserva el detalle general como dato relacionado.
+                ingreso_detalle_id: item.ingreso_detalle_id ?? null,
+
+                ingreso_recepcion: item,
                 producto: producto,
                 producto_id: producto.id,
                 cantidad: cantidad,
             });
         } else {
-            // existe
-            const cantidadFila = form.traspaso_detalles[indexExiste].cantidad;
-            const nuevaCantidad =
-                parseFloat(cantidad) + parseFloat(cantidadFila);
+            const detalle = form.traspaso_detalles[indexExiste];
+            const nuevaCantidad = Number(detalle.cantidad) + cantidad;
 
-            form.traspaso_detalles[indexExiste].cantidad = nuevaCantidad;
+            if (nuevaCantidad > item.disponible_aux) {
+                toast.error("La cantidad acumulada supera el disponible");
+                return;
+            }
+
+            detalle.cantidad = nuevaCantidad;
         }
-        // console.log(item);
-        item.cantidad = 1;
-        toast.success("Producto Agregado!!!", { autoClose: 200 });
 
         item.disponible = disponible - cantidad;
-    } catch (e) {
-        console.log(e);
-        toast.error(
-            "Ocurrió un error al intentar agregar el producto; intente nuevamente",
-        );
+        item.cantidad_traspaso = 1;
+
+        toast.success("Recepción agregada al traspaso", {
+            autoClose: 200,
+        });
+    } catch (error) {
+        console.error(error);
+
+        toast.error("Ocurrió un error al intentar agregar el producto");
     }
 };
 
+// Modificar la cantidad de una recepción seleccionada.
 const detectarCambioFila = (item, index) => {
-    const cant = Number(item.cantidad);
-    if (!cant) {
+    const cantidad = Number(item.cantidad);
+    const recepcionId = Number(item.ingreso_recepcion_id);
+
+    const lote = listLotesProductoSucursal.value.find(
+        (elemento) => Number(elemento.ingreso_recepcion_id) === recepcionId,
+    );
+
+    if (!lote) return;
+
+    if (!cantidad || cantidad <= 0) {
+        form.traspaso_detalles[index].cantidad = 1;
+        lote.disponible = lote.disponible_aux - 1;
         return;
     }
 
-    recalcularStockActualCambioDetalle(item.ingreso_detalle_id, cant, index);
-    // const subtotal = cant * costo;
-    // form.traspaso_detalles[index].subtotal = subtotal.toFixed(2);
-};
+    if (cantidad > lote.disponible_aux) {
+        toast.error("Stock insuficiente para la cantidad ingresada");
 
-const quitarFila = (item, index) => {
-    const id = item.id;
-    if (id != 0) {
-        form.eliminados.push(id);
+        form.traspaso_detalles[index].cantidad = lote.disponible_aux;
+        lote.disponible = 0;
+        return;
     }
 
-    sumarDetalleEliminado(
-        item.ingreso_detalle_id,
-        Number(form.traspaso_detalles[index].cantidad),
-    );
+    lote.disponible = lote.disponible_aux - cantidad;
+};
+
+// Quitar una recepción del traspaso.
+const quitarFila = (item, index) => {
+    if (item.id != 0) {
+        form.eliminados.push(item.id);
+    }
+
+    sumarDetalleEliminado(item.ingreso_recepcion_id, Number(item.cantidad));
 
     form.traspaso_detalles.splice(index, 1);
-    toast.success("Se quitó el producto!!!", { autoClose: 200 });
+
+    toast.success("Se quitó la recepción", {
+        autoClose: 200,
+    });
 };
 
-const sumarDetalleEliminado = (ingreso_detalle_id, cantidad) => {
-    const item_sucursal_origen = listLotesProductoSucursal.value.find(
-        (elem) => elem.id == ingreso_detalle_id,
-    );
-    if (!item_sucursal_origen) return;
-    item_sucursal_origen.disponible =
-        Number(item_sucursal_origen.disponible) + Number(cantidad);
-};
-
-const recalcularStockActualCambioDetalle = (
-    ingreso_detalle_id,
-    cantidad,
-    index = null,
-) => {
-    const item_sucursal_origen = listLotesProductoSucursal.value.find(
-        (elem) => elem.id == ingreso_detalle_id,
+// Restaurar el disponible de la recepción.
+const sumarDetalleEliminado = (ingreso_recepcion_id, cantidad) => {
+    const lote = listLotesProductoSucursal.value.find(
+        (item) =>
+            Number(item.ingreso_recepcion_id) === Number(ingreso_recepcion_id),
     );
 
-    if (!item_sucursal_origen) return;
-    if (index !== null) {
-        if (cantidad > item_sucursal_origen.disponible_aux) {
-            toast.error("Stock insuficiente para la cantidad ingresada");
-            form.traspaso_detalles[index].cantidad =
-                item_sucursal_origen.disponible_aux;
-            return;
-        }
-    }
-    item_sucursal_origen.disponible =
-        Number(item_sucursal_origen.disponible_aux) - Number(cantidad);
+    if (!lote) return;
+
+    lote.disponible = Math.min(
+        lote.disponible_aux,
+        Number(lote.disponible) + cantidad,
+    );
 };
 
+// Total de unidades del traspaso.
 const totalTraspaso = computed(() => {
-    if (!form?.traspaso_detalles) return 0;
     return form.traspaso_detalles.reduce((acc, item) => {
-        return acc + parseFloat(item.cantidad || 0);
+        return acc + Number(item.cantidad || 0);
     }, 0);
 });
 
-watch([totalTraspaso], () => {
-    form.cantidad = totalTraspaso.value;
+watch(totalTraspaso, (total) => {
+    form.cantidad = total;
 });
 
+// Enviar formulario.
+const enviarFormulario = () => {
+    if (enviando.value) return;
+
+    if (!sucursal_origen_id.value) {
+        toast.error("Seleccione la sucursal de origen");
+        return;
+    }
+
+    if (!sucursal_destino_id.value) {
+        toast.error("Seleccione la sucursal de destino");
+        return;
+    }
+
+    if (form.traspaso_detalles.length === 0) {
+        toast.error("Debe agregar al menos una recepción");
+        return;
+    }
+
+    enviando.value = true;
+
+    form.sucursal_origen_id = sucursal_origen_id.value;
+    form.sucursal_destino_id = sucursal_destino_id.value;
+
+    const url =
+        form.id == 0
+            ? route("traspasos.store")
+            : route("traspasos.update", form.id);
+
+    form.post(url, {
+        preserveScroll: true,
+        forceFormData: true,
+
+        onSuccess: (response) => {
+            const success =
+                response.props.flash?.success ??
+                response.props.flash?.bien ??
+                "Proceso realizado con éxito";
+
+            const url_blank = response.props.url_blank ?? null;
+
+            Swal.fire({
+                icon: "success",
+                title: "Correcto",
+                html: `<strong>${success}</strong>`,
+                confirmButtonText: "Aceptar",
+                customClass: {
+                    confirmButton: "btn-alert-success",
+                },
+            });
+
+            if (url_blank) {
+                window.open(url_blank, "_blank");
+            }
+
+            cargarLotesProductoSucursal();
+            emits("envio-formulario");
+        },
+
+        onError: () => {
+            if (Object.keys(form.errors).length > 0) {
+                const errores = Object.values(form.errors)
+                    .map((error) => `<li>${error}</li>`)
+                    .join("");
+
+                Swal.fire({
+                    icon: "error",
+                    title: "Errores de validación",
+                    html: `
+                        <p>Existen errores en el formulario:</p>
+                        <ul style="text-align:left;">${errores}</ul>
+                    `,
+                    confirmButtonText: "Aceptar",
+                    customClass: {
+                        confirmButton: "btn-error",
+                    },
+                });
+            } else {
+                Swal.fire({
+                    icon: "error",
+                    title: "Error",
+                    text: "Ocurrió un error inesperado.",
+                    confirmButtonText: "Aceptar",
+                    customClass: {
+                        confirmButton: "btn-error",
+                    },
+                });
+            }
+        },
+
+        onFinish: () => {
+            enviando.value = false;
+        },
+    });
+};
+
 onMounted(() => {
-    cargarListas();
     if (form.id != 0 && form.sucursal_origen_id) {
         sucursal_origen_id.value = form.sucursal_origen_id;
-        cargarLotesProductoSucursal();
+        sucursal_destino_id.value = form.sucursal_destino_id ?? "";
     }
+});
+
+onBeforeUnmount(() => {
+    clearTimeout(temporizadorProductos);
+    clearTimeout(temporizadorFiltros);
 });
 </script>
 
@@ -460,7 +539,7 @@ onMounted(() => {
                                         class="fa fa-spin fa-spinner fs-1 text-primary"
                                     ></i>
                                 </div>
-                                <div class="row" v-if="!loadingLista">
+                                <div class="row g-2" v-if="!loadingLista">
                                     <div
                                         class="col-12 col-lg-3 col-md-6"
                                         v-for="item in listLotesProductoSucursal"
@@ -470,43 +549,106 @@ onMounted(() => {
                                             <div class="card-body p-0">
                                                 <div class="row mx-0">
                                                     <div
-                                                        class="col-12 p-2 border-bottom fw-bold"
+                                                        class="col-12 p-2 border-bottom"
                                                     >
-                                                        <span class="text-xs"
-                                                            >Lote:
-                                                        </span>
-                                                        <span
-                                                            class="text2 text-lg"
+                                                        <div
+                                                            class="d-flex justify-content-between"
                                                         >
-                                                            {{
-                                                                item.codigo_ingreso
-                                                            }}
-                                                        </span>
+                                                            <span
+                                                                class="text-xs"
+                                                                >Código de
+                                                                ingreso</span
+                                                            >
+                                                            <span
+                                                                class="badge bg-primary"
+                                                            >
+                                                                {{
+                                                                    item.codigo_ingreso
+                                                                }}
+                                                            </span>
+                                                        </div>
+
+                                                        <div
+                                                            class="d-flex justify-content-between mt-1"
+                                                        >
+                                                            <span
+                                                                class="text-xs"
+                                                                >N.º de
+                                                                recepción</span
+                                                            >
+                                                            <strong
+                                                                class="text-primary"
+                                                            >
+                                                                #{{
+                                                                    item.ingreso_recepcion_id
+                                                                }}
+                                                            </strong>
+                                                        </div>
+
+                                                        <div
+                                                            class="d-flex justify-content-between mt-1"
+                                                        >
+                                                            <span
+                                                                class="text-xs"
+                                                                >Tipo</span
+                                                            >
+                                                            <span
+                                                                class="text-xs"
+                                                            >
+                                                                {{ item.tipo }}
+                                                            </span>
+                                                        </div>
+
+                                                        <div
+                                                            class="text-xs text-muted mt-1"
+                                                        >
+                                                            Fecha:
+                                                            {{ item.fecha }}
+                                                        </div>
                                                     </div>
                                                 </div>
+
                                                 <div class="row mx-0">
                                                     <div
-                                                        class="col-4 p-2 text-center text-md border-end"
+                                                        class="col-6 p-2 text-center border-end text-primary fw-bold"
                                                     >
                                                         {{ item.disponible }}
                                                         <br />
                                                         <span class="text-xs"
-                                                            >Disp.</span
+                                                            >Disponible</span
                                                         >
                                                     </div>
+
                                                     <div
-                                                        class="col-8 p-2 align-items-center d-flex"
+                                                        class="col-6 p-2 text-center fw-bold"
+                                                    >
+                                                        {{
+                                                            Number(
+                                                                item.costo,
+                                                            ).toFixed(2)
+                                                        }}
+                                                        <br />
+                                                        <span class="text-xs"
+                                                            >Costo Bs.</span
+                                                        >
+                                                    </div>
+
+                                                    <div
+                                                        class="col-12 border-top py-2"
                                                     >
                                                         <div
                                                             class="input-group"
                                                         >
                                                             <input
                                                                 type="number"
-                                                                v-model="
+                                                                min="0.01"
+                                                                step="0.01"
+                                                                v-model.number="
                                                                     item.cantidad_traspaso
                                                                 "
                                                                 class="form-control form-control-sm text-center"
                                                             />
+
                                                             <button
                                                                 type="button"
                                                                 class="btn btn-outline-primary btn-sm"
@@ -705,17 +847,17 @@ onMounted(() => {
                             <div
                                 class="item-producto"
                                 v-for="(item, index) in form.traspaso_detalles"
-                                :key="`${item.id}${item.codigo_ingreso}`"
+                                :key="item.ingreso_recepcion_id"
                             >
                                 <h4 class="fw-bold fs-7">
                                     {{ item.producto.nombre }}
-                                    <span
-                                        class="text2 text-md badge bg-primary-subtle"
-                                    >
-                                        {{
-                                            item.ingreso_detalle.codigo_ingreso
+
+                                    <span class="badge bg-primary p-1 text-xs">
+                                        Recepción #{{
+                                            item.ingreso_recepcion_id
                                         }}
                                     </span>
+
                                     <a
                                         href="#"
                                         class="float-end text-sm text-danger text-decoration-none"
@@ -724,21 +866,31 @@ onMounted(() => {
                                         <i class="fa fa-trash-alt"></i> Quitar
                                     </a>
                                 </h4>
+
                                 <div class="container-fluid">
                                     <div class="row">
                                         <div class="col-8 text-center">
                                             <div class="text-sm">
-                                                {{ item.ingreso_detalle.costo }}
+                                                Bs.
+                                                {{
+                                                    Number(
+                                                        item.ingreso_recepcion
+                                                            .costo,
+                                                    ).toFixed(2)
+                                                }}
                                             </div>
                                             <div class="text-xxs">
-                                                Costo Bs.
+                                                Costo unitario
                                             </div>
                                         </div>
+
                                         <div class="col-4">
                                             <input
                                                 type="number"
+                                                min="0.01"
+                                                step="0.01"
                                                 class="p-1 py-0 form-control text-xs text-center"
-                                                v-model="item.cantidad"
+                                                v-model.number="item.cantidad"
                                                 @change="
                                                     detectarCambioFila(
                                                         item,
@@ -752,7 +904,7 @@ onMounted(() => {
                                                     )
                                                 "
                                             />
-                                            <div class="text-xxs">Cant.</div>
+                                            <div class="text-xxs">Cantidad</div>
                                         </div>
                                     </div>
                                 </div>

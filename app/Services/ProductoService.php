@@ -24,6 +24,7 @@ use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use RuntimeException;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class ProductoService
 {
@@ -281,45 +282,84 @@ class ProductoService
         return true;
     }
 
-    public function incrementarStock(int $sucursal_id, int $producto_id, float $cantidad = 1)
-    {
-        $producto = ProductoSucursal::where("producto_id", $producto_id)
-            ->where("sucursal_id", $sucursal_id)
-            ->get()
-            ->first();
 
-        if (!$producto) {
-            $producto = ProductoSucursal::create([
-                "sucursal_id" => $sucursal_id,
-                "producto_id" => $producto_id,
-                "stock_actual" => 0,
-            ]);
+    public function incrementarStock(
+        int $sucursal_id,
+        int $producto_id,
+        float $cantidad = 1
+    ) {
+        if ($cantidad <= 0) {
+            throw new InvalidArgumentException(
+                'La cantidad debe ser mayor a cero.'
+            );
         }
 
-        $producto->stock_actual = (float)$producto->stock_actual + $cantidad;
+        // Garantizar que exista el registro.
+        ProductoSucursal::firstOrCreate(
+            [
+                'producto_id' => $producto_id,
+                'sucursal_id' => $sucursal_id,
+            ],
+            [
+                'stock_actual' => 0,
+            ]
+        );
+
+        // Bloquear el registro para evitar actualizaciones simultáneas.
+        $producto = ProductoSucursal::query()
+            ->where('producto_id', $producto_id)
+            ->where('sucursal_id', $sucursal_id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $producto->stock_actual =
+            (float) $producto->stock_actual + $cantidad;
+
         $producto->save();
 
-
-        // verificar notificacion
         $this->crearNotificacionStock($producto);
 
         return $producto;
     }
-    public function decrementarStock(int $sucursal_id, int $producto_id, float $cantidad = 1)
-    {
-        $producto = ProductoSucursal::where("producto_id", $producto_id)
-            ->where("sucursal_id", $sucursal_id)
-            ->get()
-            ->first();
-        // validar stock
-        if (!$this->verificaStock($sucursal_id, $producto_id, $cantidad)) {
-            throw new Exception("Stock insuficiente del producto " . $producto->producto->nombre . ", disponible " . $producto->stock_actual);
+
+    public function decrementarStock(
+        int $sucursal_id,
+        int $producto_id,
+        float $cantidad = 1
+    ) {
+        if ($cantidad <= 0) {
+            throw new InvalidArgumentException(
+                'La cantidad debe ser mayor a cero.'
+            );
         }
 
-        $producto->stock_actual = (float)$producto->stock_actual - $cantidad;
+        // Bloquear el registro de stock general.
+        $producto = ProductoSucursal::query()
+            ->where('producto_id', $producto_id)
+            ->where('sucursal_id', $sucursal_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$producto) {
+            throw new Exception(
+                'No existe stock registrado para este producto en la sucursal.'
+            );
+        }
+
+        $stockActual = (float) $producto->stock_actual;
+
+        if ($cantidad > $stockActual) {
+            throw new Exception(
+                'Stock insuficiente del producto ' .
+                    $producto->producto->nombre .
+                    ', disponible: ' . $stockActual
+            );
+        }
+
+        $producto->stock_actual = $stockActual - $cantidad;
+
         $producto->save();
 
-        // verificar notificacion
         $this->crearNotificacionStock($producto);
 
         return $producto;

@@ -10,6 +10,7 @@ class TraspasoDetalle extends Model
         "traspaso_id",
         "ingreso_detalle_id",
         "ingreso_recepcion_id",
+        "ingreso_recepcion_destino_id",
         "producto_id",
         "cantidad",
         "cantidad_recibida",
@@ -30,6 +31,11 @@ class TraspasoDetalle extends Model
     public function ingreso_recepcion()
     {
         return $this->belongsTo(IngresoRecepcion::class, 'ingreso_recepcion_id');
+    }
+
+    public function ingreso_recepcion_destino()
+    {
+        return $this->belongsTo(IngresoRecepcion::class, 'ingreso_recepcion_destino_id');
     }
 
     public function producto()

@@ -196,6 +196,7 @@ class ProductoSucursalService
 
 
 
+
     public function listadoLotesPaginado(
         int $length,
         int $page,
@@ -214,11 +215,13 @@ class ProductoSucursalService
         $usuario = Auth::user();
 
         $columnasPermitidas = [
+            'lote' => 'ingreso_recepcions.id',
+            'lote_general' => 'ingreso_detalles.id',
             'codigo' => 'productos.codigo',
             'nombre' => 'productos.nombre',
-            'lote' => 'ingreso_detalles.id',
             'observacion' => 'ingreso_detalles.observacion',
             'tipo' => 'productos.tipo',
+            'tipo_recepcion' => 'ingreso_recepcions.tipo',
         ];
 
         $query = IngresoRecepcion::query()
@@ -246,143 +249,166 @@ class ProductoSucursalService
             )
 
             ->select([
-                // Identificación del lote original
-                'ingreso_detalles.id',
-                'ingreso_detalles.ingreso_producto_id',
-                'ingreso_detalles.tipo_ingreso_id',
-                'ingreso_detalles.producto_id',
 
-                // Sucursal donde se encuentra el lote
+                /*
+            |--------------------------------------------------------------------------
+            | Identificación del lote físico
+            |--------------------------------------------------------------------------
+            */
+
+                'ingreso_recepcions.id as ingreso_recepcion_id',
+
+                'ingreso_recepcions.ingreso_producto_id',
+
+                'ingreso_recepcions.ingreso_detalle_id',
+
                 'ingreso_recepcions.sucursal_id',
 
-                // Datos del lote original
-                'ingreso_detalles.cantidad',
+                'ingreso_recepcions.producto_id',
+
+                /*
+            |--------------------------------------------------------------------------
+            | Datos físicos del lote
+            |--------------------------------------------------------------------------
+            */
+
+                'ingreso_recepcions.cantidad',
+
+                'ingreso_recepcions.cantidad_fisica',
+
+                'ingreso_recepcions.cantidad_salida',
+
+                'ingreso_recepcions.disponible',
+
+                'ingreso_recepcions.costo',
+
+                'ingreso_recepcions.subtotal',
+
+                'ingreso_recepcions.fecha_vencimiento',
+
+                'ingreso_recepcions.tipo',
+
+                'ingreso_recepcions.tipo_origen',
+
+                'ingreso_recepcions.traspaso_detalle_id',
+
+                'ingreso_recepcions.fecha',
+
+                'ingreso_recepcions.hora',
+
+                /*
+            |--------------------------------------------------------------------------
+            | Datos del ingreso general
+            |--------------------------------------------------------------------------
+            */
+
+                'ingreso_detalles.tipo_ingreso_id',
+
+                'ingreso_detalles.cantidad as cantidad_solicitada',
+
                 'ingreso_detalles.verificado',
+
                 'ingreso_detalles.faltantes',
+
                 'ingreso_detalles.repuesto',
+
                 'ingreso_detalles.observacion',
+
                 'ingreso_detalles.estado_ingreso',
 
-                // Cantidades acumuladas de las recepciones
-                DB::raw('SUM(ingreso_recepcions.cantidad_fisica) as cantidad_fisica'),
+                /*
+            |--------------------------------------------------------------------------
+            | Datos del producto
+            |--------------------------------------------------------------------------
+            */
 
-                DB::raw('SUM(ingreso_recepcions.cantidad_salida) as cantidad_salida'),
-
-                DB::raw('
-                SUM(ingreso_recepcions.cantidad_fisica)
-                -
-                SUM(ingreso_recepcions.cantidad_salida)
-                as disponible
-            '),
-
-                // Datos del producto
                 'productos.codigo',
+
                 'productos.nombre',
-                'productos.tipo',
+
+                'productos.tipo as tipo_producto',
+
                 'productos.categoria_id',
+
                 'productos.marca_id',
+
                 'productos.unidad_medida_id',
+
                 'productos.precio',
+
                 'productos.precio_compra',
+
                 'productos.imagen',
+
                 'productos.activo',
 
-                // Datos del ingreso
+                /*
+            |--------------------------------------------------------------------------
+            | Datos de la orden de ingreso
+            |--------------------------------------------------------------------------
+            */
+
                 'ingreso_productos.codigo as codigo_ingreso',
+
                 'ingreso_productos.sucursal_id as ingreso_sucursal_id',
 
-                // Datos económicos del lote
-                DB::raw('MAX(ingreso_recepcions.costo) as costo'),
-                DB::raw('MAX(ingreso_recepcions.fecha_vencimiento) as fecha_vencimiento'),
-            ])
-
-            /*
-        |--------------------------------------------------------------------------
-        | Filtros
-        |--------------------------------------------------------------------------
-        */
-
-            ->when(
-                !empty($sucursal_id) && $sucursal_id !== 'todos',
-                fn($q) => $q->where(
-                    'ingreso_recepcions.sucursal_id',
-                    $sucursal_id
-                )
-            )
-
-            ->when(
-                $usuario->tipo !== 'ADMINISTRACIÓN',
-                fn($q) => $q->where(
-                    'ingreso_recepcions.sucursal_id',
-                    $usuario->sucursal_id
-                )
-            )
-
-            ->when(
-                !empty($tipo) && $tipo !== 'todos',
-                fn($q) => $q->where('productos.tipo', $tipo)
-            )
-
-            ->when(
-                !empty($categoria_id) && $categoria_id !== 'todos',
-                fn($q) => $q->where(
-                    'productos.categoria_id',
-                    $categoria_id
-                )
-            )
-
-            ->when(
-                !empty($marca_id) && $marca_id !== 'todos',
-                fn($q) => $q->where(
-                    'productos.marca_id',
-                    $marca_id
-                )
-            )
-
-            ->when(
-                !empty($producto_id) && $producto_id !== 'todos',
-                fn($q) => $q->where(
-                    'ingreso_recepcions.producto_id',
-                    $producto_id
-                )
-            )
-
-            ->when(
-                $activo !== null,
-                fn($q) => $q->where('productos.activo', $activo)
-            )
-
-            /*
-        |--------------------------------------------------------------------------
-        | Agrupación por lote y sucursal
-        |--------------------------------------------------------------------------
-        */
-
-            ->groupBy([
-                'ingreso_detalles.id',
-                'ingreso_detalles.ingreso_producto_id',
-                'ingreso_detalles.tipo_ingreso_id',
-                'ingreso_detalles.producto_id',
-                'ingreso_detalles.cantidad',
-                'ingreso_detalles.verificado',
-                'ingreso_detalles.faltantes',
-                'ingreso_detalles.repuesto',
-                'ingreso_detalles.observacion',
-                'ingreso_detalles.estado_ingreso',
-                'ingreso_recepcions.sucursal_id',
-                'productos.codigo',
-                'productos.nombre',
-                'productos.tipo',
-                'productos.categoria_id',
-                'productos.marca_id',
-                'productos.unidad_medida_id',
-                'productos.precio',
-                'productos.precio_compra',
-                'productos.imagen',
-                'productos.activo',
-                'ingreso_productos.codigo',
-                'ingreso_productos.sucursal_id',
             ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Filtros
+    |--------------------------------------------------------------------------
+    */
+
+        $query->when(
+            !empty($sucursal_id) && $sucursal_id !== 'todos',
+            fn($q) => $q->where(
+                'ingreso_recepcions.sucursal_id',
+                $sucursal_id
+            )
+        );
+
+        $query->when(
+            $usuario->tipo !== 'ADMINISTRACIÓN',
+            fn($q) => $q->where(
+                'ingreso_recepcions.sucursal_id',
+                $usuario->sucursal_id
+            )
+        );
+
+        $query->when(
+            !empty($tipo) && $tipo !== 'todos',
+            fn($q) => $q->where('productos.tipo', $tipo)
+        );
+
+        $query->when(
+            !empty($categoria_id) && $categoria_id !== 'todos',
+            fn($q) => $q->where(
+                'productos.categoria_id',
+                $categoria_id
+            )
+        );
+
+        $query->when(
+            !empty($marca_id) && $marca_id !== 'todos',
+            fn($q) => $q->where(
+                'productos.marca_id',
+                $marca_id
+            )
+        );
+
+        $query->when(
+            !empty($producto_id) && $producto_id !== 'todos',
+            fn($q) => $q->where(
+                'ingreso_recepcions.producto_id',
+                $producto_id
+            )
+        );
+
+        $query->when(
+            $activo !== null,
+            fn($q) => $q->where('productos.activo', $activo)
+        );
 
         /*
     |--------------------------------------------------------------------------
@@ -391,19 +417,19 @@ class ProductoSucursalService
     */
 
         if ($soloDisponibles === true) {
-            $query->havingRaw('
-            SUM(ingreso_recepcions.cantidad_fisica)
-            -
-            SUM(ingreso_recepcions.cantidad_salida) > 0
-        ');
-        }
 
-        if ($soloDisponibles === false) {
-            $query->havingRaw('
-            SUM(ingreso_recepcions.cantidad_fisica)
-            -
-            SUM(ingreso_recepcions.cantidad_salida) <= 0
-        ');
+            $query->where(
+                'ingreso_recepcions.disponible',
+                '>',
+                0
+            );
+        } elseif ($soloDisponibles === false) {
+
+            $query->where(
+                'ingreso_recepcions.disponible',
+                '<=',
+                0
+            );
         }
 
         /*
@@ -413,13 +439,17 @@ class ProductoSucursalService
     */
 
         if (!empty(trim($search)) && !empty($columnsSerachLike)) {
+
             $query->where(function ($q) use (
                 $search,
                 $columnsSerachLike,
                 $columnasPermitidas
             ) {
+
                 foreach ($columnsSerachLike as $columna) {
+
                     if (isset($columnasPermitidas[$columna])) {
+
                         $q->orWhere(
                             $columnasPermitidas[$columna],
                             'LIKE',
@@ -436,17 +466,37 @@ class ProductoSucursalService
     |--------------------------------------------------------------------------
     */
 
+        $ordenamientosPermitidos = [
+            'lote' => 'ingreso_recepcions.id',
+            'codigo' => 'productos.codigo',
+            'nombre' => 'productos.nombre',
+            'cantidad' => 'ingreso_recepcions.cantidad',
+            'disponible' => 'ingreso_recepcions.disponible',
+            'costo' => 'ingreso_recepcions.costo',
+            'subtotal' => 'ingreso_recepcions.subtotal',
+            'fecha' => 'ingreso_recepcions.fecha',
+            'tipo' => 'ingreso_recepcions.tipo',
+        ];
+
         if (!empty($orderBy)) {
+
             foreach ($orderBy as $value) {
+
                 if (
                     isset($value[0], $value[1]) &&
+                    isset($ordenamientosPermitidos[$value[0]]) &&
                     in_array(strtolower($value[1]), ['asc', 'desc'], true)
                 ) {
-                    $query->orderBy($value[0], $value[1]);
+
+                    $query->orderBy(
+                        $ordenamientosPermitidos[$value[0]],
+                        strtolower($value[1])
+                    );
                 }
             }
         } else {
-            $query->orderByDesc('ingreso_detalles.id');
+
+            $query->orderByDesc('ingreso_recepcions.id');
         }
 
         return $query->paginate(
@@ -456,6 +506,7 @@ class ProductoSucursalService
             page: $page
         );
     }
+
     /**
      * Crear producto_sucursal
      *

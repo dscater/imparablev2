@@ -21,6 +21,7 @@ class TraspasoStoreRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
+
     public function rules(): array
     {
         return [
@@ -28,17 +29,68 @@ class TraspasoStoreRequest extends FormRequest
                 'required',
                 'date',
             ],
+
             'hora' => [
                 'required',
+                'date_format:H:i:s',
             ],
-            "sucursal_origen_id" => "required",
-            "sucursal_destino_id" => "required",
-            "codigo" => "nullable|unique:traspasos,codigo",
-            "cantidad" => "required",
-            "descripcion" => "required",
-            "traspaso_detalles" => ["required", new TraspasoDetalleRule()],
+
+            'sucursal_origen_id' => [
+                'required',
+                'exists:sucursals,id',
+            ],
+
+            'sucursal_destino_id' => [
+                'required',
+                'different:sucursal_origen_id',
+                'exists:sucursals,id',
+            ],
+
+            'codigo' => [
+                'nullable',
+                'string',
+                'unique:traspasos,codigo',
+            ],
+
+            'cantidad' => [
+                'required',
+                'numeric',
+                'gt:0',
+            ],
+
+            'descripcion' => [
+                'required',
+                'string',
+            ],
+
+            'traspaso_detalles' => [
+                'required',
+                'array',
+                'min:1',
+                new TraspasoDetalleRule(),
+            ],
+
+            'traspaso_detalles.*.ingreso_recepcion_id' => [
+                'required',
+                'integer',
+                'distinct',
+                'exists:ingreso_recepcions,id',
+            ],
+
+            'traspaso_detalles.*.producto_id' => [
+                'required',
+                'integer',
+                'exists:productos,id',
+            ],
+
+            'traspaso_detalles.*.cantidad' => [
+                'required',
+                'numeric',
+                'gt:0',
+            ],
         ];
     }
+
 
     public function messages()
     {

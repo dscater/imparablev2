@@ -211,9 +211,9 @@ onMounted(() => {
                         <div class="row">
                             <div class="col-12">
                                 <h4
-                                    class="text-center text-danger fs-6 fw-bold"
+                                    class="text-center text-success fs-6 fw-bold"
                                 >
-                                    REGISTRANDO FALTANTES
+                                    RECEPCIÓN DE PRODUCTOS
                                 </h4>
                             </div>
                             <div class="col-12">

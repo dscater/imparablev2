@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\DetalleOrden;
 use App\Models\IngresoDetalle;
 use App\Models\IngresoProducto;
+use App\Models\IngresoRecepcion;
 use App\Models\KardexProducto;
 use App\Models\Producto;
 use App\Models\ProductoSucursal;

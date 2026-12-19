@@ -13,22 +13,13 @@ class TraspasoDetalleRule implements ValidationRule
      *
      * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
-    public function validate(string $attribute, mixed $value, Closure $fail): void
-    {
-        if (!is_array($value)) {
-            $fail('Debes ingresar al menos 1 producto');
-            return;
-        }
-
-        foreach ($value as $index => $detalle) {
-            // cantidad
-            if ($detalle['cantidad'] === "" || $detalle['cantidad'] === null) {
-                $fail("La cantidad del producto " . ($index + 1) . " es obligatorio.");
-            }
-
-            if (!is_numeric($detalle['cantidad']) || $detalle['cantidad'] < 0) {
-                $fail("La cantidad del producto " . ($index + 1) . " debe ser mayor a 0.");
-            }
+    public function validate(
+        string $attribute,
+        mixed $value,
+        Closure $fail
+    ): void {
+        if (!is_array($value) || count($value) === 0) {
+            $fail('Debes ingresar al menos un producto.');
         }
     }
 }

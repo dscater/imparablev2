@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\IngresoDetalle;
+use App\Models\IngresoRecepcion;
 use App\Models\Sucursal;
 use App\Models\Producto;
 use App\Models\SalidaDetalle;
@@ -94,16 +95,30 @@ class SalidaProductoService
      */
     public function crear(array $datos): SalidaProducto
     {
-
         $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
 
         $user = Auth::user();
 
         /*
-        |--------------------------------------------------------------------------
-        | Registrar cabecera
-        |--------------------------------------------------------------------------
-        */
+    |--------------------------------------------------------------------------
+    | Validar total de detalles
+    |--------------------------------------------------------------------------
+    */
+
+        $totalDetalles = collect($datos["salida_detalles"])
+            ->sum(fn($item) => (float) $item["cantidad"]);
+
+        if (abs($totalDetalles - (float) $datos["cantidad"]) > 0.000001) {
+            throw new \Exception(
+                "El total de la salida no coincide con la suma de sus detalles."
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Registrar cabecera
+    |--------------------------------------------------------------------------
+    */
 
         $salidaProducto = SalidaProducto::create([
             "sucursal_id" => $sucursal->id,
@@ -116,102 +131,68 @@ class SalidaProductoService
         ]);
 
         /*
-        |--------------------------------------------------------------------------
-        | Registrar detalles y descontar inventario
-        |--------------------------------------------------------------------------
-        */
+    |--------------------------------------------------------------------------
+    | Registrar detalles y descontar inventario
+    |--------------------------------------------------------------------------
+    */
 
         foreach ($datos["salida_detalles"] as $item) {
 
-            $lote = null;
+            $cantidadSalida = (float) $item["cantidad"];
 
-            if (!empty($item["ingreso_detalle_id"])) {
-
-                // Bloquear el lote para evitar descuentos simultáneos.
-                $lote = IngresoDetalle::query()
-                    ->with('ingreso_producto')
-                    ->lockForUpdate()
-                    ->findOrFail($item["ingreso_detalle_id"]);
-
-                $cantidadSalida = (float) $item["cantidad"];
-
-                if ($lote->ingreso_producto->sucursal_id != $sucursal->id) {
-                    throw new \Exception(
-                        "El lote seleccionado no pertenece a la sucursal de la salida."
-                    );
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Validar stock
-                |--------------------------------------------------------------------------
-                */
-
-                if ((float) $lote->disponible < $cantidadSalida) {
-                    throw new \Exception(
-                        "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
-                    );
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Validar producto
-                |--------------------------------------------------------------------------
-                */
-
-                if ($lote->producto_id != $item["producto_id"]) {
-                    throw new \Exception(
-                        "El lote seleccionado no corresponde al producto indicado."
-                    );
-                }
-
-                /*
-                |--------------------------------------------------------------------------
-                | Actualizar lote
-                |--------------------------------------------------------------------------
-                */
-
-                $lote->update([
-                    'cantidad_salida' =>
-                    (float) $lote->cantidad_salida + $cantidadSalida,
-
-                    'disponible' =>
-                    (float) $lote->disponible - $cantidadSalida,
-                ]);
-            }
+            $recepcion = null;
 
             /*
+        |--------------------------------------------------------------------------
+        | Buscar y bloquear lote físico
+        |--------------------------------------------------------------------------
+        */
+
+            if (!empty($item["ingreso_recepcion_id"])) {
+
+                $recepcion = IngresoRecepcion::query()
+                    ->whereKey($item["ingreso_recepcion_id"])
+                    ->where("sucursal_id", $sucursal->id)
+                    ->where("producto_id", $item["producto_id"])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                /*
             |--------------------------------------------------------------------------
-            | Registrar detalle
+            | Validar stock
             |--------------------------------------------------------------------------
             */
 
-            $totalDetalles = collect($datos['salida_detalles'])
-                ->sum(fn($item) => (float) $item['cantidad']);
-
-            if (abs($totalDetalles - (float) $datos['cantidad']) > 0.000001) {
-                throw new \Exception(
-                    "El total de la salida no coincide con la suma de sus detalles."
-                );
+                if ((float) $recepcion->disponible < $cantidadSalida) {
+                    throw new \Exception(
+                        "Stock insuficiente en el lote seleccionado."
+                    );
+                }
             }
+
+            /*
+        |--------------------------------------------------------------------------
+        | Registrar detalle
+        |--------------------------------------------------------------------------
+        */
 
             $salidaDetalle = SalidaDetalle::create([
                 "salida_producto_id" => $salidaProducto->id,
                 "tipo_salida_id" => $item["tipo_salida_id"],
-                "ingreso_detalle_id" => $item["ingreso_detalle_id"] ?? null,
-                // "ingreso_recepcion_id" => $recepcion->id,
+                "ingreso_detalle_id" => $recepcion->ingreso_detalle_id ?? NULL,
+                "ingreso_recepcion_id" => $recepcion?->id,
                 "producto_id" => $item["producto_id"],
-                "cantidad" => $item["cantidad"],
+                "cantidad" => $cantidadSalida,
                 "observacion" => $item["observacion"] ?? null,
             ]);
 
             /*
-            |--------------------------------------------------------------------------
-            | Registrar Kardex
-            |--------------------------------------------------------------------------
-            */
+        |--------------------------------------------------------------------------
+        | Registrar Kardex
+        |--------------------------------------------------------------------------
+        */
 
-            if ($lote) {
+            if ($recepcion) {
 
                 $producto = Producto::findOrFail(
                     $salidaDetalle->producto_id
@@ -225,10 +206,10 @@ class SalidaProductoService
                     $salidaProducto->sucursal_id,
                     "SALIDA DE PRODUCTO",
                     "EGRESO",
-                    $lote->id,
+                    $recepcion->id,
                     $producto,
                     $cantidadSalida,
-                    $lote->costo,
+                    $recepcion->costo,
                     $tipoSalida->nombre,
                     "SalidaDetalle",
                     $salidaDetalle->id
@@ -237,10 +218,10 @@ class SalidaProductoService
         }
 
         /*
-        |--------------------------------------------------------------------------
-        | Registrar historial
-        |--------------------------------------------------------------------------
-        */
+    |--------------------------------------------------------------------------
+    | Registrar historial
+    |--------------------------------------------------------------------------
+    */
 
         $this->historialAccionService->registrarAccion(
             $this->modulo,
@@ -252,13 +233,13 @@ class SalidaProductoService
         );
 
         return $salidaProducto->load([
-            'salida_detalles.producto',
-            'salida_detalles.tipo_salida',
-            'sucursal',
-            'user',
+            "salida_detalles.producto",
+            "salida_detalles.tipo_salida",
+            "salida_detalles.ingreso_recepcion",
+            "sucursal",
+            "user",
         ]);
     }
-
     /**
      * Actualizar salida_producto
      *
