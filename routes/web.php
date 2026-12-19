@@ -393,6 +393,8 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
     Route::get("traspasos/paginado", [TraspasoController::class, 'paginado'])->name("traspasos.paginado");
     Route::get("traspasos/listado", [TraspasoController::class, 'listado'])->name("traspasos.listado");
     Route::get("traspasos/pdf/{traspaso}", [TraspasoController::class, 'pdf'])->name("traspasos.pdf");
+    Route::get("traspasos/vistaRecepcionar/{traspaso}", [TraspasoController::class, 'vistaRecepcionar'])->name("traspasos.vistaRecepcionar");
+    Route::post("traspasos/recepcionar/{traspaso}", [TraspasoController::class, 'recepcionar'])->name("traspasos.recepcionar");
     Route::resource("traspasos", TraspasoController::class)->only(
         ["index", "create", "store", "edit", "show", "update", "destroy"]
     );

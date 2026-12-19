@@ -24,11 +24,30 @@ class SalidaProductoStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "sucursal_id" => "required",
-            "tipo_salida_id" => "nullable",
-            "descripcion" => "nullable",
-            "cantidad" => "required",
-            "salida_detalles" => ["required", new SalidaDetalleRule()],
+            "sucursal_id" => [
+                "required",
+                "integer",
+                "exists:sucursals,id",
+            ],
+
+            "descripcion" => [
+                "nullable",
+                "string",
+                "max:500",
+            ],
+
+            "cantidad" => [
+                "required",
+                "numeric",
+                "min:0.01",
+            ],
+
+            "salida_detalles" => [
+                "required",
+                "array",
+                "min:1",
+                new SalidaDetalleRule(),
+            ],
         ];
     }
 

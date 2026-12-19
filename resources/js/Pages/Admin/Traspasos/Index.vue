@@ -21,18 +21,28 @@ const headers = [
         width: "4%",
     },
     {
-        label: "ORIGEN ALMACÉN-SUCURSAL",
+        label: "ORIGEN SUCURSAL",
         key: "ubicacion_origen",
         sortable: true,
     },
     {
-        label: "DESTINO ALMACÉN-SUCURSAL",
+        label: "DESTINO SUCURSAL",
         key: "ubicacion_destino",
         sortable: true,
     },
     {
         label: "CANTIDAD PRODUCTOS",
         key: "cantidad",
+        sortable: true,
+    },
+    {
+        label: "ESTADO",
+        key: "estado",
+        sortable: true,
+    },
+    {
+        label: "FECHA",
+        key: "fecha",
         sortable: true,
     },
     {
@@ -213,21 +223,18 @@ function tablaConError() {
                         >
                             <template #ubicacion_origen="{ item }">
                                 <span class="text-dark text-sm">{{
-                                    item.almacen_origen?.nombre
-                                }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
                                     item.sucursal_origen?.nombre
                                 }}</span>
                             </template>
                             <template #ubicacion_destino="{ item }">
                                 <span class="text-dark text-sm">{{
-                                    item.almacen_destino?.nombre
-                                }}</span>
-                                -
-                                <span class="text-dark text-sm">{{
                                     item.sucursal_destino?.nombre
                                 }}</span>
+                            </template>
+                            <template #fecha="{ item }">
+                                <span class="text-dark text-sm"
+                                    >{{ item.fecha }} {{ item.hora }}</span
+                                >
                             </template>
                             <template #user="{ item }">
                                 <span class=""
@@ -242,6 +249,34 @@ function tablaConError() {
                                 }}</span>
                             </template>
                             <template #accion="{ item }">
+                                <template
+                                    v-if="
+                                        item.estado == 'ENVIADO' &&
+                                        (props_page.auth?.user.permisos ==
+                                            '*' ||
+                                            props_page.auth?.user.permisos.includes(
+                                                'traspasos.recepcionar',
+                                            ))
+                                    "
+                                >
+                                    <el-tooltip
+                                        class="box-item"
+                                        effect="dark"
+                                        content="Recepcionar"
+                                        placement="left-start"
+                                    >
+                                        <Link
+                                            class="btn btn-info"
+                                            :href="
+                                                route(
+                                                    'traspasos.vistaRecepcionar',
+                                                    item.id,
+                                                )
+                                            "
+                                        >
+                                            <i class="fa fa-dolly"></i></Link
+                                    ></el-tooltip>
+                                </template>
                                 <template
                                     v-if="
                                         props_page.auth?.user.permisos == '*' ||

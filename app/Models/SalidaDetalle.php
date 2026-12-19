@@ -10,6 +10,7 @@ class SalidaDetalle extends Model
         "salida_producto_id",
         "tipo_salida_id",
         "ingreso_detalle_id",
+        "ingreso_recepcion_id",
         "producto_id",
         "cantidad",
         "observacion",
@@ -28,6 +29,11 @@ class SalidaDetalle extends Model
     public function ingreso_detalle()
     {
         return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
+    }
+
+    public function ingreso_recepcion()
+    {
+        return $this->belongsTo(IngresoRecepcion::class, 'ingreso_recepcion_id');
     }
 
     public function producto()

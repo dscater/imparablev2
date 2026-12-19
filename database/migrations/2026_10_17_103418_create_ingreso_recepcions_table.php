@@ -24,6 +24,8 @@ return new class extends Migration
             $table->date("fecha_vencimiento")->nullable();
             $table->decimal("costo", 24, 2);
             $table->decimal("subtotal", 24, 2);
+            $table->string("tipo_origen", 255)->default("INGRESO"); // INGRESO, TRASPASO
+            $table->unsignedBigInteger("traspaso_detalle_id")->nullable();
             $table->string("tipo"); // RECEPCION, FALTANTE
             $table->date("fecha")->nullable();
             $table->time("hora")->nullable();
@@ -34,6 +36,7 @@ return new class extends Migration
             $table->foreign("ingreso_detalle_id")->on("ingreso_detalles")->references("id");
             $table->foreign("sucursal_id")->on("sucursals")->references("id");
             $table->foreign("producto_id")->on("productos")->references("id");
+            $table->foreign("traspaso_detalle_id")->on("traspaso_detalles")->references("id");
             $table->foreign("user_id")->on("users")->references("id");
         });
     }

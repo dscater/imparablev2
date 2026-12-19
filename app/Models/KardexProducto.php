@@ -9,6 +9,7 @@ class KardexProducto extends Model
     protected $fillable = [
         "sucursal_id",
         "ingreso_detalle_id",
+        "ingreso_recepcion_id",
         "tipo_registro",
         "registro_id",
         "modulo",

@@ -29,8 +29,8 @@ const textBtn = computed(() => {
 
 const enviarFormulario = () => {
     enviando.value = true;
-    // form.sucursal_origen_id = sucursal_origen_id.value;
-    // form.sucursal_destino_id = sucursal_destino_id.value;
+    form.sucursal_origen_id = sucursal_origen_id.value;
+    form.sucursal_destino_id = sucursal_destino_id.value;
     let url =
         form.id == 0
             ? route("traspasos.store")
@@ -129,14 +129,16 @@ const cambioDePagina = async (value) => {
 const cargarLotesProductoSucursal = async () => {
     loadingLista.value = true;
     listLotesProductoSucursal.value = [];
-    if (producto_id.value == "" || form.sucursal_origen_id == "") {
+
+    if (producto_id.value == "" || sucursal_origen_id.value == "") {
         loadingLista.value = false;
         return;
     }
+
     axios
         .get(route("producto_sucursals.getLotesProductoSucursal"), {
             params: {
-                sucursal_id: form.sucursal_origen_id,
+                sucursal_id: sucursal_origen_id.value,
                 producto_id: producto_id.value,
                 categoria_id: categoria_id.value,
                 marca_id: marca_id.value,
@@ -146,17 +148,18 @@ const cargarLotesProductoSucursal = async () => {
             },
         })
         .then((response) => {
-            listLotesProductoSucursal.value = [
-                ...response.data.data.map((item) => ({
+            listLotesProductoSucursal.value = response.data.data.map(
+                (item) => ({
                     ...item,
                     cantidad_traspaso: 1,
-                    disponible_aux: item.disponible,
-                })),
-            ];
+                    disponible_aux: Number(item.disponible),
+                }),
+            );
+
             total_registros.value = response.data.total;
         })
         .catch((error) => {
-            console.error("Error al cargar lotes de productos:", error);
+            console.error("Error al cargar lotes:", error);
             listLotesProductoSucursal.value = [];
             total_registros.value = 0;
         })
@@ -164,7 +167,6 @@ const cargarLotesProductoSucursal = async () => {
             loadingLista.value = false;
         });
 };
-
 const listProductos = ref([]);
 const cargandoProductos = ref(false);
 let temporizadorProductos = null;
@@ -348,7 +350,7 @@ watch([totalTraspaso], () => {
 onMounted(() => {
     cargarListas();
     if (form.id != 0 && form.sucursal_origen_id) {
-        // sucursal_origen_id.value = form.sucursal_origen_id;
+        sucursal_origen_id.value = form.sucursal_origen_id;
         cargarLotesProductoSucursal();
     }
 });
@@ -368,7 +370,7 @@ onMounted(() => {
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="form.sucursal_origen_id"
+                                            v-model="sucursal_origen_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"
@@ -450,7 +452,7 @@ onMounted(() => {
                     >
                         <div
                             class="row"
-                            v-if="form.sucursal_origen_id && producto_id"
+                            v-if="sucursal_origen_id && producto_id"
                         >
                             <div class="col-12">
                                 <div class="vacio_info" v-if="loadingLista">
@@ -564,9 +566,57 @@ onMounted(() => {
                         </div>
                         <div class="row">
                             <div class="col-12 mt-2">
-                                <label class="required"
-                                    >Código Nuevo Lote</label
-                                >
+                                <div class="row">
+                                    <div class="col-6">
+                                        <label class="required">Fecha</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i
+                                                    class="fa fa-calendar-alt"
+                                                ></i>
+                                            </span>
+                                            <input
+                                                type="date"
+                                                class="form-control"
+                                                v-model="form.fecha"
+                                            />
+                                        </div>
+                                        <ul
+                                            v-if="form.errors?.fecha"
+                                            class="d-block text-danger list-unstyled"
+                                        >
+                                            <li class="parsley-required">
+                                                {{ form.errors?.fecha }}
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="required">Hora</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <i
+                                                    class="fa fa-calendar-alt"
+                                                ></i>
+                                            </span>
+                                            <input
+                                                type="time"
+                                                class="form-control"
+                                                v-model="form.hora"
+                                            />
+                                        </div>
+                                        <ul
+                                            v-if="form.errors?.hora"
+                                            class="d-block text-danger list-unstyled"
+                                        >
+                                            <li class="parsley-required">
+                                                {{ form.errors?.hora }}
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <label class="">Código Traspaso</label>
                                 <div class="input-group">
                                     <span class="input-group-text">
                                         <i class="fa fa-tag"></i>
@@ -576,7 +626,7 @@ onMounted(() => {
                                             type="text"
                                             class="form-control"
                                             v-model="form.codigo"
-                                            placeholder="Código Nuevo Lote"
+                                            placeholder="Código Traspaso (Opcional Automatico)"
                                         />
                                     </div>
                                 </div>
@@ -597,7 +647,7 @@ onMounted(() => {
                                     </span>
                                     <div class="form-control border-0 p-0">
                                         <el-select
-                                            v-model="form.sucursal_destino_id"
+                                            v-model="sucursal_destino_id"
                                             class="el-select-input-group-right"
                                             no-data-text="Sin datos"
                                             no-match-text="Sin resultados"

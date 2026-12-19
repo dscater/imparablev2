@@ -15,7 +15,7 @@
                 $table->id();
                 $table->unsignedBigInteger("sucursal_id");
                 $table->double("cantidad", 8, 2);
-                $table->string("descripcion", 800);
+                $table->string("descripcion", 800)->nullable();
                 $table->date("fecha_registro");
                 $table->unsignedBigInteger("user_id");
                 $table->timestamps();

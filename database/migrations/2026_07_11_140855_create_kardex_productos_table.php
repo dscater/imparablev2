@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger("sucursal_id");
             $table->unsignedBigInteger("ingreso_detalle_id")->nullable();
+            $table->unsignedBigInteger("ingreso_recepcion_id")->nullable();
             $table->string("tipo_registro", 255)->nullable();
             $table->unsignedBigInteger("registro_id")->nullable();
             $table->string("modulo")->nullable();
@@ -37,6 +38,7 @@ return new class extends Migration
             $table->foreign("producto_id")->on("productos")->references("id");
             $table->foreign("sucursal_id")->on("sucursals")->references("id");
             $table->foreign("ingreso_detalle_id")->on("ingreso_detalles")->references("id");
+            $table->foreign("ingreso_recepcion_id")->on("ingreso_recepcions")->references("id");
             $table->foreign("user_id")->on("users")->references("id");
         });
     }

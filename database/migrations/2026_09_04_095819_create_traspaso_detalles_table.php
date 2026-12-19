@@ -15,13 +15,17 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger("traspaso_id");
             $table->unsignedBigInteger("ingreso_detalle_id")->nullable();
+            $table->unsignedBigInteger("ingreso_recepcion_id")->nullable();
             $table->unsignedBigInteger("producto_id");
             $table->double("cantidad", 8, 2);
+            $table->double("cantidad_recibida", 8, 2);
+            $table->double("diferencia", 8, 2);
             $table->string("observacion", 900)->nullable();
             $table->timestamps();
 
             $table->foreign("traspaso_id")->on("traspasos")->references("id");
             $table->foreign("ingreso_detalle_id")->on("ingreso_detalles")->references("id");
+            $table->foreign("ingreso_recepcion_id")->on("ingreso_recepcions")->references("id");
             $table->foreign("producto_id")->on("productos")->references("id");
         });
     }

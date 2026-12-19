@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Categoria;
 use App\Models\IngresoDetalle;
+use App\Models\IngresoRecepcion;
 use App\Models\Marca;
 use App\Services\HistorialAccionService;
 use App\Models\ProductoSucursal;
@@ -206,31 +207,12 @@ class ProductoSucursalService
         $marca_id = '',
         $producto_id = '',
         $activo = null,
-
-        /*
-    |--------------------------------------------------------------------------
-    | NUEVO: filtro de stock
-    |--------------------------------------------------------------------------
-    | null  = mostrar todos
-    | true  = mostrar solo lotes disponibles
-    | false = mostrar solo lotes agotados
-    |--------------------------------------------------------------------------
-    */
         ?bool $soloDisponibles = null,
-
         array $orderBy = []
     ): LengthAwarePaginator {
+
         $usuario = Auth::user();
 
-        /*
-    |--------------------------------------------------------------------------
-    | NUEVO: lista de columnas permitidas para búsqueda
-    |--------------------------------------------------------------------------
-    |
-    | No es recomendable recibir directamente nombres de columnas desde
-    | el frontend sin validarlos.
-    |--------------------------------------------------------------------------
-    */
         $columnasPermitidas = [
             'codigo' => 'productos.codigo',
             'nombre' => 'productos.nombre',
@@ -239,52 +221,61 @@ class ProductoSucursalService
             'tipo' => 'productos.tipo',
         ];
 
-        $query = IngresoDetalle::query()
-            ->from('ingreso_detalles')
+        $query = IngresoRecepcion::query()
+            ->from('ingreso_recepcions')
 
-            /*
-        |--------------------------------------------------------------------------
-        | NUEVO: relación entre lote, ingreso, sucursal y producto
-        |--------------------------------------------------------------------------
-        */
+            ->join(
+                'ingreso_detalles',
+                'ingreso_detalles.id',
+                '=',
+                'ingreso_recepcions.ingreso_detalle_id'
+            )
+
             ->join(
                 'ingreso_productos',
                 'ingreso_productos.id',
                 '=',
-                'ingreso_detalles.ingreso_producto_id'
+                'ingreso_recepcions.ingreso_producto_id'
             )
 
             ->join(
                 'productos',
                 'productos.id',
                 '=',
-                'ingreso_detalles.producto_id'
+                'ingreso_recepcions.producto_id'
             )
 
             ->select([
+                // Identificación del lote original
                 'ingreso_detalles.id',
-                'ingreso_detalles.sucursal_id',
                 'ingreso_detalles.ingreso_producto_id',
                 'ingreso_detalles.tipo_ingreso_id',
                 'ingreso_detalles.producto_id',
+
+                // Sucursal donde se encuentra el lote
+                'ingreso_recepcions.sucursal_id',
+
+                // Datos del lote original
                 'ingreso_detalles.cantidad',
                 'ingreso_detalles.verificado',
                 'ingreso_detalles.faltantes',
                 'ingreso_detalles.repuesto',
                 'ingreso_detalles.observacion',
-                'ingreso_detalles.cantidad_fisica',
-                'ingreso_detalles.cantidad_salida',
-                'ingreso_detalles.disponible',
-                'ingreso_detalles.fecha_vencimiento',
-                'ingreso_detalles.costo',
-                'ingreso_detalles.subtotal',
+                'ingreso_detalles.estado_ingreso',
 
-                /*
-            |--------------------------------------------------------------------------
-            | Datos del producto
-            |--------------------------------------------------------------------------
-            */
-                'productos.id as producto_id',
+                // Cantidades acumuladas de las recepciones
+                DB::raw('SUM(ingreso_recepcions.cantidad_fisica) as cantidad_fisica'),
+
+                DB::raw('SUM(ingreso_recepcions.cantidad_salida) as cantidad_salida'),
+
+                DB::raw('
+                SUM(ingreso_recepcions.cantidad_fisica)
+                -
+                SUM(ingreso_recepcions.cantidad_salida)
+                as disponible
+            '),
+
+                // Datos del producto
                 'productos.codigo',
                 'productos.nombre',
                 'productos.tipo',
@@ -296,183 +287,145 @@ class ProductoSucursalService
                 'productos.imagen',
                 'productos.activo',
 
-                /*
-            |--------------------------------------------------------------------------
-            | Datos de ubicación
-            |--------------------------------------------------------------------------
-            */
+                // Datos del ingreso
                 'ingreso_productos.codigo as codigo_ingreso',
                 'ingreso_productos.sucursal_id as ingreso_sucursal_id',
+
+                // Datos económicos del lote
+                DB::raw('MAX(ingreso_recepcions.costo) as costo'),
+                DB::raw('MAX(ingreso_recepcions.fecha_vencimiento) as fecha_vencimiento'),
             ])
 
             /*
         |--------------------------------------------------------------------------
-        | Filtro por sucursal
+        | Filtros
         |--------------------------------------------------------------------------
         */
+
             ->when(
                 !empty($sucursal_id) && $sucursal_id !== 'todos',
-                function ($query) use ($sucursal_id) {
-                    $query->where(
-                        'ingreso_detalles.sucursal_id',
-                        $sucursal_id
-                    );
-                }
+                fn($q) => $q->where(
+                    'ingreso_recepcions.sucursal_id',
+                    $sucursal_id
+                )
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Restricción de sucursal para usuarios que no son administradores
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 $usuario->tipo !== 'ADMINISTRACIÓN',
-                function ($query) use ($usuario) {
-                    $query->where(
-                        'ingreso_detalles.sucursal_id',
-                        $usuario->sucursal_id
-                    );
-                }
+                fn($q) => $q->where(
+                    'ingreso_recepcions.sucursal_id',
+                    $usuario->sucursal_id
+                )
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Filtro por tipo de producto
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 !empty($tipo) && $tipo !== 'todos',
-                function ($query) use ($tipo) {
-                    $query->where('productos.tipo', $tipo);
-                }
+                fn($q) => $q->where('productos.tipo', $tipo)
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Filtro por categoría
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 !empty($categoria_id) && $categoria_id !== 'todos',
-                function ($query) use ($categoria_id) {
-                    $query->where('productos.categoria_id', $categoria_id);
-                }
+                fn($q) => $q->where(
+                    'productos.categoria_id',
+                    $categoria_id
+                )
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Filtro por marca
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 !empty($marca_id) && $marca_id !== 'todos',
-                function ($query) use ($marca_id) {
-                    $query->where('productos.marca_id', $marca_id);
-                }
+                fn($q) => $q->where(
+                    'productos.marca_id',
+                    $marca_id
+                )
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Filtro por producto
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 !empty($producto_id) && $producto_id !== 'todos',
-                function ($query) use ($producto_id) {
-                    $query->where(
-                        'ingreso_detalles.producto_id',
-                        $producto_id
-                    );
-                }
+                fn($q) => $q->where(
+                    'ingreso_recepcions.producto_id',
+                    $producto_id
+                )
             )
 
-            /*
-        |--------------------------------------------------------------------------
-        | Filtro por producto activo
-        |--------------------------------------------------------------------------
-        */
             ->when(
                 $activo !== null,
-                function ($query) use ($activo) {
-                    $query->where(
-                        'productos.activo',
-                        $activo
-                    );
-                }
+                fn($q) => $q->where('productos.activo', $activo)
             )
 
             /*
         |--------------------------------------------------------------------------
-        | NUEVO: switch de stock disponible
-        |--------------------------------------------------------------------------
-        |
-        | true:
-        |     disponible > 0
-        |
-        | false:
-        |     disponible <= 0
-        |
-        | null:
-        |     no filtra stock
+        | Agrupación por lote y sucursal
         |--------------------------------------------------------------------------
         */
-            ->when(
-                $soloDisponibles === true,
-                function ($query) {
-                    $query->where(
-                        'ingreso_detalles.disponible',
-                        '>',
-                        0
-                    );
-                }
-            )
 
-            ->when(
-                $soloDisponibles === false,
-                function ($query) {
-                    $query->where(function ($query) {
-                        $query
-                            ->where(
-                                'ingreso_detalles.disponible',
-                                '<=',
-                                0
-                            )
-                            ->orWhereNull(
-                                'ingreso_detalles.disponible'
-                            );
-                    });
-                }
-            );
+            ->groupBy([
+                'ingreso_detalles.id',
+                'ingreso_detalles.ingreso_producto_id',
+                'ingreso_detalles.tipo_ingreso_id',
+                'ingreso_detalles.producto_id',
+                'ingreso_detalles.cantidad',
+                'ingreso_detalles.verificado',
+                'ingreso_detalles.faltantes',
+                'ingreso_detalles.repuesto',
+                'ingreso_detalles.observacion',
+                'ingreso_detalles.estado_ingreso',
+                'ingreso_recepcions.sucursal_id',
+                'productos.codigo',
+                'productos.nombre',
+                'productos.tipo',
+                'productos.categoria_id',
+                'productos.marca_id',
+                'productos.unidad_medida_id',
+                'productos.precio',
+                'productos.precio_compra',
+                'productos.imagen',
+                'productos.activo',
+                'ingreso_productos.codigo',
+                'ingreso_productos.sucursal_id',
+            ]);
 
         /*
     |--------------------------------------------------------------------------
-    | Búsqueda general
+    | Filtro de stock disponible
     |--------------------------------------------------------------------------
     */
-        if (
-            !empty(trim($search)) &&
-            !empty($columnsSerachLike)
-        ) {
-            $query->where(function ($query) use (
+
+        if ($soloDisponibles === true) {
+            $query->havingRaw('
+            SUM(ingreso_recepcions.cantidad_fisica)
+            -
+            SUM(ingreso_recepcions.cantidad_salida) > 0
+        ');
+        }
+
+        if ($soloDisponibles === false) {
+            $query->havingRaw('
+            SUM(ingreso_recepcions.cantidad_fisica)
+            -
+            SUM(ingreso_recepcions.cantidad_salida) <= 0
+        ');
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Búsqueda
+    |--------------------------------------------------------------------------
+    */
+
+        if (!empty(trim($search)) && !empty($columnsSerachLike)) {
+            $query->where(function ($q) use (
                 $search,
                 $columnsSerachLike,
                 $columnasPermitidas
             ) {
                 foreach ($columnsSerachLike as $columna) {
-                    /*
-                |--------------------------------------------------------------------------
-                | NUEVO: validar columnas antes de agregarlas al SQL
-                |--------------------------------------------------------------------------
-                */
-                    if (!isset($columnasPermitidas[$columna])) {
-                        continue;
+                    if (isset($columnasPermitidas[$columna])) {
+                        $q->orWhere(
+                            $columnasPermitidas[$columna],
+                            'LIKE',
+                            '%' . trim($search) . '%'
+                        );
                     }
-
-                    $query->orWhere(
-                        $columnasPermitidas[$columna],
-                        'LIKE',
-                        '%' . trim($search) . '%'
-                    );
                 }
             });
         }
@@ -481,32 +434,19 @@ class ProductoSucursalService
     |--------------------------------------------------------------------------
     | Ordenamiento
     |--------------------------------------------------------------------------
-    |
-    | Si no se recibe orden personalizado, se muestran primero
-    | los lotes creados más recientemente.
-    |--------------------------------------------------------------------------
     */
+
         if (!empty($orderBy)) {
             foreach ($orderBy as $value) {
                 if (
                     isset($value[0], $value[1]) &&
                     in_array(strtolower($value[1]), ['asc', 'desc'], true)
                 ) {
-                    $query->orderBy(
-                        $value[0],
-                        $value[1]
-                    );
+                    $query->orderBy($value[0], $value[1]);
                 }
             }
         } else {
-            /*
-        |--------------------------------------------------------------------------
-        | NUEVO: último lote primero
-        |--------------------------------------------------------------------------
-        */
-            $query
-                ->orderByDesc('ingreso_detalles.id')
-                ->orderByDesc('ingreso_detalles.created_at');
+            $query->orderByDesc('ingreso_detalles.id');
         }
 
         return $query->paginate(
@@ -580,73 +520,70 @@ class ProductoSucursalService
 
 
 
-    public function getCantidadLotesProducto($sucursal_id, $producto_id, $cantidad_requerida)
-    {
-        // Obtener los lotes disponibles del producto, ordenados por antigüedad (FIFO).
-        $producto = Producto::find($producto_id);
-        $ingreso_detalles = IngresoDetalle::select([
-            "id",
-            "cantidad_fisica",
-            "disponible"
-        ])
+    public function getCantidadLotesProducto(
+        $sucursal_id,
+        $producto_id,
+        $cantidad_requerida
+    ) {
+        $producto = Producto::findOrFail($producto_id);
+
+        $cantidad_requerida = (float) $cantidad_requerida;
+
+        if ($cantidad_requerida <= 0) {
+            throw new Exception("La cantidad debe ser mayor a cero.");
+        }
+
+        $ingreso_recepciones = IngresoRecepcion::query()
             ->where("sucursal_id", $sucursal_id)
             ->where("producto_id", $producto_id)
             ->where("disponible", ">", 0)
             ->orderBy("id", "asc")
             ->get();
 
-        // Calcular el stock total disponible.
-        $total_disponible = $ingreso_detalles->sum("disponible");
+        $total_disponible = (float) $ingreso_recepciones->sum("disponible");
 
-        // Validar que exista stock suficiente para atender la cantidad requerida.
         if ($total_disponible < $cantidad_requerida) {
-
-            $nombre_producto = $producto
-                ? $producto->nombre
-                : "ID {$producto_id}";
-
             throw new Exception(
-                "Stock insuficiente del producto {$nombre_producto}. Stock actual: {$total_disponible}"
+                "Stock insuficiente del producto {$producto->nombre}. " .
+                    "Stock actual: {$total_disponible}"
             );
         }
 
-        // Inicializar el arreglo de lotes que se utilizarán en la venta.
         $venta_lotes = [];
 
-        // Cantidad que todavía falta cubrir.
         $cantidad_pendiente = $cantidad_requerida;
 
-        // Recorrer los lotes disponibles siguiendo el orden FIFO.
-        foreach ($ingreso_detalles as $detalle) {
+        foreach ($ingreso_recepciones as $recepcion) {
 
-            // Determinar cuánto se puede utilizar de este lote.
             $cantidad_usar = min(
-                $detalle->disponible,
+                (float) $recepcion->disponible,
                 $cantidad_pendiente
             );
 
-            // Registrar el lote y la cantidad que se utilizará.
             $venta_lotes[] = [
                 "id" => 0,
                 "venta_id" => "",
                 "venta_detalle_id" => "",
-                "ingreso_detalle_id" => $detalle->id,
+
+                // Ahora corresponde a IngresoRecepcion
+                "ingreso_recepcion_id" => $recepcion->id,
+
                 "cantidad" => $cantidad_usar,
-                "costo_unitario" => $detalle->costo,
-                "costo_total" => $cantidad_usar * $detalle->costo,
+                "costo_unitario" => (float) $recepcion->costo,
+                "costo_total" => $cantidad_usar * (float) $recepcion->costo,
             ];
 
-            // Descontar la cantidad utilizada de la cantidad pendiente.
             $cantidad_pendiente -= $cantidad_usar;
 
-            // Si ya se cubrió la cantidad requerida, finalizar el recorrido.
             if ($cantidad_pendiente <= 0) {
                 break;
             }
         }
 
-        // Retornar los lotes que se utilizarán para completar la venta.
-        return ["producto" => $producto, "venta_lotes" => $venta_lotes];
+        return [
+            "producto" => $producto,
+            "venta_lotes" => $venta_lotes,
+        ];
     }
 
     public function obtenerLotesFIFO(

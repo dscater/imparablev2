@@ -7,15 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 class Traspaso extends Model
 {
     protected $fillable = [
-        "codigo",
         "sucursal_origen_id",
-        "almacen_origen_id",
         "sucursal_destino_id",
-        "almacen_destino_id",
+        "codigo",
         "cantidad",
         "descripcion",
+        "estado", // PENDIENTE, ENVIADO, RECIBIDO, ANULADO, por defecto ENVIADO
+        "fecha",
+        "hora",
+        "fecha_recepcion",
+        "hora_recepcion",
         "fecha_registro",
         "user_id",
+        "user_verifico_id",
     ];
 
     protected $appends = ["fecha_registro_t"];
@@ -38,6 +42,11 @@ class Traspaso extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function user_verifico()
+    {
+        return $this->belongsTo(User::class, 'user_verifico_id');
     }
 
     public function traspaso_detalles()

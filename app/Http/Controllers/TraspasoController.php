@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TraspasoRecepcionRequest;
 use App\Http\Requests\TraspasoStoreRequest;
 use App\Http\Requests\TraspasoUpdateRequest;
 use App\Models\Traspaso;
@@ -111,6 +112,48 @@ class TraspasoController extends Controller
             DB::rollBack();
             throw ValidationException::withMessages([
                 'error' =>  $e->getMessage(),
+            ]);
+        }
+    }
+    public function vistaRecepcionar(Traspaso $traspaso)
+    {
+        $traspaso->load([
+            'sucursal_origen',
+            'sucursal_destino',
+            'user',
+            'traspaso_detalles.producto',
+        ]);
+
+        return Inertia::render('Admin/Traspasos/Recepcionar', [
+            'traspaso' => $traspaso,
+        ]);
+    }
+
+    public function recepcionar(
+        TraspasoRecepcionRequest $request,
+        Traspaso $traspaso
+    ): RedirectResponse|Response {
+
+        DB::beginTransaction();
+
+        try {
+
+            $this->traspasoService->recibir(
+                $traspaso->id,
+                $request->validated()
+            );
+
+            DB::commit();
+
+            return redirect()
+                ->route('traspasos.index')
+                ->with('bien', 'Recepción del traspaso realizada correctamente.');
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            throw ValidationException::withMessages([
+                'error' => $e->getMessage(),
             ]);
         }
     }

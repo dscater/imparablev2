@@ -234,9 +234,6 @@ class IngresoProductoService
         return $codigo;
     }
 
-
-
-
     public function verificar(array $datos, IngresoProducto $ingreso_producto)
     {
         $fecha = Carbon::now('America/La_Paz');

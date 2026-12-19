@@ -94,64 +94,169 @@ class SalidaProductoService
      */
     public function crear(array $datos): SalidaProducto
     {
+
         $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
-        $salida_producto = SalidaProducto::create([
+
+        $user = Auth::user();
+
+        /*
+        |--------------------------------------------------------------------------
+        | Registrar cabecera
+        |--------------------------------------------------------------------------
+        */
+
+        $salidaProducto = SalidaProducto::create([
             "sucursal_id" => $sucursal->id,
             "cantidad" => $datos["cantidad"],
-            "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
-            "fecha_registro" => date("Y-m-d"),
-            "user_id" => Auth::user()->id,
+            "descripcion" => !empty($datos["descripcion"])
+                ? mb_strtoupper($datos["descripcion"])
+                : null,
+            "fecha_registro" => now()->toDateString(),
+            "user_id" => $user->id,
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Registrar detalles y descontar inventario
+        |--------------------------------------------------------------------------
+        */
+
         foreach ($datos["salida_detalles"] as $item) {
-            $dato_salida_detalle = [
-                "salida_producto_id" => $salida_producto->id,
-                "tipo_salida_id" => $item["tipo_salida_id"],
-                "ingreso_detalle_id" => $item["ingreso_detalle_id"] ?? NULL,
-                "producto_id" => $item["producto_id"],
-                "cantidad" => $item["cantidad"],
-            ];
 
-            $salida_detalle = SalidaDetalle::create($dato_salida_detalle);
-            $lote = IngresoDetalle::findOrFail($salida_detalle->ingreso_detalle_id);
+            $lote = null;
 
-            $cantidadSalida = (float) $item['cantidad'];
-            if ((float) $lote->disponible < $cantidadSalida) {
+            if (!empty($item["ingreso_detalle_id"])) {
+
+                // Bloquear el lote para evitar descuentos simultáneos.
+                $lote = IngresoDetalle::query()
+                    ->with('ingreso_producto')
+                    ->lockForUpdate()
+                    ->findOrFail($item["ingreso_detalle_id"]);
+
+                $cantidadSalida = (float) $item["cantidad"];
+
+                if ($lote->ingreso_producto->sucursal_id != $sucursal->id) {
+                    throw new \Exception(
+                        "El lote seleccionado no pertenece a la sucursal de la salida."
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | Validar stock
+                |--------------------------------------------------------------------------
+                */
+
+                if ((float) $lote->disponible < $cantidadSalida) {
+                    throw new \Exception(
+                        "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | Validar producto
+                |--------------------------------------------------------------------------
+                */
+
+                if ($lote->producto_id != $item["producto_id"]) {
+                    throw new \Exception(
+                        "El lote seleccionado no corresponde al producto indicado."
+                    );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | Actualizar lote
+                |--------------------------------------------------------------------------
+                */
+
+                $lote->update([
+                    'cantidad_salida' =>
+                    (float) $lote->cantidad_salida + $cantidadSalida,
+
+                    'disponible' =>
+                    (float) $lote->disponible - $cantidadSalida,
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar detalle
+            |--------------------------------------------------------------------------
+            */
+
+            $totalDetalles = collect($datos['salida_detalles'])
+                ->sum(fn($item) => (float) $item['cantidad']);
+
+            if (abs($totalDetalles - (float) $datos['cantidad']) > 0.000001) {
                 throw new \Exception(
-                    "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
+                    "El total de la salida no coincide con la suma de sus detalles."
                 );
             }
 
-            $lote->update([
-                'cantidad_salida' => (float) $lote->cantidad_salida
-                    + $cantidadSalida,
-
-                'disponible' => (float) $lote->disponible
-                    - $cantidadSalida,
+            $salidaDetalle = SalidaDetalle::create([
+                "salida_producto_id" => $salidaProducto->id,
+                "tipo_salida_id" => $item["tipo_salida_id"],
+                "ingreso_detalle_id" => $item["ingreso_detalle_id"] ?? null,
+                // "ingreso_recepcion_id" => $recepcion->id,
+                "producto_id" => $item["producto_id"],
+                "cantidad" => $item["cantidad"],
+                "observacion" => $item["observacion"] ?? null,
             ]);
 
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar Kardex
+            |--------------------------------------------------------------------------
+            */
 
-            $producto = Producto::findOrFail($salida_detalle->producto_id);
-            $tipo_salida = TipoSalida::findOrFail($salida_detalle->tipo_salida_id);
-            // REGISTRAR EGRESO STOCK
-            $this->kardex_producto_service->registrarMovimiento(
-                $salida_producto->sucursal_id,
-                "SALIDA DE PRODUCTO",
-                "EGRESO",
-                $lote->id,
-                $producto,
-                $salida_detalle->cantidad,
-                $lote->costo,
-                $tipo_salida->nombre,
-                "SalidaDetalle",
-                $salida_detalle->id
-            );
+            if ($lote) {
+
+                $producto = Producto::findOrFail(
+                    $salidaDetalle->producto_id
+                );
+
+                $tipoSalida = TipoSalida::findOrFail(
+                    $salidaDetalle->tipo_salida_id
+                );
+
+                $this->kardex_producto_service->registrarMovimiento(
+                    $salidaProducto->sucursal_id,
+                    "SALIDA DE PRODUCTO",
+                    "EGRESO",
+                    $lote->id,
+                    $producto,
+                    $cantidadSalida,
+                    $lote->costo,
+                    $tipoSalida->nombre,
+                    "SalidaDetalle",
+                    $salidaDetalle->id
+                );
+            }
         }
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UNA SALIDA DE PRODUCTOS", $salida_producto, null, ["salida_detalles"]);
+        /*
+        |--------------------------------------------------------------------------
+        | Registrar historial
+        |--------------------------------------------------------------------------
+        */
 
-        return $salida_producto;
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "CREACIÓN",
+            "REGISTRÓ UNA SALIDA DE PRODUCTOS",
+            $salidaProducto,
+            null,
+            ["salida_detalles"]
+        );
+
+        return $salidaProducto->load([
+            'salida_detalles.producto',
+            'salida_detalles.tipo_salida',
+            'sucursal',
+            'user',
+        ]);
     }
 
     /**

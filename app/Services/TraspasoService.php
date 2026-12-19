@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\IngresoDetalle;
+use App\Models\IngresoRecepcion;
 use App\Models\Sucursal;
 use App\Models\Producto;
 use App\Models\TipoIngreso;
@@ -105,109 +106,449 @@ class TraspasoService
      * @param array $datos
      * @return Traspaso
      */
+
     public function crear(array $datos): Traspaso
     {
-        $fecha_actual = Carbon::now()->format('Y-m-d H:i:s');
         $user = Auth::user();
 
-        $sucursal_origen = Sucursal::findOrFail($datos["sucursal_origen_id"]);
-        $sucursal_destino = Sucursal::findOrFail($datos["sucursal_destino_id"]);
+        $sucursalOrigen = Sucursal::findOrFail(
+            $datos['sucursal_origen_id']
+        );
+
+        $sucursalDestino = Sucursal::findOrFail(
+            $datos['sucursal_destino_id']
+        );
+
+        if ($sucursalOrigen->id === $sucursalDestino->id) {
+            throw ValidationException::withMessages([
+                'sucursal_destino_id' =>
+                'La sucursal de origen y destino no pueden ser iguales.',
+            ]);
+        }
+
+        if (empty($datos['traspaso_detalles'])) {
+            throw ValidationException::withMessages([
+                'traspaso_detalles' =>
+                'Debe agregar al menos un producto al traspaso.',
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Crear cabecera del traspaso
+        |--------------------------------------------------------------------------
+        */
+
+        $cantidadTotal = collect($datos['traspaso_detalles'])
+            ->sum(fn($item) => (float) $item['cantidad']);
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
         $traspaso = Traspaso::create([
-            "codigo" => $datos["codigo"],
-            "sucursal_origen_id" => $sucursal_origen->id,
-            "sucursal_destino_id" => $sucursal_destino->id,
-            "cantidad" => $datos["cantidad"],
-            "descripcion" => mb_strtoupper($datos["descripcion"]) ?? NULL,
-            "fecha_registro" => $fecha_actual,
-            "user_id" => $user->id,
+            'codigo' => $datos['codigo'],
+            'sucursal_origen_id' => $sucursalOrigen->id,
+            'sucursal_destino_id' => $sucursalDestino->id,
+            'cantidad' => $cantidadTotal,
+            'descripcion' => mb_strtoupper(
+                $datos['descripcion'] ?? ''
+            ),
+            'estado' => 'PENDIENTE',
+            "fecha" => $datos["fecha"] ?? $fecha_actual,
+            "hora" => $datos["hora"] ?? $hora_actual,
+            'fecha_registro' => Carbon::now()->toDateString(),
+            'user_id' => $user->id,
         ]);
 
-        foreach ($datos["traspaso_detalles"] as $item) {
-            $dato_traspaso_detalle = [
-                "traspaso_id" => $traspaso->id,
-                "ingreso_detalle_id" => $item["ingreso_detalle_id"],
-                "producto_id" => $item["producto_id"],
-                "cantidad" => $item["cantidad"],
-            ];
 
-            $traspaso_detalle = TraspasoDetalle::create($dato_traspaso_detalle);
-            $producto = Producto::findOrFail($traspaso_detalle->producto_id);
+        if (!$traspaso->codigo) {
+            $traspaso->codigo = $this->generarCodigo($traspaso->id);
+            $traspaso->save();
+        }
 
-            // REGISTRAR EGRESO STOCK SUCURSAL ORIGEN
-            $lote = IngresoDetalle::query()
-                ->whereKey($item['ingreso_detalle_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+        /*
+        |--------------------------------------------------------------------------
+        | Procesar traspaso_detalles
+        |--------------------------------------------------------------------------
+        */
+
+        foreach ($datos['traspaso_detalles'] as $item) {
+
             $cantidadSalida = (float) $item['cantidad'];
 
-            if ((float) $lote->disponible < $cantidadSalida) {
-                throw new \Exception(
-                    "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
-                );
+            if ($cantidadSalida <= 0) {
+                throw ValidationException::withMessages([
+                    'cantidad' => 'La cantidad debe ser mayor a cero.',
+                ]);
             }
-            $lote->update([
-                'cantidad_salida' => (float) $lote->cantidad_salida
-                    + $cantidadSalida,
 
-                'disponible' => (float) $lote->disponible
-                    - $cantidadSalida,
+            /*
+            |--------------------------------------------------------------------------
+            | Bloquear lote original
+            |--------------------------------------------------------------------------
+            */
+
+            $lote = IngresoDetalle::query()
+                ->whereKey($item['ingreso_detalle_id'])
+                ->where('producto_id', $item['producto_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar detalle del traspaso
+            |--------------------------------------------------------------------------
+            */
+
+            $traspasoDetalle = TraspasoDetalle::create([
+                'traspaso_id' => $traspaso->id,
+                'ingreso_detalle_id' => $lote->id,
+                'producto_id' => $lote->producto_id,
+                'cantidad' => $cantidadSalida,
+                'cantidad_recibida' => 0,
+                'diferencia' => 0,
             ]);
 
-            $ingreso_detalle = IngresoDetalle::findOrFail($traspaso_detalle->ingreso_detalle_id);
+            /*
+            |--------------------------------------------------------------------------
+            | Obtener recepciones disponibles del lote en origen
+            |--------------------------------------------------------------------------
+            */
 
-            $this->kardex_producto_service->registrarMovimiento(
-                $traspaso->sucursal_origen_id,
-                "TRASPASO DE PRODUCTOS",
-                "EGRESO",
-                $traspaso_detalle->ingreso_detalle_id,
-                $producto,
-                $traspaso_detalle->cantidad,
-                $ingreso_detalle->costo,
-                $traspaso->descripcion,
-                "TraspasoDetalle",
-                $traspaso_detalle->id
+            $recepciones = IngresoRecepcion::query()
+                ->where('ingreso_detalle_id', $lote->id)
+                ->where('sucursal_id', $sucursalOrigen->id)
+                ->whereColumn(
+                    'cantidad_salida',
+                    '<',
+                    'cantidad_fisica'
+                )
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $stockDisponible = $recepciones->sum(
+                fn($recepcion) =>
+                (float) $recepcion->cantidad_fisica -
+                    (float) $recepcion->cantidad_salida
             );
 
-            // REGISTRAR INGRESO STOCK SUCURSAL DESTINO
-            $tipo_ingreso = TipoIngreso::firstOrCreate([
-                "nombre" => "TRASPASO"
-            ]);
-            $traspaso_ingreso_detalle = IngresoDetalle::create([
-                "sucursal_id" => $traspaso->sucursal_destino_id,
-                "ingreso_producto_id" => $ingreso_detalle->ingreso_producto_id,
-                "tipo_ingreso_id" => $tipo_ingreso->id,
-                "producto_id" => $traspaso_detalle->producto_id,
-                "cantidad" => $traspaso_detalle->cantidad,
-                "verificado" => $traspaso_detalle->cantidad,
-                "observacion" => $traspaso->descripcion,
-                "cantidad_fisica" => $traspaso_detalle->cantidad,
-                "cantidad_salida" => 0,
-                "disponible" => $traspaso_detalle->cantidad,
-                "fecha_vencimiento" => $ingreso_detalle->fecha_vencimiento ?? NULL,
-                "costo" => $ingreso_detalle->costo,
-                "subtotal" => $ingreso_detalle->costo * $traspaso_detalle->cantidad
-            ]);
+            if ($stockDisponible < $cantidadSalida) {
+                throw ValidationException::withMessages([
+                    'cantidad' =>
+                    "Stock insuficiente del lote {$lote->id}. " .
+                        "Disponible: {$stockDisponible}. " .
+                        "Solicitado: {$cantidadSalida}.",
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Descontar stock FIFO
+            |--------------------------------------------------------------------------
+            */
+
+            $pendiente = $cantidadSalida;
+
+            foreach ($recepciones as $recepcion) {
+
+                if ($pendiente <= 0) {
+                    break;
+                }
+
+                $disponible = (float) $recepcion->cantidad_fisica
+                    - (float) $recepcion->cantidad_salida;
+
+                $descontar = min($disponible, $pendiente);
+
+                $recepcion->update([
+                    'cantidad_salida' =>
+                    (float) $recepcion->cantidad_salida + $descontar,
+
+                    'disponible' =>
+                    (float) $recepcion->cantidad_fisica -
+                        (
+                            (float) $recepcion->cantidad_salida +
+                            $descontar
+                        ),
+                ]);
+
+                $pendiente -= $descontar;
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Producto
+            |--------------------------------------------------------------------------
+            */
+
+            $producto = Producto::findOrFail(
+                $traspasoDetalle->producto_id
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | Registrar egreso en Kardex
+            |--------------------------------------------------------------------------
+            */
 
             $this->kardex_producto_service->registrarMovimiento(
-                $traspaso->sucursal_destino_id,
-                "TRASPASO DE PRODUCTOS",
-                "INGRESO",
-                $traspaso_ingreso_detalle->id,
+                $sucursalOrigen->id,
+                'TRASPASO DE PRODUCTOS',
+                'EGRESO',
+                $lote->id,
                 $producto,
-                $traspaso_ingreso_detalle->cantidad_fisica,
-                $ingreso_detalle->costo,
+                $cantidadSalida,
+                $lote->costo,
                 $traspaso->descripcion,
-                "IngresoDetalle",
-                $traspaso_ingreso_detalle->id
+                'TraspasoDetalle',
+                $traspasoDetalle->id
             );
         }
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UN TRASPASO DE PRODUCTOS DE " . $sucursal_origen->nombre . " A " . $sucursal_destino->nombre, $traspaso, null, ["traspaso_detalles"]);
+        /*
+        |--------------------------------------------------------------------------
+        | Actualizar estado del traspaso
+        |--------------------------------------------------------------------------
+        */
 
-        return $traspaso;
+        $traspaso->update([
+            'estado' => 'ENVIADO',
+        ]);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Registrar acción
+        |--------------------------------------------------------------------------
+        */
+
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            'CREACIÓN',
+            'REGISTRÓ UN TRASPASO DE PRODUCTOS DE ' .
+                $sucursalOrigen->nombre .
+                ' A ' .
+                $sucursalDestino->nombre,
+            $traspaso,
+            null,
+            ['traspaso_detalles']
+        );
+
+        return $traspaso->load('traspaso_detalles');
     }
 
+    public function generarCodigo($id)
+    {
+        $codigo = "T-" . $id;
+        if ($id < 10) {
+            $codigo = "T-0000" . $id;
+        } elseif ($id < 100) {
+            $codigo = "T-000" . $id;
+        } elseif ($id < 1000) {
+            $codigo = "T-00" . $id;
+        } elseif ($id < 10000) {
+            $codigo = "T-0" . $id;
+        }
+
+        return $codigo;
+    }
+
+    public function recibir(
+        int $traspasoId,
+        array $datos
+    ): Traspaso {
+
+        $detalles = $datos["detalles"];
+        $user = Auth::user();
+
+        $traspaso = Traspaso::query()
+            ->with('traspaso_detalles')
+            ->lockForUpdate()
+            ->findOrFail($traspasoId);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Validar estado
+    |--------------------------------------------------------------------------
+    */
+
+        if ($traspaso->estado !== 'ENVIADO') {
+            throw ValidationException::withMessages([
+                'error' => 'El traspaso no se encuentra pendiente de recepción.',
+            ]);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Validar sucursal destino
+    |--------------------------------------------------------------------------
+    */
+
+        // if ($user->sucursal_id != $traspaso->sucursal_destino_id) {
+        //     throw ValidationException::withMessages([
+        //         'error' => 'No tiene autorización para recibir este traspaso.',
+        //     ]);
+        // }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Validar que se reciban todos los detalles
+    |--------------------------------------------------------------------------
+    */
+
+        if (count($detalles) !== $traspaso->traspaso_detalles->count()) {
+            throw ValidationException::withMessages([
+                'error' => 'Debe verificar todos los productos del traspaso.',
+            ]);
+        }
+
+        $detallesRequest = collect($detalles)
+            ->keyBy('traspaso_detalle_id');
+
+        foreach ($traspaso->traspaso_detalles as $detalle) {
+
+            $dato = $detallesRequest->get($detalle->id);
+
+            if (!$dato) {
+                throw ValidationException::withMessages([
+                    'error' => 'No se encontró un producto del traspaso.',
+                ]);
+            }
+
+            $cantidadEnviada = (float) $detalle->cantidad;
+
+            $cantidadRecibida = (float) $dato['cantidad_recibida'];
+
+            /*
+        |--------------------------------------------------------------------------
+        | Validar cantidades
+        |--------------------------------------------------------------------------
+        */
+
+            if ($cantidadRecibida < 0) {
+                throw ValidationException::withMessages([
+                    'error' => 'La cantidad recibida no puede ser negativa.',
+                ]);
+            }
+
+            if ($cantidadRecibida > $cantidadEnviada) {
+                throw ValidationException::withMessages([
+                    'error' =>
+                    "La cantidad recibida del producto {$detalle->producto_id} " .
+                        "no puede superar la cantidad enviada ({$cantidadEnviada}).",
+                ]);
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | Obtener lote original
+        |--------------------------------------------------------------------------
+        */
+
+            $lote = IngresoDetalle::findOrFail(
+                $detalle->ingreso_detalle_id
+            );
+
+            $producto = Producto::findOrFail(
+                $detalle->producto_id
+            );
+
+            /*
+        |--------------------------------------------------------------------------
+        | Registrar recepción
+        |--------------------------------------------------------------------------
+        */
+
+            if ($cantidadRecibida > 0) {
+
+                $recepcion = IngresoRecepcion::create([
+                    'ingreso_producto_id' => $lote->ingreso_producto_id,
+                    'ingreso_detalle_id' => $lote->id,
+                    'traspaso_detalle_id' => $detalle->id,
+                    'sucursal_id' => $traspaso->sucursal_destino_id,
+                    'producto_id' => $detalle->producto_id,
+                    'cantidad' => $cantidadRecibida,
+                    'cantidad_fisica' => $cantidadRecibida,
+                    'cantidad_salida' => 0,
+                    'disponible' => $cantidadRecibida,
+                    'fecha_vencimiento' => $lote->fecha_vencimiento,
+                    'costo' => $lote->costo,
+                    'subtotal' => $lote->costo * $cantidadRecibida,
+                    'tipo_origen' => 'TRASPASO',
+                    'tipo' => 'RECEPCION',
+                    'fecha' => $datos["fecha_recepcion"] ?? Carbon::now()->toDateString(),
+                    'hora' => $datos["hora_recepcion"] ?? Carbon::now()->format('H:i:s'),
+                    'user_id' => $user->id,
+                ]);
+
+                /*
+            |--------------------------------------------------------------------------
+            | Registrar ingreso Kardex
+            |--------------------------------------------------------------------------
+            */
+
+                $this->kardex_producto_service->registrarMovimiento(
+                    $traspaso->sucursal_destino_id,
+                    'TRASPASO DE PRODUCTOS',
+                    'INGRESO',
+                    $lote->id,
+                    $producto,
+                    $cantidadRecibida,
+                    $lote->costo,
+                    $traspaso->descripcion,
+                    'IngresoRecepcion',
+                    $recepcion->id
+                );
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | Actualizar detalle del traspaso
+        |--------------------------------------------------------------------------
+        */
+
+            $diferencia = $cantidadEnviada - $cantidadRecibida;
+
+            $detalle->update([
+                'cantidad_recibida' => $cantidadRecibida,
+                'diferencia' => $diferencia,
+                'observacion' => $dato['observacion'] ?? null,
+            ]);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Actualizar cabecera
+    |--------------------------------------------------------------------------
+    */
+
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+        $traspaso->update([
+            "fecha_recepcion" => $datos["fecha_recepcion"] ?? $fecha_actual,
+            "hora_recepcion" => $datos["hora_recepcion"] ?? $hora_actual,
+            'estado' => 'RECIBIDO',
+            'user_verifico_id' => $user->id,
+        ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | Registrar historial
+    |--------------------------------------------------------------------------
+    */
+
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            'RECEPCIÓN',
+            'VERIFICÓ LA RECEPCIÓN DEL TRASPASO ' .
+                $traspaso->codigo,
+            $traspaso,
+            null,
+            ['traspaso_detalles']
+        );
+
+        return $traspaso->load('traspaso_detalles');
+    }
     /**
      * Actualizar traspaso
      *

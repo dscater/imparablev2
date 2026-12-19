@@ -18,6 +18,8 @@ class IngresoRecepcion extends Model
         "fecha_vencimiento",
         "costo",
         "subtotal",
+        "tipo_origen", // INGRESO, TRASPASO
+        "traspaso_detalle_id",
         "tipo", // RECEPCION: lo que se recibio y distribuyo a los almacenes, FALTANTE: lo que se recibio segun faltantes de RECEPCION
         "fecha",
         "hora",
@@ -32,6 +34,16 @@ class IngresoRecepcion extends Model
     public function ingreso_detalle()
     {
         return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
+    }
+
+    public function kardex_productos()
+    {
+        return $this->hasMany(KardexProducto::class, 'ingreso_recepcion_id');
+    }
+
+    public function traspaso_detalle()
+    {
+        return $this->belongsTo(TraspasoDetalle::class, 'traspaso_detalle_id');
     }
 
     public function sucursal()

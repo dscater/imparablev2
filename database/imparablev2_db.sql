@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 18-12-2026 a las 16:26:13
+-- Tiempo de generación: 19-12-2026 a las 02:11:49
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -281,13 +281,6 @@ CREATE TABLE `historial_accions` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `historial_accions`
---
-
-INSERT INTO `historial_accions` (`id`, `user_id`, `accion`, `descripcion`, `datos_original`, `datos_nuevo`, `modulo`, `fecha`, `hora`, `created_at`, `updated_at`) VALUES
-(1, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA COMPRA DE PRODUCTOS', '{\"id\": 1, \"hora\": \"11:13:25\", \"fecha\": \"2026-12-18\", \"saldo\": \"15.00\", \"total\": \"15.00\", \"codigo\": \"COMPRA1\", \"user_id\": 1, \"cancelado\": 0, \"created_at\": \"2026-12-18T15:13:39.000000Z\", \"updated_at\": \"2026-12-18T15:13:39.000000Z\", \"descripcion\": \"\", \"sucursal_id\": 1, \"tipo_compra\": \"CRÉDITO\", \"proveedor_id\": \"1\", \"fecha_registro\": \"2026-12-18\", \"tipo_ingreso_id\": \"1\", \"ingreso_detalles\": [{\"id\": 1, \"costo\": \"0.30\", \"cantidad\": 50, \"repuesto\": 0, \"subtotal\": \"15.00\", \"faltantes\": null, \"created_at\": \"2026-12-18T15:13:39.000000Z\", \"disponible\": null, \"updated_at\": \"2026-12-18T15:13:39.000000Z\", \"verificado\": null, \"observacion\": null, \"producto_id\": 1, \"sucursal_id\": 1, \"estado_ingreso\": \"PENDIENTE\", \"cantidad_fisica\": null, \"cantidad_salida\": null, \"tipo_ingreso_id\": 1, \"estado_faltantes\": null, \"fecha_vencimiento\": null, \"ingreso_producto_id\": 1}]}', NULL, 'INGRESO DE PRODUCTOS', '2026-12-18', '11:13:39', '2026-12-18 15:13:39', '2026-12-18 15:13:39');
-
 -- --------------------------------------------------------
 
 --
@@ -318,13 +311,6 @@ CREATE TABLE `ingreso_detalles` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `ingreso_detalles`
---
-
-INSERT INTO `ingreso_detalles` (`id`, `sucursal_id`, `ingreso_producto_id`, `tipo_ingreso_id`, `producto_id`, `cantidad`, `verificado`, `faltantes`, `repuesto`, `observacion`, `cantidad_fisica`, `cantidad_salida`, `disponible`, `excedente`, `fecha_vencimiento`, `costo`, `subtotal`, `estado_ingreso`, `estado_faltantes`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 1, 1, 50, 25, 0, 30, NULL, 55, 0.00, 55.00, 5.00, NULL, 0.30, 15.00, 'VERIFICADO', 'COMPLETO', '2026-12-18 15:13:39', '2026-12-18 16:24:58');
-
 -- --------------------------------------------------------
 
 --
@@ -342,14 +328,6 @@ CREATE TABLE `ingreso_faltantes` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `ingreso_faltantes`
---
-
-INSERT INTO `ingreso_faltantes` (`id`, `ingreso_producto_id`, `ingreso_detalle_id`, `cantidad`, `user_id`, `fecha`, `hora`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 20, 1, '2026-12-18', '12:03:10', '2026-12-18 16:03:10', '2026-12-18 16:03:10'),
-(2, 1, 1, 10, 1, '2026-12-18', '12:24:58', '2026-12-18 16:24:58', '2026-12-18 16:24:58');
 
 -- --------------------------------------------------------
 
@@ -415,13 +393,6 @@ CREATE TABLE `ingreso_productos` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `ingreso_productos`
---
-
-INSERT INTO `ingreso_productos` (`id`, `codigo`, `sucursal_id`, `tipo_ingreso_id`, `proveedor_id`, `descripcion`, `total`, `cancelado`, `saldo`, `tipo_compra`, `fecha`, `hora`, `fecha_registro`, `user_id`, `estado_ingreso`, `estado_faltantes`, `status`, `created_at`, `updated_at`) VALUES
-(1, 'COMPRA1', 1, 1, 1, '', 15.00, 0.00, 15.00, 'CRÉDITO', '2026-12-18', '11:13:25', '2026-12-18', 1, 'VERIFICADO', 'COMPLETO', 1, '2026-12-18 15:13:39', '2026-12-18 16:24:58');
-
 -- --------------------------------------------------------
 
 --
@@ -446,18 +417,10 @@ CREATE TABLE `ingreso_recepcions` (
   `disponible` double(8,2) DEFAULT NULL,
   `fecha_vencimiento` date DEFAULT NULL,
   `costo` decimal(24,2) NOT NULL,
-  `subtotal` decimal(24,2) NOT NULL
+  `subtotal` decimal(24,2) NOT NULL,
+  `tipo_origen` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'INGRESO',
+  `traspaso_detalle_id` bigint UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `ingreso_recepcions`
---
-
-INSERT INTO `ingreso_recepcions` (`id`, `ingreso_producto_id`, `ingreso_detalle_id`, `sucursal_id`, `producto_id`, `cantidad`, `tipo`, `fecha`, `hora`, `user_id`, `created_at`, `updated_at`, `cantidad_fisica`, `cantidad_salida`, `disponible`, `fecha_vencimiento`, `costo`, `subtotal`) VALUES
-(1, 1, 1, 1, 1, 25, 'RECEPCION', '2026-12-18', '11:16:43', 1, '2026-12-18 15:16:43', '2026-12-18 15:16:43', 25.00, 0.00, 25.00, NULL, 0.30, 7.50),
-(2, 1, 1, 1, 1, 20, 'FALTANTE', '2026-12-18', '12:03:10', 1, '2026-12-18 16:03:10', '2026-12-18 16:03:10', 20.00, 0.00, 20.00, NULL, 0.30, 6.00),
-(3, 1, 1, 1, 1, 5, 'FALTANTE', '2026-12-18', '12:24:57', 1, '2026-12-18 16:24:57', '2026-12-18 16:24:57', 5.00, 0.00, 5.00, NULL, 0.30, 1.50),
-(4, 1, 1, 1, 1, 5, 'FALTANTE', '2026-12-18', '12:24:57', 1, '2026-12-18 16:24:58', '2026-12-18 16:24:58', 5.00, 0.00, 5.00, NULL, 0.00, 0.00);
 
 -- --------------------------------------------------------
 
@@ -522,6 +485,7 @@ CREATE TABLE `kardex_productos` (
   `id` bigint UNSIGNED NOT NULL,
   `sucursal_id` bigint UNSIGNED NOT NULL,
   `ingreso_detalle_id` bigint UNSIGNED DEFAULT NULL,
+  `ingreso_recepcion_id` bigint UNSIGNED DEFAULT NULL,
   `tipo_registro` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `registro_id` bigint UNSIGNED DEFAULT NULL,
   `modulo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -542,16 +506,6 @@ CREATE TABLE `kardex_productos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `kardex_productos`
---
-
-INSERT INTO `kardex_productos` (`id`, `sucursal_id`, `ingreso_detalle_id`, `tipo_registro`, `registro_id`, `modulo`, `producto_id`, `detalle`, `precio`, `tipo_is`, `cantidad_ingreso`, `cantidad_salida`, `cantidad_saldo`, `cu`, `monto_ingreso`, `monto_salida`, `monto_saldo`, `fecha`, `user_id`, `status`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 'INGRESO DE PRODUCTO', 1, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.30, 'INGRESO', 25, 0, 25, 0.30, 7.50, 0.00, 7.50, '2026-12-18', 1, 1, '2026-12-18 15:16:43', '2026-12-18 15:16:43'),
-(2, 1, 1, 'INGRESO DE PRODUCTO', 2, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.30, 'INGRESO', 20, 0, 45, 0.30, 6.00, 0.00, 13.50, '2026-12-18', 1, 1, '2026-12-18 16:03:10', '2026-12-18 16:03:10'),
-(3, 1, 1, 'INGRESO DE PRODUCTO', 3, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.30, 'INGRESO', 5, 0, 50, 0.30, 1.50, 0.00, 15.00, '2026-12-18', 1, 1, '2026-12-18 16:24:57', '2026-12-18 16:24:57'),
-(4, 1, 1, 'INGRESO DE PRODUCTO', 4, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.00, 'INGRESO', 5, 0, 55, 0.00, 0.00, 0.00, 15.00, '2026-12-18', 1, 1, '2026-12-18 16:24:58', '2026-12-18 16:24:58');
 
 -- --------------------------------------------------------
 
@@ -858,13 +812,6 @@ CREATE TABLE `producto_sucursals` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `producto_sucursals`
---
-
-INSERT INTO `producto_sucursals` (`id`, `sucursal_id`, `producto_id`, `stock_actual`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 55, '2026-12-18 15:16:43', '2026-12-18 16:24:58');
-
 -- --------------------------------------------------------
 
 --
@@ -1008,6 +955,7 @@ CREATE TABLE `salida_detalles` (
   `salida_producto_id` bigint UNSIGNED NOT NULL,
   `tipo_salida_id` bigint UNSIGNED NOT NULL,
   `ingreso_detalle_id` bigint UNSIGNED DEFAULT NULL,
+  `ingreso_recepcion_id` bigint UNSIGNED DEFAULT NULL,
   `producto_id` bigint UNSIGNED NOT NULL,
   `cantidad` double NOT NULL,
   `observacion` varchar(900) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1025,7 +973,7 @@ CREATE TABLE `salida_productos` (
   `id` bigint UNSIGNED NOT NULL,
   `sucursal_id` bigint UNSIGNED NOT NULL,
   `cantidad` double NOT NULL,
-  `descripcion` varchar(800) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(800) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `fecha_registro` date NOT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -1150,11 +1098,17 @@ CREATE TABLE `traspasos` (
   `id` bigint UNSIGNED NOT NULL,
   `sucursal_origen_id` bigint UNSIGNED NOT NULL,
   `sucursal_destino_id` bigint UNSIGNED NOT NULL,
-  `codigo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `codigo` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `cantidad` double NOT NULL,
   `descripcion` varchar(900) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `estado` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'PENDIENTE',
+  `fecha` date DEFAULT NULL,
+  `hora` time DEFAULT NULL,
+  `fecha_recepcion` date DEFAULT NULL,
+  `hora_recepcion` time DEFAULT NULL,
   `fecha_registro` date NOT NULL,
   `user_id` bigint UNSIGNED NOT NULL,
+  `user_verifico_id` bigint UNSIGNED DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1169,8 +1123,11 @@ CREATE TABLE `traspaso_detalles` (
   `id` bigint UNSIGNED NOT NULL,
   `traspaso_id` bigint UNSIGNED NOT NULL,
   `ingreso_detalle_id` bigint UNSIGNED DEFAULT NULL,
+  `ingreso_recepcion_id` bigint UNSIGNED DEFAULT NULL,
   `producto_id` bigint UNSIGNED NOT NULL,
-  `cantidad` double NOT NULL,
+  `cantidad` double(8,2) NOT NULL,
+  `cantidad_recibida` double(8,2) NOT NULL,
+  `diferencia` double(8,2) NOT NULL,
   `observacion` varchar(900) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
@@ -1537,7 +1494,8 @@ ALTER TABLE `ingreso_recepcions`
   ADD KEY `ingreso_recepcions_ingreso_detalle_id_foreign` (`ingreso_detalle_id`),
   ADD KEY `ingreso_recepcions_sucursal_id_foreign` (`sucursal_id`),
   ADD KEY `ingreso_recepcions_producto_id_foreign` (`producto_id`),
-  ADD KEY `ingreso_recepcions_user_id_foreign` (`user_id`);
+  ADD KEY `ingreso_recepcions_user_id_foreign` (`user_id`),
+  ADD KEY `ingreso_recepcions_traspaso_detalle_id` (`traspaso_detalle_id`);
 
 --
 -- Indices de la tabla `inscripcions`
@@ -1569,7 +1527,8 @@ ALTER TABLE `kardex_productos`
   ADD KEY `kardex_productos_producto_id_foreign` (`producto_id`),
   ADD KEY `kardex_productos_sucursal_id_foreign` (`sucursal_id`),
   ADD KEY `kardex_productos_ingreso_detalle_id_foreign` (`ingreso_detalle_id`),
-  ADD KEY `kardex_productos_user_id_foreign` (`user_id`);
+  ADD KEY `kardex_productos_user_id_foreign` (`user_id`),
+  ADD KEY `kardex_productos_ingreso_recepcion_id_foreign` (`ingreso_recepcion_id`);
 
 --
 -- Indices de la tabla `marcas`
@@ -1708,7 +1667,8 @@ ALTER TABLE `salida_detalles`
   ADD KEY `salida_detalles_salida_producto_id_foreign` (`salida_producto_id`),
   ADD KEY `salida_detalles_tipo_salida_id_foreign` (`tipo_salida_id`),
   ADD KEY `salida_detalles_ingreso_detalle_id_foreign` (`ingreso_detalle_id`),
-  ADD KEY `salida_detalles_producto_id_foreign` (`producto_id`);
+  ADD KEY `salida_detalles_producto_id_foreign` (`producto_id`),
+  ADD KEY `salida_detalles_ingreso_recepcion_id_foreign` (`ingreso_recepcion_id`);
 
 --
 -- Indices de la tabla `salida_productos`
@@ -1768,7 +1728,8 @@ ALTER TABLE `traspasos`
   ADD UNIQUE KEY `traspasos_codigo_unique` (`codigo`),
   ADD KEY `traspasos_sucursal_origen_id_foreign` (`sucursal_origen_id`),
   ADD KEY `traspasos_sucursal_destino_id_foreign` (`sucursal_destino_id`),
-  ADD KEY `traspasos_user_id_foreign` (`user_id`);
+  ADD KEY `traspasos_user_id_foreign` (`user_id`),
+  ADD KEY `traspasos_user_verifico_id_foreign` (`user_verifico_id`);
 
 --
 -- Indices de la tabla `traspaso_detalles`
@@ -1777,7 +1738,8 @@ ALTER TABLE `traspaso_detalles`
   ADD PRIMARY KEY (`id`),
   ADD KEY `traspaso_detalles_traspaso_id_foreign` (`traspaso_id`),
   ADD KEY `traspaso_detalles_ingreso_detalle_id_foreign` (`ingreso_detalle_id`),
-  ADD KEY `traspaso_detalles_producto_id_foreign` (`producto_id`);
+  ADD KEY `traspaso_detalles_producto_id_foreign` (`producto_id`),
+  ADD KEY `traspaso_detalles_ingreso_recepcion_id_foreign` (`ingreso_recepcion_id`);
 
 --
 -- Indices de la tabla `unidad_medidas`
@@ -1922,19 +1884,19 @@ ALTER TABLE `disciplina_plans`
 -- AUTO_INCREMENT de la tabla `historial_accions`
 --
 ALTER TABLE `historial_accions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_detalles`
 --
 ALTER TABLE `ingreso_detalles`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_faltantes`
 --
 ALTER TABLE `ingreso_faltantes`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_metodos`
@@ -1952,13 +1914,13 @@ ALTER TABLE `ingreso_pagos`
 -- AUTO_INCREMENT de la tabla `ingreso_productos`
 --
 ALTER TABLE `ingreso_productos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_recepcions`
 --
 ALTER TABLE `ingreso_recepcions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `inscripcions`
@@ -1976,7 +1938,7 @@ ALTER TABLE `inscripcion_pausas`
 -- AUTO_INCREMENT de la tabla `kardex_productos`
 --
 ALTER TABLE `kardex_productos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `marcas`
@@ -2048,7 +2010,7 @@ ALTER TABLE `producto_promocions`
 -- AUTO_INCREMENT de la tabla `producto_sucursals`
 --
 ALTER TABLE `producto_sucursals`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `proformas`
@@ -2298,6 +2260,7 @@ ALTER TABLE `ingreso_recepcions`
   ADD CONSTRAINT `ingreso_recepcions_ingreso_producto_id_foreign` FOREIGN KEY (`ingreso_producto_id`) REFERENCES `ingreso_productos` (`id`),
   ADD CONSTRAINT `ingreso_recepcions_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`),
   ADD CONSTRAINT `ingreso_recepcions_sucursal_id_foreign` FOREIGN KEY (`sucursal_id`) REFERENCES `sucursals` (`id`),
+  ADD CONSTRAINT `ingreso_recepcions_traspaso_detalle_id` FOREIGN KEY (`traspaso_detalle_id`) REFERENCES `traspaso_detalles` (`id`),
   ADD CONSTRAINT `ingreso_recepcions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
@@ -2324,6 +2287,7 @@ ALTER TABLE `inscripcion_pausas`
 --
 ALTER TABLE `kardex_productos`
   ADD CONSTRAINT `kardex_productos_ingreso_detalle_id_foreign` FOREIGN KEY (`ingreso_detalle_id`) REFERENCES `ingreso_detalles` (`id`),
+  ADD CONSTRAINT `kardex_productos_ingreso_recepcion_id_foreign` FOREIGN KEY (`ingreso_recepcion_id`) REFERENCES `ingreso_recepcions` (`id`),
   ADD CONSTRAINT `kardex_productos_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`),
   ADD CONSTRAINT `kardex_productos_sucursal_id_foreign` FOREIGN KEY (`sucursal_id`) REFERENCES `sucursals` (`id`),
   ADD CONSTRAINT `kardex_productos_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
@@ -2406,6 +2370,7 @@ ALTER TABLE `promocions`
 --
 ALTER TABLE `salida_detalles`
   ADD CONSTRAINT `salida_detalles_ingreso_detalle_id_foreign` FOREIGN KEY (`ingreso_detalle_id`) REFERENCES `ingreso_detalles` (`id`),
+  ADD CONSTRAINT `salida_detalles_ingreso_recepcion_id_foreign` FOREIGN KEY (`ingreso_recepcion_id`) REFERENCES `ingreso_recepcions` (`id`),
   ADD CONSTRAINT `salida_detalles_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`),
   ADD CONSTRAINT `salida_detalles_salida_producto_id_foreign` FOREIGN KEY (`salida_producto_id`) REFERENCES `salida_productos` (`id`),
   ADD CONSTRAINT `salida_detalles_tipo_salida_id_foreign` FOREIGN KEY (`tipo_salida_id`) REFERENCES `tipo_salidas` (`id`);
@@ -2429,13 +2394,15 @@ ALTER TABLE `telescope_entries_tags`
 ALTER TABLE `traspasos`
   ADD CONSTRAINT `traspasos_sucursal_destino_id_foreign` FOREIGN KEY (`sucursal_destino_id`) REFERENCES `sucursals` (`id`),
   ADD CONSTRAINT `traspasos_sucursal_origen_id_foreign` FOREIGN KEY (`sucursal_origen_id`) REFERENCES `sucursals` (`id`),
-  ADD CONSTRAINT `traspasos_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+  ADD CONSTRAINT `traspasos_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
+  ADD CONSTRAINT `traspasos_user_verifico_id_foreign` FOREIGN KEY (`user_verifico_id`) REFERENCES `users` (`id`);
 
 --
 -- Filtros para la tabla `traspaso_detalles`
 --
 ALTER TABLE `traspaso_detalles`
   ADD CONSTRAINT `traspaso_detalles_ingreso_detalle_id_foreign` FOREIGN KEY (`ingreso_detalle_id`) REFERENCES `ingreso_detalles` (`id`),
+  ADD CONSTRAINT `traspaso_detalles_ingreso_recepcion_id_foreign` FOREIGN KEY (`ingreso_recepcion_id`) REFERENCES `ingreso_recepcions` (`id`),
   ADD CONSTRAINT `traspaso_detalles_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`),
   ADD CONSTRAINT `traspaso_detalles_traspaso_id_foreign` FOREIGN KEY (`traspaso_id`) REFERENCES `traspasos` (`id`);
 

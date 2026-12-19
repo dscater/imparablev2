@@ -24,9 +24,16 @@ class TraspasoStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'fecha' => [
+                'required',
+                'date',
+            ],
+            'hora' => [
+                'required',
+            ],
             "sucursal_origen_id" => "required",
             "sucursal_destino_id" => "required",
-            "codigo" => "required|unique:traspasos,codigo",
+            "codigo" => "nullable|unique:traspasos,codigo",
             "cantidad" => "required",
             "descripcion" => "required",
             "traspaso_detalles" => ["required", new TraspasoDetalleRule()],
@@ -42,6 +49,15 @@ class TraspasoStoreRequest extends FormRequest
             "codigo.unique" => "El código del nuevo lote ya existe",
             "descripcion.required" => "Debes completar la descripción del traspaso",
             "cantidad.required" => "No se encontró el total de la compra",
+
+            'fecha.required' =>
+            'Debes ingresar una fecha de recepción.',
+
+            'fecha.date' =>
+            'Debes ingresar una fecha de recepción valida.',
+
+            'hora.required' =>
+            'Debes ingresar la hora de recepción.',
         ];
     }
 }
