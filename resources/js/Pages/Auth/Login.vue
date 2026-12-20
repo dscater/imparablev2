@@ -230,9 +230,7 @@ onMounted(() => {
                                 <div class="col-12 mt-2">
                                     <div class="text-center">
                                         <a
-                                            :href="
-                                                route('asistencia.consultar')
-                                            "
+                                            :href="route('consultas.consultar')"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             class="btn btn-outline-primary w-100 py-2"
