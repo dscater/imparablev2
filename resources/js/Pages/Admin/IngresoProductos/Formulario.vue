@@ -884,7 +884,7 @@ onMounted(() => {
                                 </div>
                             </div>
                         </div>
-                        <div class="card-body p-0">
+                        <div class="card-body p-0 compra_productos">
                             <div
                                 class="concept-list"
                                 v-if="form.ingreso_detalles.length > 0"

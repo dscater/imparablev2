@@ -8,6 +8,7 @@ use App\Models\IngresoProducto;
 use App\Models\MovimientoCaja;
 use App\Models\Producto;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -22,7 +23,7 @@ class IngresoPagoService
     public function __construct(
         private  CargarArchivoService $cargarArchivoService,
         private HistorialAccionService $historialAccionService,
-        private MovimientoCajaService $movimiento_caja_service
+        private CajaService $caja_service
     ) {}
 
     public function listado($ingreso_producto_id = null): Collection
@@ -98,72 +99,152 @@ class IngresoPagoService
      */
     public function crear(array $datos): IngresoPago
     {
-        if (!$datos["monto_efectivo"] && !$datos["monto_qr"]) {
-            throw new Exception("No puedes dejar vacíos los campos EFECTIVO y QR");
+        $user = Auth::user();
+
+        /*
+    |--------------------------------------------------------------------------
+    | OBTENER COMPRA Y BLOQUEAR SALDO
+    |--------------------------------------------------------------------------
+    */
+
+        $ingreso_producto = IngresoProducto::query()
+            ->lockForUpdate()
+            ->findOrFail($datos["ingreso_producto_id"]);
+
+        $cobro_metodos = $datos["venta_metodos"] ?? [];
+
+        if (empty($cobro_metodos)) {
+            throw new Exception("Debes agregar al menos un método de pago.");
         }
 
-        if ((float)$datos["monto_efectivo"] <= 0 && (float)$datos["monto_qr"] <= 0) {
-            throw new Exception("No puedes registrar EFECTIVO y QR con un valor menor o igual a 0");
+        /*
+    |--------------------------------------------------------------------------
+    | CALCULAR MONTO TOTAL
+    |--------------------------------------------------------------------------
+    */
+
+        $monto_total = (float) array_sum(
+            array_column($cobro_metodos, "monto")
+        );
+
+        if ($monto_total <= 0) {
+            throw new Exception("El monto del pago debe ser mayor a 0.");
         }
 
-        $tipo_pago = 'EFECTIVO';
-        if ((float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'QR';
-        }
-        if ((float)$datos["monto_efectivo"] > 0 && (float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'EFECTIVO-QR';
+        /*
+    |--------------------------------------------------------------------------
+    | VERIFICAR SALDO
+    |--------------------------------------------------------------------------
+    */
+
+        if ($monto_total > (float) $ingreso_producto->saldo) {
+            throw new Exception(
+                "El monto pagado no puede ser mayor al saldo actual de {$ingreso_producto->saldo}."
+            );
         }
 
-        $monto_total = (float)($datos["monto_efectivo"] ?? 0) + (float)($datos["monto_qr"] ?? 0);
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR PAGO
+    |--------------------------------------------------------------------------
+    */
 
         $ingreso_pago = IngresoPago::create([
-            "sucursal_id" => $datos["sucursal_id"],
-            "almacen_id" => $datos["almacen_id"],
-            "ingreso_producto_id" => $datos["ingreso_producto_id"],
-            "proveedor_id" => $datos["proveedor_id"],
-            "monto_efectivo" => $datos["monto_efectivo"],
-            "monto_qr" => $datos["monto_qr"],
-            "monto_total" => $monto_total,
-            "fecha" => date("Y-m-d"),
-            "hora" => date("H:i:s"),
-            "user_id" => Auth::user()->id,
+            "sucursal_id" => $ingreso_producto->sucursal_id,
+            "ingreso_producto_id" => $ingreso_producto->id,
+            "proveedor_id" => $ingreso_producto->proveedor_id,
+            "monto" => $monto_total,
+            "fecha" => $fecha_actual,
+            "hora" => $hora_actual,
+            "user_id" => $user->id,
         ]);
 
-        $ingreso_producto = IngresoProducto::findOrFail($ingreso_pago->ingreso_producto_id);
-        if ((float)$monto_total > (float)$ingreso_producto->saldo) {
-            throw new Exception("El monto cancelado no puede ser mayor al saldo actual de $ingreso_producto->saldo");
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR MÉTODOS DE PAGO
+    |--------------------------------------------------------------------------
+    */
+
+        $datos_metodos = array_map(function ($item) use ($ingreso_pago) {
+            return [
+                "ingreso_producto_id" => $ingreso_pago->ingreso_producto_id,
+                "ingreso_pago_id" => $ingreso_pago->id,
+                "metodo_pago_id" => $item["metodo_pago_id"],
+                "monto" => $item["monto"],
+            ];
+        }, $cobro_metodos);
+
+        $ingreso_pago->ingreso_pago_metodos()->createMany($datos_metodos);
+
+        /*
+    |--------------------------------------------------------------------------
+    | ACTUALIZAR SALDOS DE LA COMPRA
+    |--------------------------------------------------------------------------
+    */
+
+        $total_cancelado = (float) $ingreso_producto
+            ->ingreso_pagos()
+            ->sum("monto");
+
+        $nuevo_saldo = (float) $ingreso_producto->total - $total_cancelado;
+
+        if ($nuevo_saldo < 0) {
+            throw new Exception(
+                "No se pudo realizar el registro porque el saldo calculado es menor a 0."
+            );
         }
 
-        // EGRESO CAJA
+        $ingreso_producto->update([
+            "total_cancelado" => $total_cancelado,
+            "saldo" => $nuevo_saldo,
+        ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR EGRESO DE CAJA
+    |--------------------------------------------------------------------------
+    */
+
+        $ingreso_pago->load("ingreso_pago_metodos.metodo_pago");
+
         $movimiento_caja = [
             "sucursal_id" => $ingreso_pago->sucursal_id,
-            "almacen_id" => $ingreso_pago->almacen_id,
             "tipo" => "PAGO POR COMPRA DE PRODUCTOS",
             "modulo" => "IngresoPago",
             "registro_id" => $ingreso_pago->id,
-            "monto_qr" => $ingreso_pago->monto_qr,
-            "monto_efectivo" => $ingreso_pago->monto_efectivo,
+            "monto_total" => $ingreso_pago->monto,
             "tipo_movimiento" => "EGRESO",
-            "tipo_pago" => "EFECTIVO",
             "descripcion" => "PAGO POR COMPRA DE PRODUCTOS",
+            "fecha" => $ingreso_pago->fecha,
+            "hora" => $ingreso_pago->hora,
+            "metodos" => $ingreso_pago->ingreso_pago_metodos
+                ->map(fn($item) => [
+                    "metodo_pago_id" => $item->metodo_pago_id,
+                    "monto" => $item->monto,
+                ])
+                ->values()
+                ->toArray(),
         ];
 
-        // SALDO
-        $ingreso_producto = $ingreso_pago->ingreso_producto;
-        $ingreso_producto->cancelado_efectivo = (float)$ingreso_producto->ingreso_pagos->sum("monto_efectivo");
-        $ingreso_producto->cancelado_qr = (float)$ingreso_producto->ingreso_pagos->sum("monto_qr");
-        $ingreso_producto->total_cancelado = (float)$ingreso_producto->ingreso_pagos->sum("monto_total");
+        $this->caja_service->registrarMovimiento($movimiento_caja, $user);
 
-        $ingreso_producto->saldo = (float)$ingreso_producto->saldo - (float)$ingreso_pago->monto_total;
-        $ingreso_producto->save();
-        if ($ingreso_producto->saldo < 0) {
-            throw new Exception("No se pudo realizar el registro por que el saldo calculado es menor a 0");
-        }
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR HISTORIAL
+    |--------------------------------------------------------------------------
+    */
 
-        $this->movimiento_caja_service->crear($movimiento_caja);
-
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UN PAGO POR COMPRA DE PRODUCTOS", $ingreso_pago);
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "CREACIÓN",
+            "REGISTRÓ UN PAGO POR COMPRA DE PRODUCTOS",
+            $ingreso_pago,
+            null,
+            ["ingreso_pago_metodos"]
+        );
 
         return $ingreso_pago;
     }

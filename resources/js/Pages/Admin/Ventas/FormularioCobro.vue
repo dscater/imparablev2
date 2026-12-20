@@ -15,6 +15,10 @@ const props = defineProps({
     form: {
         type: Object,
     },
+    metodo_pagos: {
+        type: Array,
+        default: () => [],
+    },
 });
 const { props: props_page } = usePage();
 
@@ -47,8 +51,18 @@ const enviarFormulario = async () => {
             : route("ventas.actualizar_cobro", formCobro.id);
 
     try {
-        const response = await axios.post(url, formCobro);
+        const datos = formCobro.data();
 
+        datos.venta_metodos = metodosSeleccionados.value.map((item) => ({
+            metodo_pago_id: item.metodo_pago_id,
+            monto: Number(item.monto),
+        }));
+
+        datos.monto = totalCobro.value;
+
+        const response = await axios.post(url, datos);
+
+        // Continúa aquí con tu manejo actual de la respuesta...
         // Respuesta correcta del controlador
         if (response.data.sw) {
             Swal.fire({
@@ -150,17 +164,6 @@ const actualizarListaCobros = () => {
     });
 };
 
-const listTipoPagos = ref([]);
-const cargarTipoPagos = async () => {
-    try {
-        const res = await axios.get(route("tipo_pagos.listado"));
-        listTipoPagos.value = res.data.tipo_pagos;
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
 const listSucursals = ref([]);
 const cargarSucursals = async () => {
     try {
@@ -179,18 +182,32 @@ const cargarSucursals = async () => {
 const initialState = {
     id: 0,
     sucursal_id: "",
-    sucursal_id: "",
     venta_id: "",
     cliente_id: "",
-    tipo_pago: "EFECTIVO",
-    monto_efectivo: 0,
-    monto_qr: 0,
-    monto_total: 0,
+    tipo_pago: "AL CONTADO",
+    venta_metodos: [],
+    monto: 0,
     fecha: "",
     hora: "",
     user_id: "",
     _method: "POST",
 };
+
+const inicializarMetodosPago = (detalles = []) => {
+    formCobro.venta_metodos = props.metodo_pagos.map((metodo) => {
+        const existente = detalles.find(
+            (item) => item.metodo_pago_id == metodo.id,
+        );
+
+        return {
+            metodo_pago_id: metodo.id,
+            nombre: metodo.nombre,
+            icon: metodo.icon,
+            monto: existente ? Number(existente.monto) : "",
+        };
+    });
+};
+
 const mostrarFormulario = ref(false);
 
 const nuevoCobro = () => {
@@ -200,14 +217,19 @@ const nuevoCobro = () => {
 
 const toggleFormulario = (sw = true) => {
     mostrarFormulario.value = sw;
+
     if (sw) {
         formCobro.venta_id = form.id;
         formCobro.cliente_id = form.cliente_id;
         formCobro.sucursal_id = form.sucursal_id;
-        formCobro.sucursal_id = form.sucursal_id;
 
-        if (props_page.auth.user.tipo != "ADMINISTRACIÓN")
+        if (props_page.auth.user.tipo != "ADMINISTRACIÓN") {
             formCobro.sucursal_id = "";
+        }
+
+        if (formCobro.id == 0) {
+            inicializarMetodosPago();
+        }
     }
 };
 
@@ -223,9 +245,23 @@ const formCobro = useForm({ ...initialState });
 const setVentaCobro = (item = null) => {
     formCobro.clearErrors();
     formCobro.reset();
+
     Object.assign(formCobro, item);
+
+    inicializarMetodosPago(item?.venta_metodos ?? []);
+
     formCobro._method = "PUT";
 };
+
+const totalCobro = computed(() => {
+    return formCobro.venta_metodos.reduce((total, item) => {
+        return total + (Number(item.monto) || 0);
+    }, 0);
+});
+
+const metodosSeleccionados = computed(() => {
+    return formCobro.venta_metodos.filter((item) => Number(item.monto) > 0);
+});
 
 const editarCobro = (item) => {
     setVentaCobro(item);
@@ -236,7 +272,7 @@ const eliminarCobro = (item) => {
     Swal.fire({
         // icon: "question",
         title: "¿Quierés eliminar este registro?",
-        html: `<strong>${item.fecha_hora_t}</strong><br/><b>Monto: </b>${item.monto_total}<br/><b>Tipo Pago: </b>${item.tipo_pago}`,
+        html: `<strong>${item.fecha_hora_t}</strong><br/><b>Monto: </b>${item.monto}<br/><b>Tipo Pago: </b>${item.tipo_pago}`,
         showCancelButton: true,
         confirmButtonText: "Si, eliminar",
         cancelButtonText: "No, cancelar",
@@ -262,12 +298,11 @@ const eliminarCobro = (item) => {
 
 const totalCancelado = computed(() => {
     return form.venta_cobros.reduce((acc, item) => {
-        return acc + parseFloat(item.monto_total || 0);
+        return acc + parseFloat(item.monto || 0);
     }, 0);
 });
 
 onMounted(() => {
-    cargarTipoPagos();
     cargarSucursals();
     formCobro.sucursal_id = form.sucursal_id;
     formCobro.sucursal_id = form.sucursal_id;
@@ -317,7 +352,7 @@ onMounted(() => {
                         Saldo Bs.: {{ form.saldo }}
                     </h4>
                     <h4 class="float-end fw-bold fs-5 text-bgDarkGrayP me-3">
-                        Adelanto Bs.: {{ form.total_cancelado }}
+                        Adelanto Bs.: {{ form.cancelado }}
                     </h4>
                     <h4 class="fw-bold fs-5 text-success">
                         Total Bs.: {{ form.total }}
@@ -358,10 +393,10 @@ onMounted(() => {
                                 </div>
                                 <div class="row">
                                     <div class="col-md-4">
-                                        <label>Almacén</label>
+                                        <label>Sucursal</label>
                                         <div class="input-group">
                                             <span class="input-group-text">
-                                                <i class="fa fa-warehouse"></i>
+                                                <i class="fa fa-building"></i>
                                             </span>
                                             <div
                                                 class="form-control border-0 p-0"
@@ -373,14 +408,14 @@ onMounted(() => {
                                                     class="el-select-input-group-right"
                                                     no-data-text="Sin datos"
                                                     no-match-text="Sin resultados"
-                                                    placeholder="Seleccionar Almacén"
+                                                    placeholder="SeleccionarSucursal"
                                                     filterable
                                                 >
                                                     <el-option
                                                         v-for="item in listSucursals"
                                                         :key="item.id"
                                                         :value="item.id"
-                                                        :label="`${item.nombre} - ${item.sucursal.nombre}`"
+                                                        :label="`${item.nombre}`"
                                                     ></el-option>
                                                 </el-select>
                                             </div>
@@ -397,91 +432,114 @@ onMounted(() => {
                                             </li>
                                         </ul>
                                     </div>
-                                    <div class="col-md-3">
-                                        <label
-                                            >Monto Efectivo
-                                            <i class="fa fa-money-bill"></i
-                                        ></label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <i class="fa fa-money-bill"></i>
-                                            </span>
+                                    <div class="col-12 mt-2">
+                                        <div class="card border shadow-none">
                                             <div
-                                                class="form-control border-0 p-0"
+                                                class="card-header bg-light py-2"
                                             >
-                                                <input
-                                                    v-model="
-                                                        formCobro.monto_efectivo
-                                                    "
-                                                    class="form-control"
-                                                />
+                                                <h6 class="mb-0">
+                                                    <i
+                                                        class="fa fa-wallet me-1"
+                                                    ></i>
+                                                    Métodos de pago
+                                                </h6>
+                                            </div>
+
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div
+                                                        v-for="(
+                                                            item, index
+                                                        ) in formCobro.venta_metodos"
+                                                        :key="
+                                                            item.metodo_pago_id
+                                                        "
+                                                        class="col-md-4 col-sm-6 mb-3"
+                                                    >
+                                                        <div
+                                                            class="border rounded p-3 h-100"
+                                                        >
+                                                            <label
+                                                                class="fw-bold mb-2"
+                                                            >
+                                                                <i
+                                                                    :class="
+                                                                        item.icon
+                                                                    "
+                                                                    class="me-1"
+                                                                ></i>
+                                                                {{
+                                                                    item.nombre
+                                                                }}
+                                                            </label>
+
+                                                            <div
+                                                                class="input-group"
+                                                            >
+                                                                <span
+                                                                    class="input-group-text"
+                                                                >
+                                                                    Bs.
+                                                                </span>
+
+                                                                <input
+                                                                    type="number"
+                                                                    class="form-control text-end"
+                                                                    v-model.number="
+                                                                        item.monto
+                                                                    "
+                                                                    min="0"
+                                                                    step="0.01"
+                                                                    placeholder="0.00"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="border-top pt-3">
+                                                    <div
+                                                        class="row align-items-center"
+                                                    >
+                                                        <div class="col-md-6">
+                                                            <span
+                                                                class="text-muted"
+                                                            >
+                                                                Métodos
+                                                                utilizados:
+                                                            </span>
+                                                            <strong>
+                                                                {{
+                                                                    metodosSeleccionados.length
+                                                                }}
+                                                            </strong>
+                                                        </div>
+
+                                                        <div
+                                                            class="col-md-6 text-end"
+                                                        >
+                                                            <span
+                                                                class="text-muted"
+                                                            >
+                                                                Total del cobro:
+                                                            </span>
+
+                                                            <h4
+                                                                class="text-success fw-bold mb-0"
+                                                            >
+                                                                Bs.
+                                                                {{
+                                                                    totalCobro.toFixed(
+                                                                        2,
+                                                                    )
+                                                                }}
+                                                            </h4>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
-                                        <ul
-                                            v-if="
-                                                formCobro.errors?.monto_efectivo
-                                            "
-                                            class="d-block text-danger list-unstyled"
-                                        >
-                                            <li class="parsley-required">
-                                                {{
-                                                    formCobro.errors
-                                                        ?.monto_efectivo
-                                                }}
-                                            </li>
-                                        </ul>
                                     </div>
-                                    <div class="col-md-3">
-                                        <label
-                                            >Monto QR
-                                            <i class="fa fa-qrcode"></i
-                                        ></label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <i class="fa fa-qrcode"></i>
-                                            </span>
-                                            <div
-                                                class="form-control border-0 p-0"
-                                            >
-                                                <input
-                                                    v-model="formCobro.monto_qr"
-                                                    class="form-control"
-                                                />
-                                            </div>
-                                        </div>
-                                        <ul
-                                            v-if="formCobro.errors?.monto_qr"
-                                            class="d-block text-danger list-unstyled"
-                                        >
-                                            <li class="parsley-required">
-                                                {{ formCobro.errors?.monto_qr }}
-                                            </li>
-                                        </ul>
-                                    </div>
-                                    <!-- <div class="col-md-3">
-                                        <label>Tipo de Pago</label>
-                                        <el-radio-group
-                                            v-model="formCobro.tipo_pago"
-                                            ><el-radio-button
-                                                v-for="item in listTipoPagos"
-                                                :key="item.value"
-                                                :value="item.value"
-                                            >
-                                                <i :class="item.icon"></i>
-                                                {{
-                                                    item.label
-                                                }}</el-radio-button
-                                            >
-                                        </el-radio-group>
-                                        <ul
-                                            v-if="formCobro.errors?.monto"
-                                            class="d-block text-danger list-unstyled"
-                                        >
-                                            <li class="parsley-required">
-                                                {{ formCobro.errors?.monto }}
-                                            </li>
-                                        </ul>
-                                    </div> -->
                                     <div
                                         class="col-md-2 d-flex align-items-end"
                                     >
@@ -501,7 +559,7 @@ onMounted(() => {
                             <tr>
                                 <th class="bg-principal text-white">Fecha</th>
                                 <th class="bg-principal text-white">
-                                    Almacén - Sucursal
+                                    Sucursal - Sucursal
                                 </th>
                                 <th class="bg-principal text-white">Monto</th>
                                 <th class="bg-principal text-white">
@@ -525,7 +583,7 @@ onMounted(() => {
                                         {{ item.sucursal?.nombre }} -
                                         {{ item.sucursal?.nombre }}
                                     </td>
-                                    <td>{{ item.monto_total }}</td>
+                                    <td>{{ item.monto }}</td>
                                     <td>{{ item.tipo_pago }}</td>
                                     <td class="text-center">
                                         {{ item.user?.nombre }}

@@ -7,19 +7,21 @@ export const useMovimientoCajas = () => {
     const initialState = {
         id: 0,
         sucursal_id: "",
-        almacen_id: "",
         modulo: "",
         registro_id: "",
-        monto_efectivo: 0,
-        monto_qr: 0,
         monto_total: 0,
         tipo_movimiento: "INGRESO",
-        tipo_pago: "EFECTIVO",
         descripcion: "",
         fecha: getFechaActual(),
         fecha_t: "",
         hora: getHoraActual(),
         user_id: "",
+        movimiento_metodos: [
+            {
+                metodo_pago_id: "",
+                monto: 0,
+            },
+        ],
         _method: "POST",
     };
 

@@ -412,7 +412,7 @@
                     </td>
 
                     <td class="valor-total">
-                        Bs. {{ number_format((float) $venta->total_cancelado, 2) }}
+                        Bs. {{ number_format((float) $venta->cancelado, 2) }}
                     </td>
 
                 </tr>

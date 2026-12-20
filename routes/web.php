@@ -54,6 +54,7 @@ use App\Http\Controllers\IngresoPagoController;
 use App\Http\Controllers\IngresoProductoController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\InscripcionController;
+use App\Http\Controllers\KardexProductoController;
 use App\Http\Controllers\ListaExpedidoController;
 use App\Http\Controllers\ListaHorarioController;
 use App\Http\Controllers\ListCondicionController;
@@ -112,7 +113,20 @@ Route::get('/clear-cache', function () {
     return 'Cache eliminado <a href="/">Ir al inicio</a>';
 })->name('clear.cache');
 
-Route::get("sincronizarInicio", [CertificadoEmitidoController::class, 'sincronizarInicio']);
+
+Route::prefix('consultas')
+    ->name('consultas.')
+    ->group(function () {
+
+        Route::get('/', [AsistenciaController::class, 'consultar'])
+            ->name('consultar');
+
+        Route::post('/consultaCliente', [AsistenciaController::class, 'consultaCliente'])
+            ->middleware('throttle:30,1')
+            ->name('consultaCliente');
+    });
+
+
 
 // ADMINISTRACION
 Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function () {
@@ -389,6 +403,15 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
         ["index", "create", "store", "edit", "show", "update", "destroy"]
     );
 
+    // KARDEX PRODUCTOS
+    Route::get("kardex_productos/paginado", [KardexProductoController::class, 'paginado'])->name("kardex_productos.paginado");
+    Route::get("kardex_productos/listado", [KardexProductoController::class, 'listado'])->name("kardex_productos.listado");
+    Route::get("kardex_productos/reporte", [KardexProductoController::class, 'reporte'])->name("kardex_productos.reporte");
+    Route::resource("kardex_productos", KardexProductoController::class)->only(
+        ["index", "create", "store", "edit", "show", "update", "destroy"]
+    );
+
+
     // TRASPASOS
     Route::get("traspasos/paginado", [TraspasoController::class, 'paginado'])->name("traspasos.paginado");
     Route::get("traspasos/listado", [TraspasoController::class, 'listado'])->name("traspasos.listado");
@@ -445,15 +468,40 @@ Route::middleware(['auth', 'permisoUsuario'])->prefix("admin")->group(function (
         ["index", "store", "edit", "show", "update", "destroy"]
     );
 
-    // INSCRIPCIONS
-    Route::get("inscripcions/paginado", [InscripcionController::class, 'paginado'])->name("inscripcions.paginado");
-    Route::get("inscripcions/listado", [InscripcionController::class, 'listado'])->name("inscripcions.listado");
-    Route::post("inscripcions/pausar/{inscripcion}", [InscripcionController::class, 'pausar'])->name("inscripcions.pausar");
-    Route::post("inscripcions/reanudar/{inscripcion}", [InscripcionController::class, 'reanudar'])->name("inscripcions.reanudar");
-    Route::post("inscripcions/enviarQr/{inscripcion}", [InscripcionController::class, 'enviarQr'])->name("inscripcions.enviarQr");
-    Route::resource("inscripcions", InscripcionController::class)->only(
-        ["index", "store", "edit", "show", "update", "destroy"]
-    );
+    // INSCRIPCIONES
+    Route::get(
+        '/inscripcions/{inscripcion}/tarjeta',
+        [InscripcionController::class, 'verTarjeta']
+    )->name('inscripcions.verTarjeta');
+    Route::get(
+        '/inscripcions/{inscripcion}/tarjeta/descargar',
+        [InscripcionController::class, 'descargarTarjeta']
+    )->name('inscripcions.descargarTarjeta');
+    Route::get("inscripcions/paginado", [InscripcionController::class, 'paginado'])
+        ->name("inscripcions.paginado");
+    Route::get("inscripcions/listado", [InscripcionController::class, 'listado'])
+        ->name("inscripcions.listado");
+    Route::post("inscripcions/pausar/{inscripcion}", [InscripcionController::class, 'pausar'])
+        ->name("inscripcions.pausar");
+    Route::post("inscripcions/reanudar/{inscripcion}", [InscripcionController::class, 'reanudar'])
+        ->name("inscripcions.reanudar");
+    Route::post("inscripcions/enviarQr/{inscripcion}", [InscripcionController::class, 'enviarQr'])
+        ->name("inscripcions.enviarQr");
+
+    // NUEVAS FUNCIONALIDADES
+    Route::post("inscripcions/renovar/{inscripcion}", [InscripcionController::class, 'renovar'])
+        ->name("inscripcions.renovar");
+    Route::post("inscripcions/anular/{inscripcion}", [InscripcionController::class, 'anular'])
+        ->name("inscripcions.anular");
+
+    Route::resource("inscripcions", InscripcionController::class)->only([
+        "index",
+        "store",
+        "edit",
+        "show",
+        "update",
+        "destroy"
+    ]);
 
     // CLIENTE SERVICIOS
     Route::get("cliente_servicios/paginado", [ClienteServicioController::class, 'paginado'])->name("cliente_servicios.paginado");

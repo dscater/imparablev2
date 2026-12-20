@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\VentaMetodosRule;
+use App\Services\TipoVentaService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -22,18 +24,23 @@ class VentaCobroStoreRequest extends FormRequest
      */
     public function rules(): array
     {
+        $tipo_venta_service = new TipoVentaService();
+
         return [
-            "almacen_id" => "required",
-            "tipo_pago" => "required",
-            "monto_efectivo" => "required|decimal:0,2|min:0",
-            "monto_qr" => "required|decimal:0,2|min:0",
+            "sucursal_id" => "required|exists:sucursals,id",
+
+            "venta_metodos" => [
+                "required",
+                "array",
+                new VentaMetodosRule($tipo_venta_service, 'AL CONTADO')
+            ],
         ];
     }
 
     public function messages()
     {
         return [
-            "almacen_id.required" => "Debes seleccionar un almacén",
+            "sucursal_id.required" => "Debes seleccionar una Sucursal",
             "monto_efectivo.required" => "Debes completar el campo de monto efectivo.",
             "monto_efectivo.decimal" => "Debes ingresar un valor númerico de hasta 2 decimales",
             "monto_efectivo.min" => "Debes ingresar un valor númerico no puede ser menor :min",

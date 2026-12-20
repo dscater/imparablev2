@@ -18,6 +18,7 @@ return new class extends Migration
             $table->unsignedBigInteger("cliente_id");
             $table->unsignedBigInteger("producto_id");
             $table->unsignedBigInteger("venta_detalle_id");
+            $table->unsignedBigInteger("inscripcion_origen_id")->nullable(); // PARA RENOVACIONES
             $table->string("declaracion_jurada")->nullable(); // SI LA EDAD DEL INSCRITO ES MENOR A 18 AÑOS
             $table->date("fecha_inicio");
             $table->integer("estado")->default(1); //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO, 3:PENDIENTE

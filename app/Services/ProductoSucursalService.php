@@ -637,12 +637,14 @@ class ProductoSucursalService
         ];
     }
 
+
     public function obtenerLotesFIFO(
         int $sucursalId,
         int $productoId,
         float $cantidadSolicitada
     ): array {
-        $lotes = IngresoDetalle::query()
+
+        $lotes = IngresoRecepcion::query()
             ->where('sucursal_id', $sucursalId)
             ->where('producto_id', $productoId)
             ->where('disponible', '>', 0)
@@ -663,6 +665,7 @@ class ProductoSucursalService
         $salidas = [];
 
         foreach ($lotes as $lote) {
+
             if ($pendiente <= 0) {
                 break;
             }
@@ -670,11 +673,12 @@ class ProductoSucursalService
             $stockLote = (float) $lote->disponible;
             $cantidadSalida = min($pendiente, $stockLote);
 
-            $costoUnitario = (float) $lote->costo_unitario;
+            $costoUnitario = (float) $lote->costo;
             $costoTotal = $cantidadSalida * $costoUnitario;
 
             $salidas[] = [
-                'ingreso_detalle_id' => $lote->id,
+                'ingreso_recepcion_id' => $lote->id,
+                'ingreso_detalle_id' => $lote->ingreso_detalle_id,
                 'cantidad' => $cantidadSalida,
                 'costo_unitario' => $costoUnitario,
                 'costo_total' => $costoTotal,
@@ -685,6 +689,7 @@ class ProductoSucursalService
 
         return $salidas;
     }
+
 
     public function cargaProductoSucursals($datos)
     {

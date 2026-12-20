@@ -6,27 +6,32 @@ import { ref, onMounted, onBeforeMount } from "vue";
 import FormularioPago from "./FormularioPago.vue";
 import { useDate } from "@/composables/useDate.js";
 import axios from "axios";
-
+const props = defineProps({
+    metodo_pagos: {
+        type: Array,
+        default: () => [],
+    },
+});
 const { getFechaActual } = useDate();
 const { props: props_page } = usePage();
 
 const { setIngresoProducto, limpiarIngresoProducto, form } =
     useIngresoProductos();
 
-const listAlmacens = ref([]);
-const almacen_id = ref("todos");
+const listSucursals = ref([]);
+const sucursal_id = ref("todos");
 const codigo = ref("");
 const fecha_ini = ref("");
 const fecha_fin = ref("");
 const ingreso_productos = ref([]);
 
-const cargarAlmacens = async () => {
+const cargarSucursals = async () => {
     try {
-        const res = await axios.get(route("almacens.listado"));
-        listAlmacens.value = res.data.almacens;
-        listAlmacens.value.unshift({
+        const res = await axios.get(route("sucursals.listado"));
+        listSucursals.value = res.data.sucursals;
+        listSucursals.value.unshift({
             id: "todos",
-            nombre: "Todos los almacenes",
+            nombre: "Todos los sucursales",
         });
     } catch (e) {
         console.log(e);
@@ -38,7 +43,7 @@ const cargarIngresosFormularioPagos = () => {
     axios
         .get(route("ingreso_productos.lista_pagos_pendientes"), {
             params: {
-                almacen_id: almacen_id.value,
+                sucursal_id: sucursal_id.value,
                 codigo: codigo.value,
                 fecha_ini: fecha_ini.value,
                 fecha_fin: fecha_fin.value,
@@ -58,7 +63,7 @@ const cargaListado = () => {
 };
 
 onBeforeMount(() => {
-    cargarAlmacens();
+    cargarSucursals();
     cargarIngresosFormularioPagos();
 });
 
@@ -100,18 +105,18 @@ const muestra_formulario = ref(false);
         </template>
         <div class="row mb-2">
             <div class="col-md-3 col-sm-12">
-                <span class="text-muted text-sm">Almacén</span>
+                <span class="text-muted text-sm">Sucursal</span>
                 <el-select
-                    v-model="almacen_id"
+                    v-model="sucursal_id"
                     class="el-select-input-group-right"
                     no-data-text="Sin datos"
                     no-match-text="Sin resultados"
-                    placeholder="Seleccionar Almacén"
+                    placeholder="Seleccionar Sucursal"
                     filterable
                     @change="cargarIngresosFormularioPagos"
                 >
                     <el-option
-                        v-for="item in listAlmacens"
+                        v-for="item in listSucursals"
                         :key="item.id"
                         :value="item.id"
                         :label="`${item.nombre} ${item.sucursal ? ' - ' + item.sucursal.nombre : ''}`"
@@ -222,14 +227,14 @@ const muestra_formulario = ref(false);
                             <div class="col-6 text-center border-top pt-2">
                                 <div class="row">
                                     <div class="col-12 text-sm text-center">
-                                        {{ item.almacen?.nombre }}
+                                        {{ item.sucursal?.nombre }}
                                     </div>
                                     <div
                                         class="col-12 text-xs text-muted text-center"
                                     >
                                         <i
                                             class="fa fa-warehouse"
-                                            title="Almacén"
+                                            title="Sucursal"
                                         ></i>
                                     </div>
                                 </div>
@@ -307,6 +312,7 @@ const muestra_formulario = ref(false);
             v-if="muestra_formulario"
             :muestra_formulario="muestra_formulario"
             :form="form"
+            :metodo_pagos="metodo_pagos"
             @envio-formulario="updateIngresos"
             @cerrar-formulario="muestra_formulario = false"
         ></FormularioPago>

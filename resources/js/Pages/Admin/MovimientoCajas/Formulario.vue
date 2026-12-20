@@ -9,6 +9,49 @@ const props = defineProps({
     },
 });
 
+const listMetodosPago = ref([]);
+
+const cargarMetodosPago = async () => {
+    try {
+        const res = await axios.get(route("metodo_pagos.listado"));
+        listMetodosPago.value = res.data.metodo_pagos;
+    } catch (e) {
+        console.error(e);
+    }
+};
+
+// Total de todos los métodos de pago
+const montoTotal = computed(() => {
+    return form.movimiento_metodos.reduce(
+        (total, item) => total + (Number(item.monto) || 0),
+        0,
+    );
+});
+
+// Agregar método de pago
+const agregarMetodoPago = () => {
+    form.movimiento_metodos.push({
+        metodo_pago_id: "",
+        monto: 0,
+    });
+};
+
+// Eliminar método de pago
+const eliminarMetodoPago = (index) => {
+    form.movimiento_metodos.splice(index, 1);
+};
+
+// Evitar seleccionar dos veces el mismo método
+const metodosDisponibles = (index) => {
+    const seleccionados = form.movimiento_metodos
+        .filter((item, i) => i !== index)
+        .map((item) => Number(item.metodo_pago_id));
+
+    return listMetodosPago.value.filter(
+        (metodo) => !seleccionados.includes(Number(metodo.id)),
+    );
+};
+
 const enviando = ref(false);
 const form = props.form;
 
@@ -118,19 +161,8 @@ const cargarTipoPagos = async () => {
     }
 };
 
-const cargarTipoVentas = async () => {
-    try {
-        const res = await axios.get(route("tipo_ventas.listado"));
-        listTipoVentas.value = res.data.tipo_ventas;
-    } catch (e) {
-        console.log(e);
-    } finally {
-    }
-};
-
 const cargarListas = () => {
-    // cargarTipoPagos();
-    cargarTipoVentas();
+    cargarMetodosPago();
     cargarSucursals();
 };
 
@@ -160,7 +192,7 @@ onMounted(() => {
                                     <el-option
                                         v-for="sucursal in listSucursals"
                                         :key="sucursal.id"
-                                        :label="`${sucursal.nombre} - ${sucursal.sucursal.nombre}`"
+                                        :label="`${sucursal.nombre}`"
                                         :value="sucursal.id"
                                     ></el-option>
                                 </el-select>
@@ -173,48 +205,127 @@ onMounted(() => {
                                     </li>
                                 </ul>
                             </div>
-                            <div class="col-md-4">
-                                <label class="required"
-                                    >Monto Efectivo
-                                    <i class="fa fa-money-bill"></i> Bs.</label
+
+                            <div class="col-12">
+                                <div
+                                    class="d-flex justify-content-between align-items-center mb-2"
                                 >
-                                <input
-                                    type="number"
-                                    min="0"
-                                    v-model="form.monto_efectivo"
-                                    class="form-control"
-                                    placeholder="Monto en Bolivianos"
-                                />
-                                <ul
-                                    v-if="form.errors?.monto_efectivo"
-                                    class="d-block text-danger list-unstyled"
+                                    <label class="required">
+                                        Métodos de pago
+                                    </label>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-success"
+                                        @click="agregarMetodoPago"
+                                    >
+                                        <i class="fa fa-plus"></i>
+                                        Agregar método
+                                    </button>
+                                </div>
+
+                                <div
+                                    v-for="(
+                                        item, index
+                                    ) in form.movimiento_metodos"
+                                    :key="index"
+                                    class="row align-items-end mb-2"
                                 >
-                                    <li class="parsley-required">
-                                        {{ form.errors?.monto_efectivo }}
-                                    </li>
-                                </ul>
+                                    <div class="col-md-5">
+                                        <label>Método de pago</label>
+
+                                        <el-select
+                                            v-model="item.metodo_pago_id"
+                                            placeholder="Seleccionar método"
+                                            filterable
+                                            class="w-100"
+                                        >
+                                            <el-option
+                                                v-for="metodo in metodosDisponibles(
+                                                    index,
+                                                )"
+                                                :key="metodo.id"
+                                                :label="metodo.nombre"
+                                                :value="metodo.id"
+                                            />
+                                        </el-select>
+
+                                        <small
+                                            v-if="
+                                                form.errors[
+                                                    `movimiento_metodos.${index}.metodo_pago_id`
+                                                ]
+                                            "
+                                            class="text-danger"
+                                        >
+                                            {{
+                                                form.errors[
+                                                    `movimiento_metodos.${index}.metodo_pago_id`
+                                                ]
+                                            }}
+                                        </small>
+                                    </div>
+
+                                    <div class="col-md-5">
+                                        <label>Monto (Bs.)</label>
+
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="0.01"
+                                            v-model="item.monto"
+                                            class="form-control"
+                                            placeholder="Ingrese el monto"
+                                        />
+
+                                        <small
+                                            v-if="
+                                                form.errors[
+                                                    `movimiento_metodos.${index}.monto`
+                                                ]
+                                            "
+                                            class="text-danger"
+                                        >
+                                            {{
+                                                form.errors[
+                                                    `movimiento_metodos.${index}.monto`
+                                                ]
+                                            }}
+                                        </small>
+                                    </div>
+
+                                    <div class="col-md-2">
+                                        <button
+                                            type="button"
+                                            class="btn btn-danger"
+                                            @click="eliminarMetodoPago(index)"
+                                            :disabled="
+                                                form.movimiento_metodos
+                                                    .length === 1
+                                            "
+                                        >
+                                            <i class="fa fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="text-end mt-3">
+                                    <h5>
+                                        Total del movimiento:
+                                        <strong class="text-success">
+                                            Bs. {{ montoTotal.toFixed(2) }}
+                                        </strong>
+                                    </h5>
+                                </div>
+
+                                <small
+                                    v-if="form.errors?.movimiento_metodos"
+                                    class="text-danger"
+                                >
+                                    {{ form.errors.movimiento_metodos }}
+                                </small>
                             </div>
-                            <div class="col-md-4">
-                                <label class="required"
-                                    >Monto QR
-                                    <i class="fa fa-qrcode"></i> Bs.</label
-                                >
-                                <input
-                                    type="number"
-                                    min="0"
-                                    v-model="form.monto_qr"
-                                    class="form-control"
-                                    placeholder="Monto en Bolivianos"
-                                />
-                                <ul
-                                    v-if="form.errors?.monto_qr"
-                                    class="d-block text-danger list-unstyled"
-                                >
-                                    <li class="parsley-required">
-                                        {{ form.errors?.monto_qr }}
-                                    </li>
-                                </ul>
-                            </div>
+
                             <div class="col-md-4">
                                 <label class="required"
                                     >Seleccionar Ingreso/Egreso</label

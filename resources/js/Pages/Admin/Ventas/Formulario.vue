@@ -542,6 +542,19 @@ const agregarProductoVenta = async (item) => {
         item.cantidad = 1;
         item.stock_total = stock_total - cantidad;
 
+        // if (item.tipo === "PRODUCTO") {
+        //     item.stock_total = stock_total - cantidad;
+
+        //     const index = form.venta_detalles.findIndex(
+        //         (elem) => elem.producto_id == item.id,
+        //     );
+
+        //     if (index >= 0) {
+        //         form.venta_detalles[index].producto.stock_total =
+        //             item.stock_total;
+        //     }
+        // }
+
         reproducirSonido("success");
 
         toast.success("Producto agregado correctamente", {
@@ -803,9 +816,9 @@ const calcularDescuentosYTotalesFila = (index) => {
 
     const cant = parseFloat(form.venta_detalles[index].cantidad);
     const precio = parseFloat(form.venta_detalles[index].precio);
-    const descuento_uni = parseFloat(form.venta_detalles[index].descuento_uni);
-    const descuento_total = parseFloat(
-        form.venta_detalles[index].descuento_total,
+    const descuento_uni = Number(form.venta_detalles[index].descuento_uni || 0);
+    const descuento_total = Number(
+        form.venta_detalles[index].descuento_total || 0,
     );
     let precio_uni = precio - descuento_uni;
     const porcen_du = parseFloat(100 - (precio_uni * 100) / precio).toFixed(2);
@@ -884,8 +897,8 @@ const aplicarDescuentosTotal = () => {
         elem.total = parseFloat(elem.precio_total) * parseFloat(elem.cantidad);
         elem.total = parseFloat(elem.total).toFixed(2);
         // TOTAL PARA CALCULAR GANANCIA BRUTA
-        console.log(elem.precio_uni);
-        console.log(elem.descuento_total);
+        // console.log(elem.precio_uni);
+        // console.log(elem.descuento_total);
     });
 };
 
@@ -1633,13 +1646,9 @@ onMounted(() => {
                                                         "
                                                     >
                                                         <i
-                                                            class="fas fa-cubes"
+                                                            class="fas fa-box"
                                                         ></i>
-                                                        Stock:
-                                                        {{
-                                                            item.producto
-                                                                .stock_total
-                                                        }}
+                                                        Producto
                                                     </span>
 
                                                     <span

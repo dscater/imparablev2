@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\InscripcionPausaRequest;
+use App\Http\Requests\InscripcionRenovacionRequest;
 use App\Http\Requests\InscripcionStoreRequest;
 use App\Http\Requests\InscripcionUpdateRequest;
 use App\Models\Inscripcion;
@@ -23,6 +24,8 @@ use App\Models\InscripcionPausa;
 use Carbon\Carbon;
 use App\Mail\InscripcionQrMail;
 use App\Services\InscripcionQrService;
+use App\Services\InscripcionRenovacionService;
+use App\Services\MetodoPagoService;
 use App\Services\ProductoService;
 use Illuminate\Support\Facades\Mail;
 
@@ -31,6 +34,7 @@ class InscripcionController extends Controller
     public function __construct(
         private InscripcionService $inscripcionService,
         private ProductoService $producto_service,
+        private MetodoPagoService $metodo_pago_service,
     ) {}
 
     /**
@@ -41,16 +45,19 @@ class InscripcionController extends Controller
     public function index(): ResponseInertia
     {
         $productosPlan = $this->producto_service->listado(1, "PLAN");
+        $metodo_pagos = $this->metodo_pago_service->listado();
         //0: INACTIVO, 1:ACTIVO, 2: PAUSADO
         $estados = [
             ["value" => 1, "label" => "ACTIVO"],
             ["value" => 0, "label" => "FINALIZADO"],
             ["value" => 2, "label" => "PAUSADO"],
+            ["value" => 3, "label" => "PENDIENTE"],
         ];
 
         return Inertia::render("Admin/Inscripcions/Index", [
             "productosPlan" => $productosPlan,
             "estados" => $estados,
+            "metodo_pagos" => $metodo_pagos,
         ]);
     }
 
@@ -275,6 +282,51 @@ class InscripcionController extends Controller
         }
     }
 
+    public function verTarjeta(Inscripcion $inscripcion)
+    {
+        if ($inscripcion->status != 1 || $inscripcion->estado != 1) {
+            abort(403, 'La inscripción no está activa.');
+        }
+
+        $inscripcion->loadMissing([
+            'cliente',
+            'user_cliente',
+            'producto',
+        ]);
+
+        $tarjeta = $this->inscripcionService
+            ->generarTarjeta($inscripcion);
+
+        return response($tarjeta, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'inline; filename="tarjeta-qr.png"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    public function descargarTarjeta(Inscripcion $inscripcion)
+    {
+        if ($inscripcion->status != 1 || $inscripcion->estado != 1) {
+            abort(403, 'La inscripción no está activa.');
+        }
+
+        $inscripcion->loadMissing([
+            'cliente',
+            'user_cliente',
+            'producto',
+        ]);
+
+        $tarjeta = $this->inscripcionService
+            ->generarTarjeta($inscripcion);
+
+        return response($tarjeta, 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' =>
+            'attachment; filename="tarjeta-qr-' . $inscripcion->id . '.png"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function enviarQr(Inscripcion $inscripcion)
     {
         // Verificar que la inscripción no esté eliminada
@@ -293,7 +345,8 @@ class InscripcionController extends Controller
         // Cargar relaciones
         $inscripcion->loadMissing([
             'cliente',
-            'producto'
+            'user_cliente',
+            'producto',
         ]);
 
         // Obtener correo del cliente
@@ -333,6 +386,36 @@ class InscripcionController extends Controller
                 'error',
                 'No fue posible enviar el código QR.'
             );
+        }
+    }
+
+
+    public function renovar(
+        InscripcionRenovacionRequest $request,
+        Inscripcion $inscripcion,
+        InscripcionRenovacionService $service
+    ): RedirectResponse {
+
+        DB::beginTransaction();
+        try {
+            $venta = $service->renovar(
+                $inscripcion,
+                $request->validated()
+            );
+            DB::commit();
+            return redirect()
+                ->back()
+                ->with('bien', 'Renovación realizada correctamente.')
+                ->with('url_blank', route('ventas.pdf_rollo', $venta->id));
+        } catch (ValidationException $e) {
+            DB::rollBack();
+            throw $e;
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+            throw ValidationException::withMessages([
+                'error' => 'No se pudo realizar la renovación: ' . $e->getMessage(),
+            ]);
         }
     }
 }

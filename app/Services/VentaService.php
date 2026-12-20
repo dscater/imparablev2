@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Sucursal;
 use App\Models\Cliente;
 use App\Models\IngresoDetalle;
+use App\Models\IngresoRecepcion;
 use App\Models\MovimientoCaja;
 use App\Models\Producto;
 use App\Services\HistorialAccionService;
@@ -282,69 +283,91 @@ class VentaService
                 $venta_detalle->detalle_promocions()->createMany($datos_promociones);
             }
 
+
             // REGISTRAR EGRESO STOCK LOTE SI ES UN PRODUCTO
             if ($producto->tipo == 'PRODUCTO') {
+
                 $salidasFIFO = $this->producto_sucursal_service->obtenerLotesFIFO(
                     sucursalId: $venta->sucursal_id,
                     productoId: $producto->id,
                     cantidadSolicitada: $venta_detalle->cantidad
                 );
+
                 $costoTotalVenta = 0;
+
                 foreach ($salidasFIFO as $salida) {
-                    $lote = IngresoDetalle::query()
-                        ->whereKey($salida['ingreso_detalle_id'])
-                        ->lockForUpdate()
-                        ->firstOrFail();
+
+                    $lote = IngresoRecepcion::findOrFail(
+                        $salida['ingreso_recepcion_id']
+                    );
 
                     $cantidadSalida = (float) $salida['cantidad'];
-
-                    if ((float) $lote->disponible < $cantidadSalida) {
-                        throw new \Exception(
-                            "Stock insuficiente en el lote {$lote->ingreso_producto->codigo}."
-                        );
-                    }
-
                     $costoUnitario = (float) $lote->costo;
                     $costoTotal = $cantidadSalida * $costoUnitario;
-                    $lote->update([
-                        'cantidad_salida' => (float) $lote->cantidad_salida
-                            + $cantidadSalida,
 
-                        'disponible' => (float) $lote->disponible
-                            - $cantidadSalida,
-                    ]);
-
+                    /*
+                    |--------------------------------------------------------------------------
+                    | REGISTRAR MOVIMIENTO DE KARDEX Y DESCONTAR STOCK
+                    |--------------------------------------------------------------------------
+                    */
+                    $this->kardex_producto_service->registrarMovimiento(
+                        sucursal_id: $venta->sucursal_id,
+                        tipo_registro: 'VENTA',
+                        ingreso_salida: 'EGRESO',
+                        ingreso_recepcion_id: $lote->id,
+                        producto: $producto,
+                        cantidad: $cantidadSalida,
+                        precio: $costoUnitario,
+                        detalle: "SALIDA POR VENTA {$venta->codigo_venta}",
+                        modulo: 'Venta',
+                        registro_id: $venta->id
+                    );
+                    /*
+                    |--------------------------------------------------------------------------
+                    | REGISTRAR RECEPCIÓN UTILIZADA EN LA VENTA
+                    |--------------------------------------------------------------------------
+                    */
                     $venta_detalle->venta_lotes()->create([
                         'venta_id' => $venta->id,
                         'venta_detalle_id' => $venta_detalle->id,
-                        'ingreso_detalle_id' => $lote->id,
+                        'ingreso_detalle_id' => $lote->ingreso_detalle_id,
+                        'ingreso_recepcion_id' => $lote->id,
                         'cantidad' => $cantidadSalida,
                         'costo_unitario' => $costoUnitario,
                         'costo_total' => $costoTotal,
                     ]);
-
                     $costoTotalVenta += $costoTotal;
                 }
+
+                /*
+                |--------------------------------------------------------------------------
+                | ACTUALIZAR COSTO TOTAL DEL DETALLE DE VENTA
+                |--------------------------------------------------------------------------
+                */
 
                 $venta_detalle->update([
                     'costo_total' => $costoTotalVenta,
                 ]);
             }
 
+
             // INSCRIPCIONES
             if ($producto->tipo == 'PLAN') {
 
                 foreach ($item["inscripcions"] as $elem) {
-
-                    $this->inscripcion_service->crear([
-                        "cliente_id" => $elem["cliente_id"],
-                        "fecha_inicio" => $elem["fecha_inicio"],
-                        "sucursal_id" => $venta->sucursal_id,
-                        "declaracion_jurada" => $elem["declaracion_jurada"] ?? null,
-                        "fecha" => $fecha_actual,
-                        "hora" => $hora_actual,
-                        "user_id" => $user->id,
-                    ], $venta_detalle);
+                    $this->inscripcion_service->crear(
+                        [
+                            "cliente_id" => $elem["cliente_id"],
+                            "fecha_inicio" => $elem["fecha_inicio"],
+                            "sucursal_id" => $venta->sucursal_id,
+                            "declaracion_jurada" => $elem["declaracion_jurada"] ?? null,
+                            "inscripcion_origen_id" => $elem["inscripcion_origen_id"] ?? null,
+                            "fecha" => $fecha_actual,
+                            "hora" => $hora_actual,
+                            "user_id" => $user->id,
+                        ],
+                        $venta_detalle
+                    );
                 }
             }
 

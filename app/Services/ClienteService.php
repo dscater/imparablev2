@@ -10,9 +10,9 @@ use App\Models\Venta;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
-use Illuminate\Container\Attributes\Auth;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -101,6 +101,7 @@ class ClienteService
             "nom_ref" => $datos["nom_ref"] ? mb_strtoupper($datos["nom_ref"]) : NULL,
             "fono_ref" => $datos["fono_ref"] ? mb_strtoupper($datos["fono_ref"]) : NULL,
             "correo" => $datos["correo"] ?? NULL,
+            "user_id" => Auth::user()->id,
             "fecha_registro" => $fecha_actual
         ]);
 

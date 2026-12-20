@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Cliente;
 use App\Models\Configuracion;
 use App\Services\HistorialAccionService;
 use App\Models\Inscripcion;
 use App\Models\Producto;
 use App\Models\InscripcionPausa;
 use App\Models\User;
+use App\Models\VentaDetalle;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -67,7 +69,7 @@ class InscripcionService
             ->where("status", 1)
             ->with([
                 'sucursal:id,nombre',
-                'user_cliente:id,nombre,paterno,materno',
+                'user_cliente:id,codigo,nombre,paterno,materno',
                 'user:id,nombre,paterno,materno',
                 'cliente:id,nombre,paterno,materno,ci,ci_exp,fecha_nac,fono,correo,foto',
                 'producto:id,nombre,indefinido,duracion_dias',
@@ -124,6 +126,30 @@ class InscripcionService
         // Obtener producto
         $producto = $venta_detalle->producto;
 
+        $inscripcionOrigen = null;
+
+        if (!empty($datos['inscripcion_origen_id'])) {
+            $inscripcionOrigen = Inscripcion::where('status', 1)
+                ->lockForUpdate()
+                ->findOrFail($datos['inscripcion_origen_id']);
+
+            // La fecha debe ser posterior a la fecha final
+            // solamente cuando la inscripción anterior tiene fecha_fin.
+            if ($inscripcionOrigen->fecha_fin) {
+                $fechaFinActual = Carbon::parse(
+                    $inscripcionOrigen->fecha_fin
+                )->startOfDay();
+
+                if ($fecha_inicio->lte($fechaFinActual)) {
+                    throw ValidationException::withMessages([
+                        'fecha_inicio' => 'La fecha de inicio debe ser posterior al '
+                            . $fechaFinActual->format('d/m/Y'),
+                    ]);
+                }
+            }
+        }
+
+
         // Calcular fecha de finalización
         $fecha_fin = null;
 
@@ -151,20 +177,23 @@ class InscripcionService
         }
 
         // Calcular días restantes
-        $dias_restantes = 0;
-
-        if ($estado == 3) {
-            $dias_restantes = $producto->indefinido
-                ? 0
-                : $producto->duracion_dias;
+        if ((int) $producto->indefinido === 1) {
+            // Plan por días de consumo, sin fecha de vencimiento.
+            $dias_restantes = (int) $producto->duracion_dias;
+        } elseif ($estado == 3) {
+            // Plan fijo con inicio futuro.
+            $dias_restantes = (int) $producto->duracion_dias;
         } elseif ($estado == 1 && $fecha_fin !== null) {
-
-            $dias_restantes = $hoy->diffInDays($fecha_fin) + 1;
+            // Plan fijo actualmente vigente.
+            $dias_restantes = (int) $hoy->diffInDays($fecha_fin) + 1;
+        } else {
+            $dias_restantes = 0;
         }
 
         return $venta_detalle->inscripcions()->create([
             "sucursal_id" => $datos["sucursal_id"],
             "user_cliente_id" => $user_cliente->id,
+            'inscripcion_origen_id' => $inscripcionOrigen?->id,
             "cliente_id" => $cliente->id,
             "producto_id" => $producto->id,
             "fecha_inicio" => $fecha_inicio->format('Y-m-d'),

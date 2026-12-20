@@ -7,7 +7,9 @@ use App\Services\HistorialAccionService;
 use App\Models\VentaCobro;
 use App\Models\Venta;
 use App\Models\Producto;
+use App\Models\Sucursal;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,14 +25,14 @@ class VentaCobroService
     public function __construct(
         private  CargarArchivoService $cargarArchivoService,
         private HistorialAccionService $historialAccionService,
-        private MovimientoCajaService $movimiento_caja_service
+        private MovimientoCajaService $movimiento_caja_service,
+        private CajaService $caja_service,
     ) {}
 
     public function listado($venta_id = null): Collection
     {
         $venta_cobros = VentaCobro::with([
             "sucursal:id,nombre",
-            "almacen:id,nombre",
             "cliente:id,nombre",
             "user:id,nombre,paterno,materno",
         ])
@@ -98,73 +100,134 @@ class VentaCobroService
      */
     public function crear(array $datos): VentaCobro
     {
-        if (!$datos["monto_efectivo"] && !$datos["monto_qr"]) {
-            throw new Exception("No puedes dejar vacíos los campos EFECTIVO y QR");
+        $venta = Venta::query()
+            ->lockForUpdate()
+            ->findOrFail($datos["venta_id"]);
+
+        $user = Auth::user();
+
+        $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
+
+        $cobro_metodos = $datos["venta_metodos"] ?? [];
+
+        if (empty($cobro_metodos)) {
+            throw new Exception("Debes agregar al menos un método de pago.");
         }
 
-        if ((float)$datos["monto_efectivo"] <= 0 && (float)$datos["monto_qr"] <= 0) {
-            throw new Exception("No puedes registrar EFECTIVO y QR con un valor menor o igual a 0");
+        // CALCULAR TOTAL DEL COBRO
+        $monto_total = (float) array_sum(
+            array_column($cobro_metodos, "monto")
+        );
+
+        if ($monto_total <= 0) {
+            throw new Exception("El monto del cobro debe ser mayor a 0.");
         }
 
-        $tipo_pago = 'EFECTIVO';
-        if ((float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'QR';
-        }
-        if ((float)$datos["monto_efectivo"] > 0 && (float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'EFECTIVO-QR';
+        // VERIFICAR SALDO ACTUAL
+        if ($monto_total > (float) $venta->saldo) {
+            throw new Exception(
+                "El monto cancelado no puede ser mayor al saldo actual de {$venta->saldo}."
+            );
         }
 
-        $monto_total = (float)($datos["monto_efectivo"] ?? 0) + (float)($datos["monto_qr"] ?? 0);
+        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
+        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR COBRO
+    |--------------------------------------------------------------------------
+    */
 
         $venta_cobro = VentaCobro::create([
-            "sucursal_id" => $datos["sucursal_id"],
-            "almacen_id" => $datos["almacen_id"],
-            "venta_id" => $datos["venta_id"],
-            "cliente_id" => $datos["cliente_id"],
-            "tipo_pago" => $tipo_pago,
-            "monto_efectivo" => $datos["monto_efectivo"],
-            "monto_qr" => $datos["monto_qr"],
-            "monto_total" => $monto_total,
-            "saldo" => 0,
-            "fecha" => date("Y-m-d"),
-            "hora" => date("H:i:s"),
-            "user_id" => Auth::user()->id,
+            "sucursal_id" => $sucursal->id,
+            "venta_id" => $venta->id,
+            "cliente_id" => $venta->cliente_id,
+            "monto" => $monto_total,
+            "fecha" => $fecha_actual,
+            "hora" => $hora_actual,
+            "user_id" => $user->id,
         ]);
 
-        $venta = Venta::findOrFail($venta_cobro->venta_id);
-        if ((float)$monto_total > (float)$venta->saldo) {
-            throw new Exception("El monto cancelado no puede ser mayor al saldo actual de $venta->saldo");
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR MÉTODOS DE PAGO
+    |--------------------------------------------------------------------------
+    */
+
+        $datos_cobro_metodos = array_map(function ($item) use ($venta_cobro) {
+            return [
+                "venta_cobro_id" => $venta_cobro->id,
+                "metodo_pago_id" => $item["metodo_pago_id"],
+                "monto" => $item["monto"],
+            ];
+        }, $cobro_metodos);
+
+        $venta_cobro->cobro_metodos()->createMany($datos_cobro_metodos);
+
+        /*
+    |--------------------------------------------------------------------------
+    | ACTUALIZAR SALDOS DE LA VENTA
+    |--------------------------------------------------------------------------
+    */
+
+        // Total cobrado en todos los registros de cobros
+        $total_cobros = (float) $venta->venta_cobros()->sum("monto");
+
+        // Acumulado total incluyendo el pago inicial de la venta
+        $total_cancelado = (float) $venta->cancelado + $total_cobros;
+
+        $nuevo_saldo = (float) $venta->total - $total_cancelado;
+
+        if ($nuevo_saldo < 0) {
+            throw new Exception(
+                "No se pudo realizar el registro porque el saldo calculado es menor a 0."
+            );
         }
 
-        // INGRESO CAJA
-        $movimiento_caja = [
-            "sucursal_id" => $venta_cobro->sucursal_id,
-            "almacen_id" => $venta_cobro->almacen_id,
-            "tipo" => "COBRO POR VENTA DE PRODUCTOS",
-            "modulo" => "VentaCobro",
-            "registro_id" => $venta_cobro->id,
-            "monto_qr" => $venta_cobro->monto_qr,
-            "monto_efectivo" => $venta_cobro->monto_efectivo,
-            "tipo_movimiento" => "INGRESO",
-            "tipo_pago" => $venta_cobro->tipo_pago,
-            "descripcion" => "COBRO POR VENTA DE PRODUCTOS",
-        ];
+        $venta->update([
+            "total_cancelado" => $total_cancelado,
+            "saldo" => $nuevo_saldo,
+        ]);
 
-        // SALDO
-        $venta = $venta_cobro->venta;
-        $venta->cancelado_efectivo = (float)$venta->venta_cobros->sum("monto_efectivo");
-        $venta->cancelado_qr = (float)$venta->venta_cobros->sum("monto_qr");
-        $venta->total_cancelado = (float)$venta->venta_cobros->sum("monto_total");
-        $venta->saldo = (float)$venta->saldo - (float)$venta_cobro->monto_total;
-        $venta->save();
-        if ($venta->saldo < 0) {
-            throw new Exception("No se pudo realizar el registro por que el saldo calculado es menor a 0");
-        }
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR MOVIMIENTO DE CAJA
+    |--------------------------------------------------------------------------
+    */
 
-        $this->movimiento_caja_service->crear($movimiento_caja);
+        $venta_cobro->load("cobro_metodos.metodo_pago");
 
-        // registrar accion
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", "REGISTRO UN PAGO POR COMPRA DE PRODUCTOS", $venta_cobro);
+        $this->caja_service->registrarMovimiento(
+            [
+                "sucursal_id" => $venta_cobro->sucursal_id,
+                "tipo" => "COBRO POR VENTA DE PRODUCTOS",
+                "modulo" => "VentaCobro",
+                "registro_id" => $venta_cobro->id,
+                "monto_total" => $venta_cobro->monto,
+                "tipo_movimiento" => "INGRESO",
+                "descripcion" => "INGRESO POR COBRO DE VENTA",
+                "fecha" => $venta_cobro->fecha,
+                "hora" => $venta_cobro->hora,
+                "metodos" => $venta_cobro->cobro_metodos->toArray(),
+            ],
+            $user
+        );
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR HISTORIAL
+    |--------------------------------------------------------------------------
+    */
+
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "CREACIÓN",
+            "REGISTRÓ UN COBRO POR VENTA DE PRODUCTOS",
+            $venta_cobro,
+            null,
+            ["cobro_metodos"]
+        );
 
         return $venta_cobro;
     }
@@ -200,7 +263,6 @@ class VentaCobroService
 
         $venta_cobro->update([
             "sucursal_id" => $datos["sucursal_id"],
-            "almacen_id" => $datos["almacen_id"],
             "venta_id" => $datos["venta_id"],
             "cliente_id" => $datos["cliente_id"],
             "tipo_pago" => $tipo_pago,
@@ -225,7 +287,6 @@ class VentaCobroService
         // DATOS CAJA
         $datos_movimiento_caja = [
             "sucursal_id" => $venta_cobro->sucursal_id,
-            "almacen_id" => $venta_cobro->almacen_id,
             "tipo" => "COBRO POR VENTA DE PRODUCTOS",
             "modulo" => "VentaCobro",
             "registro_id" => $venta_cobro->id,

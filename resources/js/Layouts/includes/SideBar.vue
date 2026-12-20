@@ -132,6 +132,12 @@ const menuInventario = [
         icon: "fa fa-file-invoice",
     },
     {
+        label: "Movimiento Diario",
+        route: "kardex_productos.index",
+        permission: "kardex_productos.index",
+        icon: "fa fa-table",
+    },
+    {
         label: "Recepción de Compras",
         route: "ingreso_productos.verificacion_ingresos",
         permission: "ingresos.verificacion_ingresos",

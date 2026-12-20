@@ -89,7 +89,10 @@ class VentaController extends Controller
 
     public function cobros(): ResponseInertia
     {
-        return Inertia::render("Admin/Ventas/Cobros");
+        $metodo_pagos = $this->metodo_pago_service->listado();
+        return Inertia::render("Admin/Ventas/Cobros", [
+            "metodo_pagos" => $metodo_pagos,
+        ]);
     }
 
     public function lista_cobros_pendientes(Request $request): JsonResponse
@@ -100,8 +103,7 @@ class VentaController extends Controller
         $fecha_fin = $request->input("fecha_fin", null);
         $ventas = Venta::with([
             "sucursal:id,nombre",
-            "sucursal:id,nombre",
-            "cliente:id,nombre,nro_documento",
+            "cliente:id,nombre,paterno,materno,ci,ci_exp",
             "tipo_documento:id,nombre",
             "user:id,nombre,paterno,materno",
             "venta_detalles",
@@ -141,7 +143,7 @@ class VentaController extends Controller
             $datos = $request->validated();
             $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
             $datos["venta_id"] = $venta->id;
-            $datos["sucursal_id"] = $sucursal->sucursal_id;
+            $datos["sucursal_id"] = $sucursal->id;
             $datos["cliente_id"] = $venta->cliente_id;
             $venta_cobro = $this->venta_cobro_service->crear($datos);
             DB::commit();
@@ -169,7 +171,7 @@ class VentaController extends Controller
             $datos = $request->validated();
             $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
             $datos["venta_id"] = $venta_cobro->venta_id;
-            $datos["sucursal_id"] = $sucursal->sucursal_id;
+            $datos["sucursal_id"] = $sucursal->id;
             $datos["cliente_id"] = $venta_cobro->cliente_id;
             $venta_cobro = $this->venta_cobro_service->actualizar($datos, $venta_cobro);
             DB::commit();

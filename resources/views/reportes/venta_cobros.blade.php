@@ -177,11 +177,11 @@
             </tr>
             <tr>
                 <td><span class="bold">Cliente:</span> {{ $venta->cliente->nombre }}</td>
-                <td><span class="bold">{{ $venta->tipo_documento->nombre }}:</span> {{ $venta->nit_ci }} </td>
+                <td><span class="bold">C.I./NIT:</span> {{ $venta->nit_ci }} </td>
             </tr>
             <tr>
                 <td><span class="bold">Total Bs.:</span> {{ $venta->total }}</td>
-                <td><span class="bold">Adelanto Bs.:</span> {{ $venta->total_cancelado }}</td>
+                <td><span class="bold">Adelanto Bs.:</span> {{ $venta->cancelado }}</td>
             </tr>
             <tr>
                 <td><span class="bold">Saldo Bs.: {{ $venta->saldo }}</td>
@@ -197,7 +197,6 @@
                 <th>FECHA</th>
                 <th>ALMACÉN - SUCURSAL</th>
                 <th>RESPONSABLE</th>
-                <th>PAGO</th>
                 <th class="derecha">MONTO BS.</th>
             </tr>
         </thead>
@@ -211,15 +210,14 @@
                     <td>{{ $item->fecha_hora_t }}</td>
                     <td>{{ $item->sucursal->nombre }}</td>
                     <td>{{ $item->user->full_name }}</td>
-                    <td>{{ $item->tipo_pago }}</td>
-                    <td class="derecha">{{ $item->monto_total }}</td>
+                    <td class="derecha">{{ $item->monto }}</td>
                 </tr>
                 @php
-                    $total += (float) $item->monto_total;
+                    $total += (float) $item->monto;
                 @endphp
             @endforeach
             <tr>
-                <td class="bold derecha" colspan="4">TOTAL BS.</td>
+                <td class="bold derecha" colspan="3">TOTAL BS.</td>
                 <td class="bold derecha">{{ number_format($total, 2, '.', '') }}</td>
             </tr>
         </tbody>

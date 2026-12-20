@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AperturaCaja;
 use App\Models\CertificadoDetalle;
 use App\Models\MetodoPago;
 use App\Models\MovimientoCaja;
@@ -175,6 +176,7 @@ class MovimientoCajaService
         return $movimiento_cajas;
     }
 
+
     public function crear($datos)
     {
         $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
@@ -182,138 +184,218 @@ class MovimientoCajaService
 
         $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
 
-        if (!$datos["monto_total"]) {
-            throw new Exception("No es posible registrar el movimiento de CAJA con un valor vacío");
+        $movimiento_metodos = $datos["movimiento_metodos"] ?? [];
+
+        if (empty($movimiento_metodos)) {
+            throw new Exception("Debes agregar al menos un método de pago.");
         }
 
-        if ((float)$datos["monto_total"] <= 0) {
-            throw new Exception("No es posible registrar un movimiento de CAJA con un valor menor o igual a 0");
+        // Calcular el total en centavos para evitar errores de decimales
+        $totalCentavos = collect($movimiento_metodos)->sum(
+            fn($item) => (int) round(((float) $item["monto"]) * 100)
+        );
+
+        if ($totalCentavos <= 0) {
+            throw new Exception("El monto total debe ser mayor a cero.");
         }
 
-        $monto_total = $datos["monto_total"];
+        $monto_total = number_format($totalCentavos / 100, 2, ".", "");
+
+        // Obtener métodos de pago
+        $idsMetodos = collect($movimiento_metodos)
+            ->pluck("metodo_pago_id");
+
+        $metodosDb = MetodoPago::query()
+            ->whereIn("id", $idsMetodos)
+            ->get()
+            ->keyBy("id");
+
+        if ($metodosDb->count() !== $idsMetodos->unique()->count()) {
+            throw new Exception("Uno o más métodos de pago no son válidos.");
+        }
+
+        // Crear movimiento
+        if (!isset($datos["apertura_caja_id"]) || empty($datos["apertura_caja_id"])) {
+            $aperturas = AperturaCaja::query()
+                ->where('sucursal_id', $datos['sucursal_id'])
+                ->where('user_id', Auth::user()->id)
+                ->where('status', 1)
+                ->lockForUpdate()
+                ->get();
+
+            if ($aperturas->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'caja_id' => 'El usuario no tiene una apertura de caja activa en esta sucursal.',
+                ]);
+            }
+
+            if ($aperturas->count() > 1) {
+                throw ValidationException::withMessages([
+                    'caja_id' => 'El usuario tiene más de una apertura activa en esta sucursal.',
+                ]);
+            }
+
+            $apertura = $aperturas->first();
+            $datos["apertura_caja_id"] = $apertura->id;
+        }
+
         $movimiento_caja = MovimientoCaja::create([
             "sucursal_id" => $datos["sucursal_id"],
-            'apertura_caja_id' => $datos["apertura_caja_id"],
+            "apertura_caja_id" => $datos["apertura_caja_id"],
             "tipo" => $datos["tipo"],
             "modulo" => $datos["modulo"],
-            "registro_id" => $datos["registro_id"] ?? NULL,
+            "registro_id" => $datos["registro_id"] ?? null,
             "monto_total" => $monto_total,
             "tipo_movimiento" => $datos["tipo_movimiento"],
-            "descripcion" => isset($datos["descripcion"]) && $datos["descripcion"] ? $datos["descripcion"] : $datos["tipo_movimiento"],
+            "descripcion" => $datos["descripcion"] ?: $datos["tipo_movimiento"],
             "fecha" => $datos["fecha"] ?? $fecha_actual,
             "hora" => $datos["hora"] ?? $hora_actual,
-            "user_id" => Auth::user()->id,
+            "user_id" => Auth::id(),
         ]);
 
-
-        $movimiento_metodos = $datos["movimiento_metodos"];
-        $sum_total = array_sum(array_column($movimiento_metodos, "monto"));
-        if ($sum_total != $monto_total) {
-            throw new Exception("Ocurrió un error, el monto total recibido no coincide con la suma de los métodos de pago");
-        }
-
-        $idsMetodos = collect($datos["movimiento_metodos"])
-            ->pluck('metodo_pago_id');
-
-        $metodos = $datos['movimiento_metodos'] ?? [];
-        $metodosDb = MetodoPago::query()
-            ->whereIn('id', $idsMetodos)
-            ->get()
-            ->keyBy('id');
-
-        foreach ($metodos as $item) {
-            $metodo = $metodosDb[$item['metodo_pago_id']];
+        // Registrar métodos de pago
+        foreach ($movimiento_metodos as $item) {
+            $metodo = $metodosDb[$item["metodo_pago_id"]];
 
             MovimientoMetodo::create([
-                'movimiento_caja_id' => $movimiento_caja->id,
-                'metodo_pago_id' => $metodo->id,
-                'monto' => $item['monto'],
-                'afecta_efectivo' => $metodo->afecta_efectivo,
+                "movimiento_caja_id" => $movimiento_caja->id,
+                "metodo_pago_id" => $metodo->id,
+                "monto" => $item["monto"],
+                "afecta_efectivo" => $metodo->afecta_efectivo,
             ]);
         }
 
-        // registrar accion
-        $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total;
-        if ($sucursal) {
-            $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total . " EN LA SUCURSAL " . $sucursal->nombre;
-        }
+        // Registrar acción
+        $descripcion_accion = "REGISTRO UN " .
+            $datos["tipo_movimiento"] .
+            " DE BS. " . $monto_total .
+            " EN LA SUCURSAL " . $sucursal->nombre;
 
-        // REGISTR MOVIMIENTO
-        if ($movimiento_caja->tipo == 'MOVIMIENTO DE CAJA') {
+        // Registrar movimiento
+        if ($movimiento_caja->tipo == "MOVIMIENTO DE CAJA") {
             $movimiento_caja->registro_id = $movimiento_caja->id;
             $movimiento_caja->save();
         }
 
-        $this->historialAccionService->registrarAccion($this->modulo, "CREACIÓN", $descripcion_accion, $movimiento_caja, null);
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "CREACIÓN",
+            $descripcion_accion,
+            $movimiento_caja,
+            null
+        );
 
         return $movimiento_caja;
     }
 
+
+
     public function actualizar($datos, MovimientoCaja $movimiento_caja)
     {
-        $old_movmiento_caja = clone $movimiento_caja; // Clonar el objeto original para compararlo después
+        // Guardar estado original para el historial
+        $old_movimiento_caja = clone $movimiento_caja;
 
-        $fecha_actual = Carbon::now("America/La_Paz")->format("Y-m-d");
-        $hora_actual = Carbon::now("America/La_Paz")->format("H:i:s");
+        $old_movimiento_caja->setRelation(
+            'movimiento_metodos',
+            $movimiento_caja->movimiento_metodos()
+                ->with('metodo_pago')
+                ->get()
+        );
 
         $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
-        $sucursal = Sucursal::findOrFail($datos["sucursal_id"]);
 
+        // Obtener métodos de pago
+        $movimiento_metodos = $datos["movimiento_metodos"] ?? [];
 
-        if (!$datos["monto_efectivo"] && !$datos["monto_qr"]) {
-            throw new Exception("No puedes dejar vacíos los campos EFECTIVO y QR");
+        if (empty($movimiento_metodos)) {
+            throw new Exception("Debes agregar al menos un método de pago.");
         }
 
-        if ((float)$datos["monto_efectivo"] <= 0 && (float)$datos["monto_qr"] <= 0) {
-            throw new Exception("No puedes registrar EFECTIVO y QR con un valor menor o igual a 0");
+        // Calcular total en centavos
+        $totalCentavos = collect($movimiento_metodos)->sum(
+            fn($item) => (int) round(((float) $item["monto"]) * 100)
+        );
+
+        if ($totalCentavos <= 0) {
+            throw new Exception("El monto total debe ser mayor a cero.");
         }
 
-        $tipo_pago = 'EFECTIVO';
-        if ((float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'QR';
-        }
-        if ((float)$datos["monto_efectivo"] > 0 && (float)$datos["monto_qr"] > 0) {
-            $tipo_pago = 'EFECTIVO-QR';
+        $monto_total = number_format($totalCentavos / 100, 2, ".", "");
+
+        // Obtener métodos de pago
+        $idsMetodos = collect($movimiento_metodos)
+            ->pluck("metodo_pago_id");
+
+        $metodosDb = MetodoPago::query()
+            ->whereIn("id", $idsMetodos)
+            ->get()
+            ->keyBy("id");
+
+        if ($metodosDb->count() !== $idsMetodos->unique()->count()) {
+            throw new Exception("Uno o más métodos de pago no son válidos.");
         }
 
-        $monto_total = (float)($datos["monto_efectivo"] ?? 0) + (float)($datos["monto_qr"] ?? 0);
+        // Evitar cambiar la sucursal de una apertura de caja existente
+        if (
+            $movimiento_caja->apertura_caja_id &&
+            (int) $movimiento_caja->sucursal_id !== (int) $datos["sucursal_id"]
+        ) {
+            throw ValidationException::withMessages([
+                'sucursal_id' => 'No puedes cambiar la sucursal de un movimiento asociado a una apertura de caja.',
+            ]);
+        }
 
+        // Actualizar movimiento principal
         $movimiento_caja->update([
             "sucursal_id" => $datos["sucursal_id"],
             "tipo" => $datos["tipo"],
             "modulo" => $datos["modulo"],
-            "registro_id" => $datos["registro_id"] ?? NULL,
-            "monto_efectivo" => $datos["monto_efectivo"],
-            "monto_qr" => $datos["monto_qr"],
+            "registro_id" => $datos["registro_id"] ?? null,
             "monto_total" => $monto_total,
             "tipo_movimiento" => $datos["tipo_movimiento"],
-            "tipo_pago" => $tipo_pago,
-            "descripcion" => isset($datos["descripcion"]) && $datos["descripcion"] ? $datos["descripcion"] : $datos["tipo_movimiento"],
-            // "fecha" => $datos["fecha"] ?? $fecha_actual,
-            // "hora" => $datos["hora"] ?? $hora_actual,
-            // "user_id" => Auth::user()->id,
+            "descripcion" => !empty($datos["descripcion"])
+                ? $datos["descripcion"]
+                : $datos["tipo_movimiento"],
+            // Se conserva la apertura de caja original
         ]);
 
-        // registrar accion
-        $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total;
-        if ($sucursal) {
-            $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total . " EN LA SUCURSAL " . $sucursal->nombre;
+        // Eliminar métodos de pago anteriores
+        $movimiento_caja->movimiento_metodos()->delete();
+
+        // Registrar nuevamente los métodos de pago
+        foreach ($movimiento_metodos as $item) {
+            $metodo = $metodosDb[$item["metodo_pago_id"]];
+
+            $movimiento_caja->movimiento_metodos()->create([
+                "metodo_pago_id" => $metodo->id,
+                "monto" => $item["monto"],
+                "afecta_efectivo" => $metodo->afecta_efectivo,
+            ]);
         }
 
-        if ($sucursal && $sucursal) {
-            $descripcion_accion = "REGISTRO UN " . $datos["tipo_movimiento"] . " DE BS. " . $monto_total . " EN LA SUCURSAL " . $sucursal->nombre . "; sucursal " . $sucursal->nombre;
-        }
-
-        // REGISTR MOVIMIENTO
-        if ($movimiento_caja->tipo == 'MOVIMIENTO DE CAJA') {
+        // Mantener relación de registro cuando corresponde
+        if ($movimiento_caja->tipo == "MOVIMIENTO DE CAJA") {
             $movimiento_caja->registro_id = $movimiento_caja->id;
             $movimiento_caja->save();
         }
 
-        $this->historialAccionService->registrarAccion($this->modulo, "MODIFICACIÓN", $descripcion_accion, $movimiento_caja, $old_movmiento_caja);
+        // Registrar acción
+        $descripcion_accion = "MODIFICÓ UN " .
+            $datos["tipo_movimiento"] .
+            " DE BS. " . $monto_total .
+            " EN LA SUCURSAL " . $sucursal->nombre;
+
+        $this->historialAccionService->registrarAccion(
+            $this->modulo,
+            "MODIFICACIÓN",
+            $descripcion_accion,
+            $movimiento_caja,
+            $old_movimiento_caja
+        );
 
         return $movimiento_caja;
     }
+
 
     public function eliminar(MovimientoCaja $movimiento_caja, $valida_movimiento = true): bool|Exception
     {

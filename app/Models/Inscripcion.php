@@ -13,6 +13,7 @@ class Inscripcion extends Model
         "cliente_id",
         "producto_id",
         "venta_detalle_id",
+        "inscripcion_origen_id", // PARA RENOVACIONES
         "declaracion_jurada", // SI LA EDAD DEL INSCRITO ES MENOR A 18 AÑOS
         "fecha_inicio",
         "estado", //0: FINALIZADO, 1:ACTIVO, 2: PAUSADO, 3:PENDIENTE
@@ -109,5 +110,15 @@ class Inscripcion extends Model
     public function venta_detalle()
     {
         return $this->belongsTo(VentaDetalle::class, 'venta_detalle_id');
+    }
+
+    public function inscripcionOrigen()
+    {
+        return $this->belongsTo(Inscripcion::class, 'inscripcion_origen_id');
+    }
+
+    public function renovaciones()
+    {
+        return $this->hasMany(Inscripcion::class, 'inscripcion_origen_id');
     }
 }

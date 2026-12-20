@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3306
--- Tiempo de generación: 19-12-2026 a las 14:09:26
+-- Tiempo de generación: 20-12-2026 a las 23:24:09
 -- Versión del servidor: 8.0.30
 -- Versión de PHP: 8.2.22
 
@@ -51,6 +51,14 @@ CREATE TABLE `apertura_cajas` (
   `caja_abierta_id` bigint UNSIGNED GENERATED ALWAYS AS ((case when (`status` = 1) then `caja_id` else NULL end)) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `apertura_cajas`
+--
+
+INSERT INTO `apertura_cajas` (`id`, `caja_id`, `sucursal_id`, `user_id`, `user_cierre_id`, `fecha_apertura`, `hora_apertura`, `monto_apertura`, `fecha_cierre`, `hora_cierre`, `total_ingresos`, `total_egresos`, `monto_sistema`, `monto_real`, `diferencia`, `observacion_apertura`, `observacion_cierre`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 1, 1, '2026-12-20', '17:55:51', 0.00, '2026-12-20', '19:05:29', 278.00, 15.00, 249.00, 249.00, 0.00, NULL, NULL, 0, '2026-12-20 21:55:51', '2026-12-20 23:05:29'),
+(2, 1, 1, 1, NULL, '2026-12-20', '19:20:51', 249.00, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-20 23:20:51', '2026-12-20 23:20:51');
+
 -- --------------------------------------------------------
 
 --
@@ -70,6 +78,13 @@ CREATE TABLE `asistencias` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `asistencias`
+--
+
+INSERT INTO `asistencias` (`id`, `inscripcion_id`, `cliente_servicio_id`, `cliente_id`, `sucursal_id`, `fecha`, `hora`, `user_id`, `observacion`, `created_at`, `updated_at`) VALUES
+(1, 1, NULL, 1, 1, '2026-12-20', '18:58:51', 1, NULL, '2026-12-20 22:58:51', '2026-12-20 22:58:51');
 
 -- --------------------------------------------------------
 
@@ -144,6 +159,15 @@ CREATE TABLE `clientes` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `clientes`
+--
+
+INSERT INTO `clientes` (`id`, `nombre`, `paterno`, `materno`, `ci`, `ci_exp`, `fecha_nac`, `dir`, `fono`, `nom_ref`, `parentesco_ref`, `fono_ref`, `correo`, `foto`, `user_id`, `fecha_registro`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'JUAN', 'PERES', NULL, '123456', 'LP', '2000-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-20', 1, '2026-12-20 21:56:33', '2026-12-20 21:56:33'),
+(2, 'MARIA', 'MAMANI', NULL, '234234', 'LP', '2000-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-20', 1, '2026-12-20 22:09:05', '2026-12-20 22:09:05'),
+(3, 'JAVIER', 'GONZALES', NULL, '456456', 'LP', '2000-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-20', 1, '2026-12-20 22:50:39', '2026-12-20 22:50:39');
+
 -- --------------------------------------------------------
 
 --
@@ -185,6 +209,14 @@ CREATE TABLE `cobro_metodos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `cobro_metodos`
+--
+
+INSERT INTO `cobro_metodos` (`id`, `venta_cobro_id`, `metodo_pago_id`, `monto`, `created_at`, `updated_at`) VALUES
+(2, 2, 1, 100.00, '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(4, 4, 1, 50.00, '2026-12-20 22:52:30', '2026-12-20 22:52:30');
 
 -- --------------------------------------------------------
 
@@ -232,6 +264,15 @@ CREATE TABLE `detalle_promocions` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `detalle_promocions`
+--
+
+INSERT INTO `detalle_promocions` (`id`, `venta_detalle_id`, `promocion_id`, `porcentaje_monto`, `porcentaje`, `monto`, `created_at`, `updated_at`) VALUES
+(1, 1, 3, 'PORCENTAJE', 5, NULL, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 2, 3, 'PORCENTAJE', 5, NULL, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(3, 3, 3, 'PORCENTAJE', 5, NULL, '2026-12-20 22:50:52', '2026-12-20 22:50:52');
 
 -- --------------------------------------------------------
 
@@ -286,13 +327,25 @@ CREATE TABLE `historial_accions` (
 --
 
 INSERT INTO `historial_accions` (`id`, `user_id`, `accion`, `descripcion`, `datos_original`, `datos_nuevo`, `modulo`, `fecha`, `hora`, `created_at`, `updated_at`) VALUES
-(1, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA COMPRA DE PRODUCTOS', '{\"id\": 1, \"hora\": \"08:39:19\", \"fecha\": \"2026-12-19\", \"saldo\": \"30.00\", \"total\": \"30.00\", \"codigo\": \"COMPRA1\", \"user_id\": 1, \"cancelado\": 0, \"created_at\": \"2026-12-19T12:39:38.000000Z\", \"updated_at\": \"2026-12-19T12:39:38.000000Z\", \"descripcion\": \"\", \"sucursal_id\": 1, \"tipo_compra\": \"CRÉDITO\", \"proveedor_id\": \"1\", \"fecha_registro\": \"2026-12-19\", \"tipo_ingreso_id\": \"1\", \"ingreso_detalles\": [{\"id\": 1, \"costo\": \"0.30\", \"cantidad\": 100, \"repuesto\": 0, \"subtotal\": \"30.00\", \"excedente\": null, \"faltantes\": null, \"created_at\": \"2026-12-19T12:39:38.000000Z\", \"disponible\": null, \"updated_at\": \"2026-12-19T12:39:38.000000Z\", \"verificado\": null, \"observacion\": null, \"producto_id\": 1, \"sucursal_id\": 1, \"estado_ingreso\": \"PENDIENTE\", \"cantidad_fisica\": null, \"cantidad_salida\": null, \"tipo_ingreso_id\": 1, \"estado_faltantes\": null, \"fecha_vencimiento\": null, \"ingreso_producto_id\": 1}]}', NULL, 'INGRESO DE PRODUCTOS', '2026-12-19', '08:39:38', '2026-12-19 12:39:38', '2026-12-19 12:39:38'),
-(2, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UN TRASPASO DE PRODUCTOS DE SUCURSAL 1 A SUCURSAL 3', '{\"id\": 1, \"hora\": \"09:35:34\", \"fecha\": \"2026-12-19\", \"codigo\": \"tras1\", \"estado\": \"ENVIADO\", \"user_id\": 1, \"cantidad\": 15, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"updated_at\": \"2026-12-19T13:36:18.000000Z\", \"descripcion\": \"TRASPASO 1 A 3\", \"fecha_registro\": \"2026-12-19\", \"traspaso_detalles\": [{\"id\": 1, \"cantidad\": 5, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"diferencia\": 0, \"updated_at\": \"2026-12-19T13:36:18.000000Z\", \"observacion\": null, \"producto_id\": 1, \"traspaso_id\": 1, \"cantidad_recibida\": 0, \"ingreso_detalle_id\": 1, \"ingreso_recepcion_id\": 8, \"ingreso_recepcion_destino_id\": null}, {\"id\": 2, \"cantidad\": 10, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"diferencia\": 0, \"updated_at\": \"2026-12-19T13:36:18.000000Z\", \"observacion\": null, \"producto_id\": 1, \"traspaso_id\": 1, \"cantidad_recibida\": 0, \"ingreso_detalle_id\": 1, \"ingreso_recepcion_id\": 7, \"ingreso_recepcion_destino_id\": null}], \"sucursal_origen_id\": 1, \"sucursal_destino_id\": 3}', NULL, 'TRASPASOS DE PRODUCTOS', '2026-12-19', '09:36:18', '2026-12-19 13:36:18', '2026-12-19 13:36:18'),
-(3, 1, 'RECEPCIÓN', 'EL USUARIO admin VERIFICÓ LA RECEPCIÓN DEL TRASPASO tras1', '{\"id\": 1, \"hora\": \"09:35:34\", \"fecha\": \"2026-12-19\", \"codigo\": \"tras1\", \"estado\": \"RECIBIDO\", \"user_id\": 1, \"cantidad\": 15, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"updated_at\": \"2026-12-19T13:37:35.000000Z\", \"descripcion\": \"TRASPASO 1 A 3\", \"fecha_registro\": \"2026-12-19\", \"hora_recepcion\": \"09:36:55\", \"fecha_recepcion\": \"2026-12-19\", \"user_verifico_id\": 1, \"traspaso_detalles\": [{\"id\": 1, \"cantidad\": 5, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"diferencia\": 0, \"updated_at\": \"2026-12-19T13:37:35.000000Z\", \"observacion\": null, \"producto_id\": 1, \"traspaso_id\": 1, \"cantidad_recibida\": 5, \"ingreso_detalle_id\": 1, \"ingreso_recepcion_id\": 8, \"ingreso_recepcion_destino_id\": 9}, {\"id\": 2, \"cantidad\": 10, \"created_at\": \"2026-12-19T13:36:18.000000Z\", \"diferencia\": 0, \"updated_at\": \"2026-12-19T13:37:35.000000Z\", \"observacion\": null, \"producto_id\": 1, \"traspaso_id\": 1, \"cantidad_recibida\": 10, \"ingreso_detalle_id\": 1, \"ingreso_recepcion_id\": 7, \"ingreso_recepcion_destino_id\": 10}], \"sucursal_origen_id\": 1, \"sucursal_destino_id\": 3}', NULL, 'TRASPASOS DE PRODUCTOS', '2026-12-19', '09:37:35', '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(4, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UNA SALIDA DE PRODUCTOS', '{\"id\": 2, \"user_id\": 1, \"cantidad\": \"1\", \"created_at\": \"2026-12-19T13:51:40.000000Z\", \"updated_at\": \"2026-12-19T13:51:40.000000Z\", \"descripcion\": null, \"sucursal_id\": 1, \"fecha_registro\": \"2026-12-19\", \"salida_detalles\": [{\"id\": 1, \"cantidad\": 1, \"created_at\": \"2026-12-19T13:51:40.000000Z\", \"updated_at\": \"2026-12-19T13:51:40.000000Z\", \"observacion\": null, \"producto_id\": 1, \"tipo_salida_id\": 1, \"ingreso_detalle_id\": null, \"salida_producto_id\": 2, \"ingreso_recepcion_id\": 7}]}', NULL, 'SALIDA DE PRODUCTOS', '2026-12-19', '09:51:40', '2026-12-19 13:51:40', '2026-12-19 13:51:40'),
-(5, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UNA SALIDA DE PRODUCTOS', '{\"id\": 3, \"user_id\": 1, \"cantidad\": \"1\", \"created_at\": \"2026-12-19T13:52:46.000000Z\", \"updated_at\": \"2026-12-19T13:52:46.000000Z\", \"descripcion\": null, \"sucursal_id\": 1, \"fecha_registro\": \"2026-12-19\", \"salida_detalles\": [{\"id\": 2, \"cantidad\": 1, \"created_at\": \"2026-12-19T13:52:46.000000Z\", \"updated_at\": \"2026-12-19T13:52:46.000000Z\", \"observacion\": null, \"producto_id\": 1, \"tipo_salida_id\": 1, \"ingreso_detalle_id\": null, \"salida_producto_id\": 3, \"ingreso_recepcion_id\": 7}]}', NULL, 'SALIDA DE PRODUCTOS', '2026-12-19', '09:52:46', '2026-12-19 13:52:46', '2026-12-19 13:52:46'),
-(6, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UNA SALIDA DE PRODUCTOS', '{\"id\": 4, \"user_id\": 1, \"cantidad\": \"1\", \"created_at\": \"2026-12-19T13:54:32.000000Z\", \"updated_at\": \"2026-12-19T13:54:32.000000Z\", \"descripcion\": null, \"sucursal_id\": 1, \"fecha_registro\": \"2026-12-19\", \"salida_detalles\": [{\"id\": 3, \"cantidad\": 1, \"created_at\": \"2026-12-19T13:54:32.000000Z\", \"updated_at\": \"2026-12-19T13:54:32.000000Z\", \"observacion\": null, \"producto_id\": 1, \"tipo_salida_id\": 1, \"ingreso_detalle_id\": null, \"salida_producto_id\": 4, \"ingreso_recepcion_id\": 7}]}', NULL, 'SALIDA DE PRODUCTOS', '2026-12-19', '09:54:32', '2026-12-19 13:54:32', '2026-12-19 13:54:32'),
-(7, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UNA SALIDA DE PRODUCTOS', '{\"id\": 5, \"user_id\": 1, \"cantidad\": \"1\", \"created_at\": \"2026-12-19T13:55:26.000000Z\", \"updated_at\": \"2026-12-19T13:55:26.000000Z\", \"descripcion\": null, \"sucursal_id\": 1, \"fecha_registro\": \"2026-12-19\", \"salida_detalles\": [{\"id\": 4, \"cantidad\": 1, \"created_at\": \"2026-12-19T13:55:26.000000Z\", \"updated_at\": \"2026-12-19T13:55:26.000000Z\", \"observacion\": null, \"producto_id\": 1, \"tipo_salida_id\": 1, \"ingreso_detalle_id\": 1, \"salida_producto_id\": 5, \"ingreso_recepcion_id\": 2}]}', NULL, 'SALIDA DE PRODUCTOS', '2026-12-19', '09:55:26', '2026-12-19 13:55:26', '2026-12-19 13:55:26');
+(1, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN CLIENTE', '{\"ci\": \"123456\", \"id\": 1, \"dir\": null, \"fono\": null, \"ci_exp\": \"LP\", \"correo\": null, \"nombre\": \"JUAN\", \"materno\": null, \"nom_ref\": null, \"paterno\": \"PERES\", \"fono_ref\": null, \"fecha_nac\": \"2000-01-01\", \"created_at\": \"2026-12-20T21:56:33.000000Z\", \"updated_at\": \"2026-12-20T21:56:33.000000Z\", \"fecha_registro\": \"2026-12-20\"}', NULL, 'CLIENTES', '2026-12-20', '17:56:33', '2026-12-20 21:56:33', '2026-12-20 21:56:33'),
+(2, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN USUARIO', '{\"ci\": \"123456\", \"id\": 2, \"fono\": null, \"tipo\": \"CLIENTE\", \"acceso\": 1, \"ci_exp\": \"LP\", \"codigo\": \"1-123456\", \"correo\": null, \"nombre\": \"JUAN\", \"materno\": \"\", \"paterno\": \"PERES\", \"role_id\": null, \"usuario\": \"JPERES\", \"created_at\": \"2026-12-20T21:56:43.000000Z\", \"updated_at\": \"2026-12-20T21:56:43.000000Z\", \"fecha_registro\": \"2026-12-20\", \"sucursal_todos\": 0}', NULL, 'USUARIOS', '2026-12-20', '17:56:43', '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(3, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN INGRESO DE BS. 114 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 1, \"hora\": \"17:56:43\", \"tipo\": \"VENTA\", \"fecha\": \"2026-12-20\", \"modulo\": \"Venta\", \"user_id\": 1, \"created_at\": \"2026-12-20T21:56:43.000000Z\", \"updated_at\": \"2026-12-20T21:56:43.000000Z\", \"descripcion\": \"INGRESO POR VENTA\", \"monto_total\": 114, \"registro_id\": 1, \"sucursal_id\": 1, \"tipo_movimiento\": \"INGRESO\", \"apertura_caja_id\": 1}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '17:56:43', '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(4, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA VENTA', '{\"id\": 1, \"hora\": \"17:56:43\", \"fecha\": \"2026-12-20\", \"saldo\": \"0.00\", \"total\": \"114.00\", \"nit_ci\": \"0\", \"user_id\": 1, \"subtotal\": \"114.00\", \"cancelado\": 114, \"descuento\": \"0\", \"cliente_id\": null, \"created_at\": \"2026-12-20T21:56:43.000000Z\", \"tipo_venta\": \"AL CONTADO\", \"updated_at\": \"2026-12-20T21:56:43.000000Z\", \"sucursal_id\": 1, \"codigo_venta\": \"V1\", \"venta_metodos\": [{\"id\": 1, \"monto\": \"114.00\", \"venta_id\": 1, \"created_at\": \"2026-12-20T21:56:43.000000Z\", \"updated_at\": \"2026-12-20T21:56:43.000000Z\", \"metodo_pago_id\": 1}], \"fecha_registro\": \"2026-12-20\", \"venta_detalles\": [{\"id\": 1, \"total\": \"114.00\", \"precio\": \"120.00\", \"status\": 1, \"cantidad\": 1, \"total_sd\": \"120.00\", \"venta_id\": 1, \"porcen_dt\": 0, \"porcen_du\": 0, \"total_uni\": \"114.00\", \"created_at\": \"2026-12-20T21:56:43.000000Z\", \"precio_uni\": \"114.00\", \"updated_at\": \"2026-12-20T21:56:43.000000Z\", \"costo_total\": \"0.00\", \"producto_id\": 3, \"precio_total\": \"114.00\", \"descuento_uni\": \"0.00\", \"descuento_total\": \"0.00\", \"desc_final_monto\": \"6.00\", \"porcen_promocion\": 5, \"tm_descuento_uni\": \"6.00\", \"tp_descuento_uni\": 5, \"descuento_promocion\": \"6.00\", \"desc_final_porcentaje\": 5}], \"porcentaje_descuento\": \"0\"}', NULL, 'VENTAS', '2026-12-20', '17:56:43', '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(5, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN CLIENTE', '{\"ci\": \"234234\", \"id\": 2, \"dir\": null, \"fono\": null, \"ci_exp\": \"LP\", \"correo\": null, \"nombre\": \"MARIA\", \"materno\": null, \"nom_ref\": null, \"paterno\": \"MAMANI\", \"user_id\": 1, \"fono_ref\": null, \"fecha_nac\": \"2000-01-01\", \"created_at\": \"2026-12-20T22:09:05.000000Z\", \"updated_at\": \"2026-12-20T22:09:05.000000Z\", \"fecha_registro\": \"2026-12-20\"}', NULL, 'CLIENTES', '2026-12-20', '18:09:05', '2026-12-20 22:09:05', '2026-12-20 22:09:05'),
+(6, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN USUARIO', '{\"ci\": \"234234\", \"id\": 3, \"fono\": null, \"tipo\": \"CLIENTE\", \"acceso\": 1, \"ci_exp\": \"LP\", \"codigo\": \"2-234234\", \"correo\": null, \"nombre\": \"MARIA\", \"materno\": \"\", \"paterno\": \"MAMANI\", \"role_id\": null, \"usuario\": \"MMAMANI\", \"created_at\": \"2026-12-20T22:09:25.000000Z\", \"updated_at\": \"2026-12-20T22:09:25.000000Z\", \"fecha_registro\": \"2026-12-20\", \"sucursal_todos\": 0}', NULL, 'USUARIOS', '2026-12-20', '18:09:25', '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(7, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN INGRESO DE BS. 14 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 2, \"hora\": \"18:09:25\", \"tipo\": \"VENTA\", \"fecha\": \"2026-12-20\", \"modulo\": \"Venta\", \"user_id\": 1, \"created_at\": \"2026-12-20T22:09:25.000000Z\", \"updated_at\": \"2026-12-20T22:09:25.000000Z\", \"descripcion\": \"INGRESO POR VENTA\", \"monto_total\": 14, \"registro_id\": 2, \"sucursal_id\": 1, \"tipo_movimiento\": \"INGRESO\", \"apertura_caja_id\": 1}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '18:09:25', '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(8, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA VENTA', '{\"id\": 2, \"hora\": \"18:09:25\", \"fecha\": \"2026-12-20\", \"saldo\": \"100.00\", \"total\": \"114.00\", \"nit_ci\": \"234234 LP\", \"user_id\": 1, \"subtotal\": \"114.00\", \"cancelado\": 14, \"descuento\": \"0\", \"cliente_id\": 2, \"created_at\": \"2026-12-20T22:09:25.000000Z\", \"tipo_venta\": \"CRÉDITO\", \"updated_at\": \"2026-12-20T22:09:25.000000Z\", \"sucursal_id\": 1, \"codigo_venta\": \"V2\", \"venta_metodos\": [{\"id\": 2, \"monto\": \"14.00\", \"venta_id\": 2, \"created_at\": \"2026-12-20T22:09:25.000000Z\", \"updated_at\": \"2026-12-20T22:09:25.000000Z\", \"metodo_pago_id\": 2}], \"fecha_registro\": \"2026-12-20\", \"venta_detalles\": [{\"id\": 2, \"total\": \"114.00\", \"precio\": \"120.00\", \"status\": 1, \"cantidad\": 1, \"total_sd\": \"120.00\", \"venta_id\": 2, \"porcen_dt\": 0, \"porcen_du\": 0, \"total_uni\": \"114.00\", \"created_at\": \"2026-12-20T22:09:25.000000Z\", \"precio_uni\": \"114.00\", \"updated_at\": \"2026-12-20T22:09:25.000000Z\", \"costo_total\": \"0.00\", \"producto_id\": 3, \"precio_total\": \"114.00\", \"descuento_uni\": \"0.00\", \"descuento_total\": \"0.00\", \"desc_final_monto\": \"6.00\", \"porcen_promocion\": 5, \"tm_descuento_uni\": \"6.00\", \"tp_descuento_uni\": 5, \"descuento_promocion\": \"6.00\", \"desc_final_porcentaje\": 5}], \"porcentaje_descuento\": \"0\"}', NULL, 'VENTAS', '2026-12-20', '18:09:25', '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(9, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN INGRESO DE BS. 100 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 3, \"hora\": \"18:29:18\", \"tipo\": \"COBRO POR VENTA DE PRODUCTOS\", \"fecha\": \"2026-12-20\", \"modulo\": \"VentaCobro\", \"user_id\": 1, \"created_at\": \"2026-12-20T22:29:18.000000Z\", \"updated_at\": \"2026-12-20T22:29:18.000000Z\", \"descripcion\": \"INGRESO POR COBRO DE VENTA\", \"monto_total\": 100, \"registro_id\": 2, \"sucursal_id\": 1, \"tipo_movimiento\": \"INGRESO\", \"apertura_caja_id\": 1}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '18:29:18', '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(10, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UN COBRO POR VENTA DE PRODUCTOS', '{\"id\": 2, \"hora\": \"18:29:18\", \"fecha\": \"2026-12-20\", \"monto\": 100, \"user_id\": 1, \"venta_id\": 2, \"cliente_id\": 2, \"created_at\": \"2026-12-20T22:29:18.000000Z\", \"updated_at\": \"2026-12-20T22:29:18.000000Z\", \"sucursal_id\": 1, \"cobro_metodos\": [{\"id\": 2, \"monto\": \"100.00\", \"created_at\": \"2026-12-20T22:29:18.000000Z\", \"updated_at\": \"2026-12-20T22:29:18.000000Z\", \"metodo_pago\": {\"id\": 1, \"icon\": \"fas fa-money-bill-wave\", \"nombre\": \"EFECTIVO\", \"created_at\": \"2026-11-18T21:27:49.000000Z\", \"updated_at\": \"2026-12-06T17:58:40.000000Z\", \"descripcion\": \"\", \"afecta_efectivo\": true}, \"metodo_pago_id\": 1, \"venta_cobro_id\": 2}]}', NULL, 'COBROS DE CRÉDITOS POR VENTAS', '2026-12-20', '18:29:18', '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(11, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA COMPRA DE PRODUCTOS', '{\"id\": 1, \"hora\": \"18:31:38\", \"fecha\": \"2026-12-20\", \"saldo\": \"30.00\", \"total\": \"30.00\", \"codigo\": \"COMPRA 1\", \"user_id\": 1, \"cancelado\": 0, \"created_at\": \"2026-12-20T22:33:04.000000Z\", \"updated_at\": \"2026-12-20T22:33:04.000000Z\", \"descripcion\": \"\", \"sucursal_id\": 1, \"tipo_compra\": \"CRÉDITO\", \"proveedor_id\": \"2\", \"fecha_registro\": \"2026-12-20\", \"tipo_ingreso_id\": \"1\", \"ingreso_detalles\": [{\"id\": 1, \"costo\": \"0.30\", \"cantidad\": 100, \"repuesto\": 0, \"subtotal\": \"30.00\", \"excedente\": null, \"faltantes\": null, \"created_at\": \"2026-12-20T22:33:04.000000Z\", \"disponible\": null, \"updated_at\": \"2026-12-20T22:33:04.000000Z\", \"verificado\": null, \"observacion\": null, \"producto_id\": 1, \"sucursal_id\": 1, \"estado_ingreso\": \"PENDIENTE\", \"cantidad_fisica\": null, \"cantidad_salida\": null, \"tipo_ingreso_id\": 1, \"estado_faltantes\": null, \"fecha_vencimiento\": \"2028-01-01\", \"ingreso_producto_id\": 1}]}', NULL, 'INGRESO DE PRODUCTOS', '2026-12-20', '18:33:04', '2026-12-20 22:33:04', '2026-12-20 22:33:04'),
+(12, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN CLIENTE', '{\"ci\": \"456456\", \"id\": 3, \"dir\": null, \"fono\": null, \"ci_exp\": \"LP\", \"correo\": null, \"nombre\": \"JAVIER\", \"materno\": null, \"nom_ref\": null, \"paterno\": \"GONZALES\", \"user_id\": 1, \"fono_ref\": null, \"fecha_nac\": \"2000-01-01\", \"created_at\": \"2026-12-20T22:50:39.000000Z\", \"updated_at\": \"2026-12-20T22:50:39.000000Z\", \"fecha_registro\": \"2026-12-20\"}', NULL, 'CLIENTES', '2026-12-20', '18:50:39', '2026-12-20 22:50:39', '2026-12-20 22:50:39'),
+(13, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN USUARIO', '{\"ci\": \"456456\", \"id\": 4, \"fono\": null, \"tipo\": \"CLIENTE\", \"acceso\": 1, \"ci_exp\": \"LP\", \"codigo\": \"3-456456\", \"correo\": null, \"nombre\": \"JAVIER\", \"materno\": \"\", \"paterno\": \"GONZALES\", \"role_id\": null, \"usuario\": \"JGONZALES\", \"created_at\": \"2026-12-20T22:50:52.000000Z\", \"updated_at\": \"2026-12-20T22:50:52.000000Z\", \"fecha_registro\": \"2026-12-20\", \"sucursal_todos\": 0}', NULL, 'USUARIOS', '2026-12-20', '18:50:52', '2026-12-20 22:50:52', '2026-12-20 22:50:52'),
+(14, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UNA VENTA', '{\"id\": 3, \"hora\": \"18:50:52\", \"fecha\": \"2026-12-20\", \"saldo\": \"114.00\", \"total\": \"114.00\", \"nit_ci\": \"456456 LP\", \"user_id\": 1, \"subtotal\": \"114.00\", \"cancelado\": 0, \"descuento\": \"0\", \"cliente_id\": 3, \"created_at\": \"2026-12-20T22:50:52.000000Z\", \"tipo_venta\": \"CRÉDITO\", \"updated_at\": \"2026-12-20T22:50:52.000000Z\", \"sucursal_id\": 1, \"codigo_venta\": \"V3\", \"fecha_registro\": \"2026-12-20\", \"venta_detalles\": [{\"id\": 3, \"total\": \"114.00\", \"precio\": \"120.00\", \"status\": 1, \"cantidad\": 1, \"total_sd\": \"120.00\", \"venta_id\": 3, \"porcen_dt\": 0, \"porcen_du\": 0, \"total_uni\": \"114.00\", \"created_at\": \"2026-12-20T22:50:52.000000Z\", \"precio_uni\": \"114.00\", \"updated_at\": \"2026-12-20T22:50:52.000000Z\", \"costo_total\": \"0.00\", \"producto_id\": 3, \"precio_total\": \"114.00\", \"descuento_uni\": \"0.00\", \"descuento_total\": \"0.00\", \"desc_final_monto\": \"6.00\", \"porcen_promocion\": 5, \"tm_descuento_uni\": \"6.00\", \"tp_descuento_uni\": 5, \"descuento_promocion\": \"6.00\", \"desc_final_porcentaje\": 5}], \"porcentaje_descuento\": \"0\"}', NULL, 'VENTAS', '2026-12-20', '18:50:53', '2026-12-20 22:50:53', '2026-12-20 22:50:53'),
+(15, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN INGRESO DE BS. 50 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 4, \"hora\": \"18:52:30\", \"tipo\": \"COBRO POR VENTA DE PRODUCTOS\", \"fecha\": \"2026-12-20\", \"modulo\": \"VentaCobro\", \"user_id\": 1, \"created_at\": \"2026-12-20T22:52:30.000000Z\", \"updated_at\": \"2026-12-20T22:52:30.000000Z\", \"descripcion\": \"INGRESO POR COBRO DE VENTA\", \"monto_total\": 50, \"registro_id\": 4, \"sucursal_id\": 1, \"tipo_movimiento\": \"INGRESO\", \"apertura_caja_id\": 1}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '18:52:30', '2026-12-20 22:52:30', '2026-12-20 22:52:30'),
+(16, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UN COBRO POR VENTA DE PRODUCTOS', '{\"id\": 4, \"hora\": \"18:52:30\", \"fecha\": \"2026-12-20\", \"monto\": 50, \"user_id\": 1, \"venta_id\": 3, \"cliente_id\": 3, \"created_at\": \"2026-12-20T22:52:30.000000Z\", \"updated_at\": \"2026-12-20T22:52:30.000000Z\", \"sucursal_id\": 1, \"cobro_metodos\": [{\"id\": 4, \"monto\": \"50.00\", \"created_at\": \"2026-12-20T22:52:30.000000Z\", \"updated_at\": \"2026-12-20T22:52:30.000000Z\", \"metodo_pago\": {\"id\": 1, \"icon\": \"fas fa-money-bill-wave\", \"nombre\": \"EFECTIVO\", \"created_at\": \"2026-11-18T21:27:49.000000Z\", \"updated_at\": \"2026-12-06T17:58:40.000000Z\", \"descripcion\": \"\", \"afecta_efectivo\": true}, \"metodo_pago_id\": 1, \"venta_cobro_id\": 4}]}', NULL, 'COBROS DE CRÉDITOS POR VENTAS', '2026-12-20', '18:52:30', '2026-12-20 22:52:30', '2026-12-20 22:52:30'),
+(17, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN EGRESO DE BS. 15 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 5, \"hora\": \"18:53:22\", \"tipo\": \"PAGO POR COMPRA DE PRODUCTOS\", \"fecha\": \"2026-12-20\", \"modulo\": \"IngresoPago\", \"user_id\": 1, \"created_at\": \"2026-12-20T22:53:22.000000Z\", \"updated_at\": \"2026-12-20T22:53:22.000000Z\", \"descripcion\": \"PAGO POR COMPRA DE PRODUCTOS\", \"monto_total\": 15, \"registro_id\": 9, \"sucursal_id\": 1, \"tipo_movimiento\": \"EGRESO\", \"apertura_caja_id\": 1}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '18:53:22', '2026-12-20 22:53:22', '2026-12-20 22:53:22'),
+(18, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRÓ UN PAGO POR COMPRA DE PRODUCTOS', '{\"id\": 9, \"hora\": \"18:53:22\", \"fecha\": \"2026-12-20\", \"monto\": 15, \"user_id\": 1, \"created_at\": \"2026-12-20T22:53:22.000000Z\", \"updated_at\": \"2026-12-20T22:53:22.000000Z\", \"sucursal_id\": 1, \"proveedor_id\": 2, \"ingreso_producto_id\": 1, \"ingreso_pago_metodos\": [{\"id\": 8, \"monto\": \"15.00\", \"created_at\": \"2026-12-20T22:53:22.000000Z\", \"updated_at\": \"2026-12-20T22:53:22.000000Z\", \"metodo_pago\": {\"id\": 1, \"icon\": \"fas fa-money-bill-wave\", \"nombre\": \"EFECTIVO\", \"created_at\": \"2026-11-18T21:27:49.000000Z\", \"updated_at\": \"2026-12-06T17:58:40.000000Z\", \"descripcion\": \"\", \"afecta_efectivo\": true}, \"metodo_pago_id\": 1, \"ingreso_pago_id\": 9, \"ingreso_producto_id\": 1}]}', NULL, 'PAGOS DE INGRESO DE PRODUCTOS', '2026-12-20', '18:53:22', '2026-12-20 22:53:22', '2026-12-20 22:53:22'),
+(19, 1, 'CREACIÓN', 'EL USUARIO admin REGISTRO UN INGRESO DE BS. 1000.00 EN LA SUCURSAL SUCURSAL 1', '{\"id\": 6, \"hora\": \"19:20:54\", \"tipo\": \"MOVIMIENTO DE CAJA\", \"fecha\": \"2026-12-20\", \"modulo\": \"MovimientoCaja\", \"user_id\": 1, \"created_at\": \"2026-12-20T23:21:06.000000Z\", \"updated_at\": \"2026-12-20T23:21:06.000000Z\", \"descripcion\": \"deposito en caja\", \"monto_total\": \"1000.00\", \"registro_id\": 6, \"sucursal_id\": 1, \"tipo_movimiento\": \"INGRESO\", \"apertura_caja_id\": 2}', NULL, 'MOVIMIENTO DE CAJAS', '2026-12-20', '19:21:06', '2026-12-20 23:21:06', '2026-12-20 23:21:06');
 
 -- --------------------------------------------------------
 
@@ -329,7 +382,7 @@ CREATE TABLE `ingreso_detalles` (
 --
 
 INSERT INTO `ingreso_detalles` (`id`, `sucursal_id`, `ingreso_producto_id`, `tipo_ingreso_id`, `producto_id`, `cantidad`, `verificado`, `faltantes`, `repuesto`, `observacion`, `cantidad_fisica`, `cantidad_salida`, `disponible`, `excedente`, `fecha_vencimiento`, `costo`, `subtotal`, `estado_ingreso`, `estado_faltantes`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 1, 1, 100, 80, 0, 25, NULL, 105, 0.00, 105.00, 5.00, NULL, 0.30, 28.00, 'VERIFICADO', 'COMPLETO', '2026-12-19 12:39:38', '2026-12-19 12:50:33');
+(1, 1, 1, 1, 1, 100, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, '2028-01-01', 0.30, 30.00, 'PENDIENTE', NULL, '2026-12-20 22:33:04', '2026-12-20 22:33:04');
 
 -- --------------------------------------------------------
 
@@ -348,13 +401,6 @@ CREATE TABLE `ingreso_faltantes` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `ingreso_faltantes`
---
-
-INSERT INTO `ingreso_faltantes` (`id`, `ingreso_producto_id`, `ingreso_detalle_id`, `cantidad`, `user_id`, `fecha`, `hora`, `created_at`, `updated_at`) VALUES
-(2, 1, 1, 25, 1, '2026-12-19', '08:50:33', '2026-12-19 12:50:33', '2026-12-19 12:50:33');
 
 -- --------------------------------------------------------
 
@@ -390,6 +436,13 @@ CREATE TABLE `ingreso_pagos` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `ingreso_pagos`
+--
+
+INSERT INTO `ingreso_pagos` (`id`, `sucursal_id`, `ingreso_producto_id`, `proveedor_id`, `monto`, `fecha`, `hora`, `user_id`, `created_at`, `updated_at`) VALUES
+(9, 1, 1, 2, 15.00, '2026-12-20', '18:53:22', 1, '2026-12-20 22:53:22', '2026-12-20 22:53:22');
+
 -- --------------------------------------------------------
 
 --
@@ -405,6 +458,13 @@ CREATE TABLE `ingreso_pago_metodos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `ingreso_pago_metodos`
+--
+
+INSERT INTO `ingreso_pago_metodos` (`id`, `ingreso_producto_id`, `ingreso_pago_id`, `metodo_pago_id`, `monto`, `created_at`, `updated_at`) VALUES
+(8, 1, 9, 1, 15.00, '2026-12-20 22:53:22', '2026-12-20 22:53:22');
 
 -- --------------------------------------------------------
 
@@ -439,7 +499,7 @@ CREATE TABLE `ingreso_productos` (
 --
 
 INSERT INTO `ingreso_productos` (`id`, `codigo`, `sucursal_id`, `tipo_ingreso_id`, `proveedor_id`, `descripcion`, `total`, `cancelado`, `saldo`, `tipo_compra`, `fecha`, `hora`, `fecha_registro`, `user_id`, `estado_ingreso`, `estado_faltantes`, `status`, `created_at`, `updated_at`) VALUES
-(1, 'COMPRA1', 1, 1, 1, '', 28.00, 0.00, 28.00, 'CRÉDITO', '2026-12-19', '08:39:19', '2026-12-19', 1, 'VERIFICADO', 'COMPLETO', 1, '2026-12-19 12:39:38', '2026-12-19 12:50:33');
+(1, 'COMPRA 1', 1, 1, 2, '', 30.00, 0.00, 15.00, 'CRÉDITO', '2026-12-20', '18:31:38', '2026-12-20', 1, 'PENDIENTE', NULL, 1, '2026-12-20 22:33:04', '2026-12-20 22:53:22');
 
 -- --------------------------------------------------------
 
@@ -470,18 +530,6 @@ CREATE TABLE `ingreso_recepcions` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `ingreso_recepcions`
---
-
-INSERT INTO `ingreso_recepcions` (`id`, `ingreso_producto_id`, `ingreso_detalle_id`, `sucursal_id`, `producto_id`, `cantidad`, `tipo`, `fecha`, `hora`, `user_id`, `cantidad_fisica`, `cantidad_salida`, `disponible`, `fecha_vencimiento`, `costo`, `subtotal`, `tipo_origen`, `traspaso_detalle_id`, `created_at`, `updated_at`) VALUES
-(2, 1, 1, 1, 1, 40, 'RECEPCION', '2026-12-19', '08:43:13', 1, 40.00, 1.00, 39.00, NULL, 0.30, 12.00, 'INGRESO', NULL, '2026-12-19 12:43:13', '2026-12-19 13:55:26'),
-(3, 1, 1, 2, 1, 40, 'RECEPCION', '2026-12-19', '08:43:13', 1, 40.00, 0.00, 40.00, NULL, 0.25, 10.00, 'INGRESO', NULL, '2026-12-19 12:43:13', '2026-12-19 12:43:13'),
-(7, 1, 1, 1, 1, 20, 'FALTANTE', '2026-12-19', '08:50:33', 1, 20.00, 13.00, 7.00, NULL, 0.30, 6.00, 'INGRESO', NULL, '2026-12-19 12:50:33', '2026-12-19 13:54:32'),
-(8, 1, 1, 1, 1, 5, 'FALTANTE', '2026-12-19', '08:50:33', 1, 5.00, 5.00, 0.00, NULL, 0.00, 0.00, 'INGRESO', NULL, '2026-12-19 12:50:33', '2026-12-19 13:36:18'),
-(9, 1, 1, 3, 1, 5, 'RECEPCION', '2026-12-19', '09:36:55', 1, 5.00, 0.00, 5.00, NULL, 0.00, 0.00, 'TRASPASO', 1, '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(10, 1, 1, 3, 1, 10, 'RECEPCION', '2026-12-19', '09:36:55', 1, 10.00, 0.00, 10.00, NULL, 0.30, 3.00, 'TRASPASO', 2, '2026-12-19 13:37:35', '2026-12-19 13:37:35');
-
 -- --------------------------------------------------------
 
 --
@@ -495,6 +543,7 @@ CREATE TABLE `inscripcions` (
   `cliente_id` bigint UNSIGNED NOT NULL,
   `producto_id` bigint UNSIGNED NOT NULL,
   `venta_detalle_id` bigint UNSIGNED NOT NULL,
+  `inscripcion_origen_id` bigint UNSIGNED DEFAULT NULL,
   `declaracion_jurada` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `fecha_inicio` date NOT NULL,
   `estado` int NOT NULL DEFAULT '1',
@@ -508,6 +557,15 @@ CREATE TABLE `inscripcions` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `inscripcions`
+--
+
+INSERT INTO `inscripcions` (`id`, `sucursal_id`, `user_cliente_id`, `cliente_id`, `producto_id`, `venta_detalle_id`, `inscripcion_origen_id`, `declaracion_jurada`, `fecha_inicio`, `estado`, `dias_restantes`, `fecha_fin`, `fecha`, `hora`, `qr_enviado_at`, `user_id`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, 2, 1, 3, 1, NULL, NULL, '2026-12-20', 1, 30, '2027-01-18', '2026-12-20', '17:56:43', NULL, 1, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 1, 3, 2, 3, 2, NULL, NULL, '2026-12-20', 1, 30, '2027-01-18', '2026-12-20', '18:09:25', NULL, 1, 1, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(3, 1, 4, 3, 3, 3, NULL, NULL, '2026-12-20', 1, 30, '2027-01-18', '2026-12-20', '18:50:52', NULL, 1, 1, '2026-12-20 22:50:52', '2026-12-20 22:50:52');
 
 -- --------------------------------------------------------
 
@@ -566,24 +624,6 @@ CREATE TABLE `kardex_productos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `kardex_productos`
---
-
-INSERT INTO `kardex_productos` (`id`, `sucursal_id`, `ingreso_detalle_id`, `ingreso_recepcion_id`, `tipo_registro`, `registro_id`, `modulo`, `producto_id`, `detalle`, `precio`, `tipo_is`, `cantidad_ingreso`, `cantidad_salida`, `cantidad_saldo`, `cu`, `monto_ingreso`, `monto_salida`, `monto_saldo`, `fecha`, `user_id`, `status`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 2, 'INGRESO DE PRODUCTO', 2, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.30, 'INGRESO', 40, 0, 40, 0.30, 12.00, 0.00, 12.00, '2026-12-19', 1, 1, '2026-12-19 12:43:13', '2026-12-19 12:43:13'),
-(2, 2, 1, 3, 'INGRESO DE PRODUCTO', 3, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.25, 'INGRESO', 40, 0, 40, 0.25, 10.00, 0.00, 10.00, '2026-12-19', 1, 1, '2026-12-19 12:43:13', '2026-12-19 12:43:13'),
-(5, 1, 1, 7, 'INGRESO DE PRODUCTO', 7, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.30, 'INGRESO', 20, 0, 60, 0.30, 6.00, 0.00, 18.00, '2026-12-19', 1, 1, '2026-12-19 12:50:33', '2026-12-19 12:50:33'),
-(6, 1, 1, 8, 'INGRESO DE PRODUCTO', 8, 'IngresoRecepcion', 1, 'POR COMPRAS', 0.00, 'INGRESO', 5, 0, 65, 0.00, 0.00, 0.00, 18.00, '2026-12-19', 1, 1, '2026-12-19 12:50:33', '2026-12-19 12:50:33'),
-(7, 1, 1, 8, 'TRASPASO DE PRODUCTOS', 1, 'TraspasoDetalle', 1, 'TRASPASO 1 A 3', 0.00, 'EGRESO', 0, 5, 60, 0.00, 0.00, 0.00, 18.00, '2026-12-19', 1, 1, '2026-12-19 13:36:18', '2026-12-19 13:36:18'),
-(8, 1, 1, 7, 'TRASPASO DE PRODUCTOS', 2, 'TraspasoDetalle', 1, 'TRASPASO 1 A 3', 0.30, 'EGRESO', 0, 10, 50, 0.30, 0.00, 3.00, 15.00, '2026-12-19', 1, 1, '2026-12-19 13:36:18', '2026-12-19 13:36:18'),
-(9, 3, 1, 9, 'TRASPASO DE PRODUCTOS', 1, 'TraspasoDetalle', 1, 'TRASPASO 1 A 3', 0.00, 'INGRESO', 5, 0, 5, 0.00, 0.00, 0.00, 0.00, '2026-12-19', 1, 1, '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(10, 3, 1, 10, 'TRASPASO DE PRODUCTOS', 2, 'TraspasoDetalle', 1, 'TRASPASO 1 A 3', 0.30, 'INGRESO', 10, 0, 15, 0.30, 3.00, 0.00, 3.00, '2026-12-19', 1, 1, '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(11, 1, 1, 7, 'SALIDA DE PRODUCTO', 1, 'SalidaDetalle', 1, 'POR PERDIDA', 0.30, 'EGRESO', 0, 1, 49, 0.30, 0.00, 0.30, 14.70, '2026-12-19', 1, 1, '2026-12-19 13:51:40', '2026-12-19 13:51:40'),
-(12, 1, 1, 7, 'SALIDA DE PRODUCTO', 2, 'SalidaDetalle', 1, 'POR PERDIDA', 0.30, 'EGRESO', 0, 1, 48, 0.30, 0.00, 0.30, 14.40, '2026-12-19', 1, 1, '2026-12-19 13:52:46', '2026-12-19 13:52:46'),
-(13, 1, 1, 7, 'SALIDA DE PRODUCTO', 3, 'SalidaDetalle', 1, 'POR PERDIDA', 0.30, 'EGRESO', 0, 1, 47, 0.30, 0.00, 0.30, 14.10, '2026-12-19', 1, 1, '2026-12-19 13:54:32', '2026-12-19 13:54:32'),
-(14, 1, 1, 2, 'SALIDA DE PRODUCTO', 4, 'SalidaDetalle', 1, 'POR PERDIDA', 0.30, 'EGRESO', 0, 1, 46, 0.30, 0.00, 0.30, 13.80, '2026-12-19', 1, 1, '2026-12-19 13:55:26', '2026-12-19 13:55:26');
 
 -- --------------------------------------------------------
 
@@ -742,6 +782,18 @@ CREATE TABLE `movimiento_cajas` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `movimiento_cajas`
+--
+
+INSERT INTO `movimiento_cajas` (`id`, `sucursal_id`, `apertura_caja_id`, `tipo`, `modulo`, `registro_id`, `monto_total`, `tipo_movimiento`, `descripcion`, `fecha`, `hora`, `user_id`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 'VENTA', 'Venta', 1, 114.00, 'INGRESO', 'INGRESO POR VENTA', '2026-12-20', '17:56:43', 1, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 1, 1, 'VENTA', 'Venta', 2, 14.00, 'INGRESO', 'INGRESO POR VENTA', '2026-12-20', '18:09:25', 1, 1, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(3, 1, 1, 'COBRO POR VENTA DE PRODUCTOS', 'VentaCobro', 2, 100.00, 'INGRESO', 'INGRESO POR COBRO DE VENTA', '2026-12-20', '18:29:18', 1, 1, '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(4, 1, 1, 'COBRO POR VENTA DE PRODUCTOS', 'VentaCobro', 4, 50.00, 'INGRESO', 'INGRESO POR COBRO DE VENTA', '2026-12-20', '18:52:30', 1, 1, '2026-12-20 22:52:30', '2026-12-20 22:52:30'),
+(5, 1, 1, 'PAGO POR COMPRA DE PRODUCTOS', 'IngresoPago', 9, 15.00, 'EGRESO', 'PAGO POR COMPRA DE PRODUCTOS', '2026-12-20', '18:53:22', 1, 1, '2026-12-20 22:53:22', '2026-12-20 22:53:22'),
+(6, 1, 2, 'MOVIMIENTO DE CAJA', 'MovimientoCaja', 6, 1200.00, 'INGRESO', 'deposito en caja', '2026-12-20', '19:20:54', 1, 1, '2026-12-20 23:21:06', '2026-12-20 23:23:38');
+
 -- --------------------------------------------------------
 
 --
@@ -757,6 +809,19 @@ CREATE TABLE `movimiento_metodos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `movimiento_metodos`
+--
+
+INSERT INTO `movimiento_metodos` (`id`, `movimiento_caja_id`, `metodo_pago_id`, `monto`, `afecta_efectivo`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 114.00, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 2, 2, 14.00, 0, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(3, 3, 1, 100.00, 1, '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(4, 4, 1, 50.00, 1, '2026-12-20 22:52:30', '2026-12-20 22:52:30'),
+(5, 5, 1, 15.00, 1, '2026-12-20 22:53:22', '2026-12-20 22:53:22'),
+(7, 6, 1, 1000.00, 1, '2026-12-20 23:23:38', '2026-12-20 23:23:38'),
+(8, 6, 2, 200.00, 0, '2026-12-20 23:23:38', '2026-12-20 23:23:38');
 
 -- --------------------------------------------------------
 
@@ -776,14 +841,6 @@ CREATE TABLE `notificacions` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `notificacions`
---
-
-INSERT INTO `notificacions` (`id`, `tipo`, `modulo`, `registro_id`, `descripcion`, `fecha`, `hora`, `created_at`, `updated_at`) VALUES
-(1, 'STOCK POR DEBAJO', 'ProductoSucursal', 3, 'EL PRODUCTO AGUA 500 ML, DE LA SUCURSAL SUCURSAL 3, ESTA POR DEBAJO DEL STOCK MÍNIMO DE 10; STOCK ACTUAL DE 5', '2026-12-19', '09:37:00', '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(2, 'STOCK CERCA DEL MINIMO', 'ProductoSucursal', 3, 'EL PRODUCTO AGUA 500 ML, DE LA SUCURSAL SUCURSAL 3, ESTA CERCA DE LLEGAR AL STOCK MÍNIMO DE 10; STOCK ACTUAL DE 15', '2026-12-19', '09:37:00', '2026-12-19 13:37:35', '2026-12-19 13:37:35');
-
 -- --------------------------------------------------------
 
 --
@@ -798,14 +855,6 @@ CREATE TABLE `notificacion_users` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `notificacion_users`
---
-
-INSERT INTO `notificacion_users` (`id`, `notificacion_id`, `user_id`, `visto`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 0, '2026-12-19 13:37:35', '2026-12-19 13:37:35'),
-(2, 2, 1, 0, '2026-12-19 13:37:35', '2026-12-19 13:37:35');
 
 -- --------------------------------------------------------
 
@@ -906,15 +955,6 @@ CREATE TABLE `producto_sucursals` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `producto_sucursals`
---
-
-INSERT INTO `producto_sucursals` (`id`, `sucursal_id`, `producto_id`, `stock_actual`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 46, '2026-12-19 12:43:13', '2026-12-19 13:55:26'),
-(2, 2, 1, 40, '2026-12-19 12:43:13', '2026-12-19 12:43:13'),
-(3, 3, 1, 15, '2026-12-19 13:37:35', '2026-12-19 13:37:35');
 
 -- --------------------------------------------------------
 
@@ -1067,16 +1107,6 @@ CREATE TABLE `salida_detalles` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `salida_detalles`
---
-
-INSERT INTO `salida_detalles` (`id`, `salida_producto_id`, `tipo_salida_id`, `ingreso_detalle_id`, `ingreso_recepcion_id`, `producto_id`, `cantidad`, `observacion`, `created_at`, `updated_at`) VALUES
-(1, 2, 1, NULL, 7, 1, 1, NULL, '2026-12-19 13:51:40', '2026-12-19 13:51:40'),
-(2, 3, 1, NULL, 7, 1, 1, NULL, '2026-12-19 13:52:46', '2026-12-19 13:52:46'),
-(3, 4, 1, NULL, 7, 1, 1, NULL, '2026-12-19 13:54:32', '2026-12-19 13:54:32'),
-(4, 5, 1, 1, 2, 1, 1, NULL, '2026-12-19 13:55:26', '2026-12-19 13:55:26');
-
 -- --------------------------------------------------------
 
 --
@@ -1093,16 +1123,6 @@ CREATE TABLE `salida_productos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `salida_productos`
---
-
-INSERT INTO `salida_productos` (`id`, `sucursal_id`, `cantidad`, `descripcion`, `fecha_registro`, `user_id`, `created_at`, `updated_at`) VALUES
-(2, 1, 1, NULL, '2026-12-19', 1, '2026-12-19 13:51:40', '2026-12-19 13:51:40'),
-(3, 1, 1, NULL, '2026-12-19', 1, '2026-12-19 13:52:46', '2026-12-19 13:52:46'),
-(4, 1, 1, NULL, '2026-12-19', 1, '2026-12-19 13:54:32', '2026-12-19 13:54:32'),
-(5, 1, 1, NULL, '2026-12-19', 1, '2026-12-19 13:55:26', '2026-12-19 13:55:26');
 
 -- --------------------------------------------------------
 
@@ -1237,13 +1257,6 @@ CREATE TABLE `traspasos` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
---
--- Volcado de datos para la tabla `traspasos`
---
-
-INSERT INTO `traspasos` (`id`, `sucursal_origen_id`, `sucursal_destino_id`, `codigo`, `cantidad`, `descripcion`, `estado`, `fecha`, `hora`, `fecha_recepcion`, `hora_recepcion`, `fecha_registro`, `user_id`, `user_verifico_id`, `created_at`, `updated_at`) VALUES
-(1, 1, 3, 'tras1', 15, 'TRASPASO 1 A 3', 'RECIBIDO', '2026-12-19', '09:35:34', '2026-12-19', '09:36:55', '2026-12-19', 1, 1, '2026-12-19 13:36:18', '2026-12-19 13:37:35');
-
 -- --------------------------------------------------------
 
 --
@@ -1264,14 +1277,6 @@ CREATE TABLE `traspaso_detalles` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `traspaso_detalles`
---
-
-INSERT INTO `traspaso_detalles` (`id`, `traspaso_id`, `ingreso_detalle_id`, `ingreso_recepcion_id`, `ingreso_recepcion_destino_id`, `producto_id`, `cantidad`, `cantidad_recibida`, `diferencia`, `observacion`, `created_at`, `updated_at`) VALUES
-(1, 1, 1, 8, 9, 1, 5.00, 5.00, 0.00, NULL, '2026-12-19 13:36:18', '2026-12-19 13:37:35'),
-(2, 1, 1, 7, 10, 1, 10.00, 10.00, 0.00, NULL, '2026-12-19 13:36:18', '2026-12-19 13:37:35');
 
 -- --------------------------------------------------------
 
@@ -1328,12 +1333,9 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `usuario`, `codigo`, `nombre`, `paterno`, `materno`, `ci`, `ci_exp`, `password`, `fono`, `correo`, `foto`, `tipo`, `role_id`, `sucursal_todos`, `fecha_registro`, `acceso`, `status`, `created_at`, `updated_at`) VALUES
 (1, 'admin', 'admin', 'admin', 'admin', '', '0', '', '$2y$12$P9DGwH7ILCCr0uEGMfcfruOEg4XNs0TGuNcbyB4V6wtcxz04LdiQe', NULL, '', NULL, 'ADMINISTRACIÓN', 1, 1, '2026-11-10', 1, 1, '2026-11-10 15:14:24', '2026-11-10 15:14:24'),
-(2, 'JPERES1', '1-123456', 'JUAN', 'PERES', 'MAMANI', '123456', 'LP', '$2y$12$7P.LW3ydVj2KN1vPOlg7wucMe5/20TbMrLyVyAb89bYOYKdnlZLsy', '67676767', 'juan@gmail.com', '2_3a1abb60-83ed-4641-b2df-e190ed816c23.jpg', 'EMPLEADO', 3, 0, '2026-11-11', 1, 1, '2026-11-11 22:50:13', '2026-11-11 23:02:54'),
-(24, 'JPERES', '2-123456', 'JUAN', 'PERES', 'MAMANI', '123456', 'CB', '$2y$12$xzoDBQGV6QvQdJGzWk8Uq.Bd.39AeW/PUadoP4IThUSorOqpzfwi2', '67676767', 'juan@gmail.copm', NULL, 'CLIENTE', NULL, 0, '2026-11-27', 1, 1, '2026-11-27 17:32:15', '2026-11-27 17:32:15'),
-(44, 'JGONZALES', NULL, 'JOSE', 'GONZALES', '', '234234', 'LP', '$2y$12$sOm.iPALL3meQYmFxTBYIejlec32K5kVvoUILwR.QpcOlqGS9l2A2', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-08', 1, 1, '2026-12-08 17:21:35', '2026-12-08 17:21:35'),
-(45, 'AMARTINEZ', '4-876876', 'ALEX', 'MARTINEZ', '', '876876', 'LP', '$2y$12$ndsll1Q1kmXK1qFD/TlUuOLE9.dD0IhFjNhOVA54P6pLOtu5B/Bji', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-10', 1, 1, '2026-12-10 15:10:20', '2026-12-10 15:10:20'),
-(46, 'JMARTINEZ', '12-45645645645', 'JUAN JOSE', 'MARTINEZ', '', '45645645645', 'LP', '$2y$12$q9ezwWgAmnYn6KU46AeHfuA2IrI6zXWAilXfg.FyhLjguCVXTgE4K', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-11', 1, 1, '2026-12-11 14:18:36', '2026-12-11 14:18:36'),
-(47, 'EGONZALES', '13-546456', 'EVA', 'GONZALES', '', '546456', 'LP', '$2y$12$7d45r69yJ7.eZDcj4Fnci.2Bo3wxyEfNaWR3iUj4n1QYA5lesedxW', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-17', 1, 1, '2026-12-17 14:44:18', '2026-12-17 14:44:18');
+(2, 'JPERES', '1-123456', 'JUAN', 'PERES', '', '123456', 'LP', '$2y$12$vi5rjWv9qeCSpigJvzoQIul9Lw6foxvyiLXyvihcElGCtaDi.1i9S', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-20', 1, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(3, 'MMAMANI', '2-234234', 'MARIA', 'MAMANI', '', '234234', 'LP', '$2y$12$Bgy2fknPyzif2k5EoMphIeS489rZqPK3VELqW8TqdOjBEfJEWyeyW', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-20', 1, 1, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(4, 'JGONZALES', '3-456456', 'JAVIER', 'GONZALES', '', '456456', 'LP', '$2y$12$lTGwA/r/iKQlRHRYH67ViepAjIFTNElAib80GdJOn5/.Qia5Rcz9u', NULL, NULL, NULL, 'CLIENTE', NULL, 0, '2026-12-20', 1, 1, '2026-12-20 22:50:52', '2026-12-20 22:50:52');
 
 -- --------------------------------------------------------
 
@@ -1348,15 +1350,6 @@ CREATE TABLE `user_sucursals` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `user_sucursals`
---
-
-INSERT INTO `user_sucursals` (`id`, `user_id`, `sucursal_id`, `created_at`, `updated_at`) VALUES
-(9, 2, 1, '2026-11-11 23:02:54', '2026-11-11 23:02:54'),
-(10, 2, 2, '2026-11-11 23:02:54', '2026-11-11 23:02:54'),
-(11, 2, 3, '2026-11-11 23:02:54', '2026-11-11 23:02:54');
 
 -- --------------------------------------------------------
 
@@ -1386,6 +1379,15 @@ CREATE TABLE `ventas` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `ventas`
+--
+
+INSERT INTO `ventas` (`id`, `codigo_venta`, `sucursal_id`, `cliente_id`, `nit_ci`, `tipo_venta`, `subtotal`, `descuento`, `porcentaje_descuento`, `total`, `cancelado`, `saldo`, `fecha`, `hora`, `fecha_registro`, `status`, `user_id`, `created_at`, `updated_at`) VALUES
+(1, 'V1', 1, NULL, '0', 'AL CONTADO', 114.00, 0.00, 0, 114.00, 114.00, 0.00, '2026-12-20', '17:56:43', '2026-12-20', 1, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 'V2', 1, 2, '234234 LP', 'CRÉDITO', 114.00, 0.00, 0, 114.00, 14.00, 0.00, '2026-12-20', '18:09:25', '2026-12-20', 1, 1, '2026-12-20 22:09:25', '2026-12-20 22:29:18'),
+(3, 'V3', 1, 3, '456456 LP', 'CRÉDITO', 114.00, 0.00, 0, 114.00, 0.00, 64.00, '2026-12-20', '18:50:52', '2026-12-20', 1, 1, '2026-12-20 22:50:52', '2026-12-20 22:52:30');
+
 -- --------------------------------------------------------
 
 --
@@ -1404,6 +1406,14 @@ CREATE TABLE `venta_cobros` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `venta_cobros`
+--
+
+INSERT INTO `venta_cobros` (`id`, `sucursal_id`, `venta_id`, `cliente_id`, `monto`, `fecha`, `hora`, `user_id`, `created_at`, `updated_at`) VALUES
+(2, 1, 2, 2, 100.00, '2026-12-20', '18:29:18', 1, '2026-12-20 22:29:18', '2026-12-20 22:29:18'),
+(4, 1, 3, 3, 50.00, '2026-12-20', '18:52:30', 1, '2026-12-20 22:52:30', '2026-12-20 22:52:30');
 
 -- --------------------------------------------------------
 
@@ -1438,6 +1448,15 @@ CREATE TABLE `venta_detalles` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Volcado de datos para la tabla `venta_detalles`
+--
+
+INSERT INTO `venta_detalles` (`id`, `venta_id`, `producto_id`, `cantidad`, `precio`, `descuento_uni`, `porcen_du`, `descuento_promocion`, `porcen_promocion`, `tm_descuento_uni`, `tp_descuento_uni`, `descuento_total`, `porcen_dt`, `precio_uni`, `precio_total`, `total_sd`, `total_uni`, `desc_final_monto`, `desc_final_porcentaje`, `costo_total`, `total`, `status`, `created_at`, `updated_at`) VALUES
+(1, 1, 3, 1, 120.00, 0.00, 0.0000000, 6.00, 5.0000000, 6.00, 5.0000000, 0.00, 0.0000000, 114.00, 114.00, 120.00, 114.00, 6.00, 5.0000000, 0.00, 114.00, 1, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 2, 3, 1, 120.00, 0.00, 0.0000000, 6.00, 5.0000000, 6.00, 5.0000000, 0.00, 0.0000000, 114.00, 114.00, 120.00, 114.00, 6.00, 5.0000000, 0.00, 114.00, 1, '2026-12-20 22:09:25', '2026-12-20 22:09:25'),
+(3, 3, 3, 1, 120.00, 0.00, 0.0000000, 6.00, 5.0000000, 6.00, 5.0000000, 0.00, 0.0000000, 114.00, 114.00, 120.00, 114.00, 6.00, 5.0000000, 0.00, 114.00, 1, '2026-12-20 22:50:52', '2026-12-20 22:50:52');
+
 -- --------------------------------------------------------
 
 --
@@ -1449,6 +1468,7 @@ CREATE TABLE `venta_lotes` (
   `venta_id` bigint UNSIGNED NOT NULL,
   `venta_detalle_id` bigint UNSIGNED NOT NULL,
   `ingreso_detalle_id` bigint UNSIGNED NOT NULL,
+  `ingreso_recepcion_id` bigint UNSIGNED NOT NULL,
   `cantidad` double NOT NULL,
   `costo_unitario` decimal(24,2) NOT NULL,
   `costo_total` decimal(24,2) NOT NULL,
@@ -1470,6 +1490,14 @@ CREATE TABLE `venta_metodos` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `venta_metodos`
+--
+
+INSERT INTO `venta_metodos` (`id`, `venta_id`, `metodo_pago_id`, `monto`, `created_at`, `updated_at`) VALUES
+(1, 1, 1, 114.00, '2026-12-20 21:56:43', '2026-12-20 21:56:43'),
+(2, 2, 2, 14.00, '2026-12-20 22:09:25', '2026-12-20 22:09:25');
 
 --
 -- Índices para tablas volcadas
@@ -1656,7 +1684,8 @@ ALTER TABLE `inscripcions`
   ADD KEY `inscripcions_cliente_id_foreign` (`cliente_id`),
   ADD KEY `inscripcions_producto_id_foreign` (`producto_id`),
   ADD KEY `inscripcions_venta_detalle_id_foreign` (`venta_detalle_id`),
-  ADD KEY `inscripcions_user_id_foreign` (`user_id`);
+  ADD KEY `inscripcions_user_id_foreign` (`user_id`),
+  ADD KEY `fk_inscripcions_origen` (`inscripcion_origen_id`);
 
 --
 -- Indices de la tabla `inscripcion_pausas`
@@ -1950,7 +1979,8 @@ ALTER TABLE `venta_lotes`
   ADD PRIMARY KEY (`id`),
   ADD KEY `venta_lotes_venta_id_foreign` (`venta_id`),
   ADD KEY `venta_lotes_venta_detalle_id_foreign` (`venta_detalle_id`),
-  ADD KEY `venta_lotes_ingreso_detalle_id_foreign` (`ingreso_detalle_id`);
+  ADD KEY `venta_lotes_ingreso_detalle_id_foreign` (`ingreso_detalle_id`),
+  ADD KEY `venta_lotes_ingreso_recepcion_id_foreign` (`ingreso_recepcion_id`);
 
 --
 -- Indices de la tabla `venta_metodos`
@@ -1968,13 +1998,13 @@ ALTER TABLE `venta_metodos`
 -- AUTO_INCREMENT de la tabla `apertura_cajas`
 --
 ALTER TABLE `apertura_cajas`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `asistencias`
 --
 ALTER TABLE `asistencias`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `cajas`
@@ -1992,7 +2022,7 @@ ALTER TABLE `categorias`
 -- AUTO_INCREMENT de la tabla `clientes`
 --
 ALTER TABLE `clientes`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `cliente_servicios`
@@ -2004,7 +2034,7 @@ ALTER TABLE `cliente_servicios`
 -- AUTO_INCREMENT de la tabla `cobro_metodos`
 --
 ALTER TABLE `cobro_metodos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `configuracions`
@@ -2016,7 +2046,7 @@ ALTER TABLE `configuracions`
 -- AUTO_INCREMENT de la tabla `detalle_promocions`
 --
 ALTER TABLE `detalle_promocions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `disciplinas`
@@ -2034,7 +2064,7 @@ ALTER TABLE `disciplina_plans`
 -- AUTO_INCREMENT de la tabla `historial_accions`
 --
 ALTER TABLE `historial_accions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_detalles`
@@ -2046,7 +2076,7 @@ ALTER TABLE `ingreso_detalles`
 -- AUTO_INCREMENT de la tabla `ingreso_faltantes`
 --
 ALTER TABLE `ingreso_faltantes`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_metodos`
@@ -2058,13 +2088,13 @@ ALTER TABLE `ingreso_metodos`
 -- AUTO_INCREMENT de la tabla `ingreso_pagos`
 --
 ALTER TABLE `ingreso_pagos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_pago_metodos`
 --
 ALTER TABLE `ingreso_pago_metodos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT de la tabla `ingreso_productos`
@@ -2076,13 +2106,13 @@ ALTER TABLE `ingreso_productos`
 -- AUTO_INCREMENT de la tabla `ingreso_recepcions`
 --
 ALTER TABLE `ingreso_recepcions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `inscripcions`
 --
 ALTER TABLE `inscripcions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `inscripcion_pausas`
@@ -2094,7 +2124,7 @@ ALTER TABLE `inscripcion_pausas`
 -- AUTO_INCREMENT de la tabla `kardex_productos`
 --
 ALTER TABLE `kardex_productos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `marcas`
@@ -2124,25 +2154,25 @@ ALTER TABLE `modulos`
 -- AUTO_INCREMENT de la tabla `movimiento_cajas`
 --
 ALTER TABLE `movimiento_cajas`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT de la tabla `movimiento_metodos`
 --
 ALTER TABLE `movimiento_metodos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT de la tabla `notificacions`
 --
 ALTER TABLE `notificacions`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `notificacion_users`
 --
 ALTER TABLE `notificacion_users`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `permisos`
@@ -2166,7 +2196,7 @@ ALTER TABLE `producto_promocions`
 -- AUTO_INCREMENT de la tabla `producto_sucursals`
 --
 ALTER TABLE `producto_sucursals`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `proformas`
@@ -2202,13 +2232,13 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT de la tabla `salida_detalles`
 --
 ALTER TABLE `salida_detalles`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `salida_productos`
 --
 ALTER TABLE `salida_productos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `sucursals`
@@ -2238,13 +2268,13 @@ ALTER TABLE `tipo_salidas`
 -- AUTO_INCREMENT de la tabla `traspasos`
 --
 ALTER TABLE `traspasos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `traspaso_detalles`
 --
 ALTER TABLE `traspaso_detalles`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `unidad_medidas`
@@ -2256,31 +2286,31 @@ ALTER TABLE `unidad_medidas`
 -- AUTO_INCREMENT de la tabla `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=48;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `user_sucursals`
 --
 ALTER TABLE `user_sucursals`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `ventas`
 --
 ALTER TABLE `ventas`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `venta_cobros`
 --
 ALTER TABLE `venta_cobros`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `venta_detalles`
 --
 ALTER TABLE `venta_detalles`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT de la tabla `venta_lotes`
@@ -2292,7 +2322,7 @@ ALTER TABLE `venta_lotes`
 -- AUTO_INCREMENT de la tabla `venta_metodos`
 --
 ALTER TABLE `venta_metodos`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- Restricciones para tablas volcadas
@@ -2431,6 +2461,7 @@ ALTER TABLE `ingreso_recepcions`
 -- Filtros para la tabla `inscripcions`
 --
 ALTER TABLE `inscripcions`
+  ADD CONSTRAINT `fk_inscripcions_origen` FOREIGN KEY (`inscripcion_origen_id`) REFERENCES `inscripcions` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `inscripcions_cliente_id_foreign` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`),
   ADD CONSTRAINT `inscripcions_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`),
   ADD CONSTRAINT `inscripcions_sucursal_id_foreign` FOREIGN KEY (`sucursal_id`) REFERENCES `sucursals` (`id`),
@@ -2613,6 +2644,7 @@ ALTER TABLE `venta_detalles`
 --
 ALTER TABLE `venta_lotes`
   ADD CONSTRAINT `venta_lotes_ingreso_detalle_id_foreign` FOREIGN KEY (`ingreso_detalle_id`) REFERENCES `ingreso_detalles` (`id`),
+  ADD CONSTRAINT `venta_lotes_ingreso_recepcion_id_foreign` FOREIGN KEY (`ingreso_recepcion_id`) REFERENCES `ingreso_recepcions` (`id`),
   ADD CONSTRAINT `venta_lotes_venta_detalle_id_foreign` FOREIGN KEY (`venta_detalle_id`) REFERENCES `venta_detalles` (`id`),
   ADD CONSTRAINT `venta_lotes_venta_id_foreign` FOREIGN KEY (`venta_id`) REFERENCES `ventas` (`id`);
 

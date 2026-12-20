@@ -234,7 +234,7 @@
             @if ($venta->tipo_venta == 'CRÉDITO')
                 <tr>
                     <td class="bold derecha" colspan="5">CANCELADO BS.</td>
-                    <td class="bold derecha">{{ $venta->total_cancelado }}</td>
+                    <td class="bold derecha">{{ $venta->cancelado }}</td>
                 </tr>
                 <tr>
                     <td class="bold derecha" colspan="5">SALDO BS.</td>

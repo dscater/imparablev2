@@ -178,7 +178,7 @@ class MovimientoCajaController extends Controller
 
     public function edit(MovimientoCaja $movimiento_caja): ResponseInertia
     {
-        // $movimiento_caja = $movimiento_caja->load([""]);
+        $movimiento_caja = $movimiento_caja->load(["movimiento_metodos"]);
         return Inertia::render("Admin/MovimientoCajas/Edit", compact("movimiento_caja"));
     }
 

@@ -282,7 +282,7 @@ details[open] .details-arrow {
     border-left: 4px solid var(--bgPrimary) !important;
 }
 
-.concept-row.concept-row-product {
+.compra_productos .concept-row.concept-row-product {
     grid-template-columns: 1fr;
 }
 

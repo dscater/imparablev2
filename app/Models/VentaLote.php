@@ -10,6 +10,7 @@ class VentaLote extends Model
         "venta_id",
         "venta_detalle_id",
         "ingreso_detalle_id",
+        "ingreso_recepcion_id",
         "cantidad",
         "costo_unitario",
         "costo_total",
@@ -28,5 +29,10 @@ class VentaLote extends Model
     public function ingreso_detalle()
     {
         return $this->belongsTo(IngresoDetalle::class, 'ingreso_detalle_id');
+    }
+
+    public function ingreso_recepcion()
+    {
+        return $this->belongsTo(IngresoRecepcion::class, 'ingreso_recepcion_id');
     }
 }

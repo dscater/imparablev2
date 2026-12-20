@@ -86,7 +86,10 @@ class IngresoProductoController extends Controller
 
     public function pagos(): ResponseInertia
     {
-        return Inertia::render("Admin/IngresoProductos/Pagos");
+        $metodo_pagos = $this->metodo_pago_service->listado();
+        return Inertia::render("Admin/IngresoProductos/Pagos", [
+            "metodo_pagos" => $metodo_pagos
+        ]);
     }
 
     public function lista_pagos_pendientes(Request $request): JsonResponse

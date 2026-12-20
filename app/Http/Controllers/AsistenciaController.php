@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Inscripcion;
 use App\Models\Asistencia;
+use App\Models\Cliente;
+use App\Models\Venta;
 use App\Services\AsistenciaService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -27,6 +29,88 @@ class AsistenciaController extends Controller
     public function index(): Response
     {
         return Inertia::render('Admin/Asistencia/Index');
+    }
+
+
+    public function consultar(): Response
+    {
+        return Inertia::render('Asistencia/Consultar');
+    }
+
+    public function consultaCliente(Request $request): JsonResponse
+    {
+        $request->validate([
+            'token' => [
+                'required',
+                'string',
+                'regex:/^[0-9]+-[0-9]+$/',
+            ],
+        ]);
+
+        // Separar ID y CI
+        [$clienteId, $ci] = explode('-', $request->token, 2);
+
+        // Validar cliente
+        $cliente = Cliente::where('id', $clienteId)
+            ->where('ci', $ci)
+            ->where('status', 1)
+            ->first();
+
+        if (!$cliente) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se encontró un cliente con el código proporcionado.',
+            ], 404);
+        }
+
+        // INSCRIPCIONES DEL CLIENTE
+        $inscripciones = Inscripcion::with([
+            'producto',
+            'sucursal',
+            'venta_detalle',
+        ])
+            ->where('cliente_id', $cliente->id)
+            ->where('status', 1)
+            ->orderByDesc('id')
+            ->get();
+
+        // VENTAS CON SALDO PENDIENTE
+        $ventas = Venta::with([
+            'sucursal',
+        ])
+            ->where('cliente_id', $cliente->id)
+            ->where('status', 1)
+            ->where('saldo', '>', 0)
+            ->orderByDesc('id')
+            ->get();
+
+        // RESUMEN
+        $totalDeuda = $ventas->sum('saldo');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Cliente encontrado correctamente.',
+
+            'data' => [
+                'cliente' => $cliente,
+
+                'inscripciones' => $inscripciones,
+
+                'ventas' => $ventas,
+
+                'resumen' => [
+                    'total_inscripciones' => $inscripciones->count(),
+
+                    'inscripciones_activas' => $inscripciones
+                        ->where('estado', 1)
+                        ->count(),
+
+                    'ventas_pendientes' => $ventas->count(),
+
+                    'total_deuda' => $totalDeuda,
+                ],
+            ],
+        ]);
     }
 
     /**

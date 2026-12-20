@@ -10,11 +10,7 @@ class VentaCobro extends Model
         "sucursal_id",
         "venta_id",
         "cliente_id",
-        "tipo_pago",
-        "monto_efectivo",
-        "monto_qr",
-        "monto_total",
-        "saldo",
+        "monto",
         "fecha",
         "hora",
         "user_id",
@@ -50,5 +46,10 @@ class VentaCobro extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function cobro_metodos()
+    {
+        return $this->hasMany(CobroMetodo::class, "venta_cobro_id");
     }
 }

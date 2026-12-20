@@ -20,37 +20,58 @@ class MovimientoCajaStoreRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
+
     public function rules(): array
     {
-        $rules =  [
-            "almacen_id" => "required",
-            "monto_efectivo" => "required|decimal:0,2|min:0",
-            "monto_qr" => "required|decimal:0,2|min:0",
-            "tipo_movimiento" => "required",
-            "tipo_pago" => "required",
-            "descripcion" => "required",
-            "fecha" => "required",
+        return [
+            "sucursal_id" => "required|exists:sucursals,id",
+            "tipo_movimiento" => "required|in:INGRESO,EGRESO",
+            "descripcion" => "required|string",
+            "fecha" => "required|date",
             "hora" => "required",
-        ];
 
-        return $rules;
+            "movimiento_metodos" => "required|array|min:1",
+            "movimiento_metodos.*.metodo_pago_id" => [
+                "required",
+                "integer",
+                "distinct",
+                "exists:metodo_pagos,id",
+            ],
+            "movimiento_metodos.*.monto" => [
+                "required",
+                "numeric",
+                "decimal:0,2",
+                "gt:0",
+            ],
+        ];
     }
+
 
     public function messages(): array
     {
         return [
-            "almacen_id.required" => "El campo Almacén es obligatorio.",
-            "monto_efectivo.required" => "Debes completar el campo de monto efectivo.",
-            "monto_efectivo.decimal" => "Debes ingresar un valor númerico de hasta 2 decimales",
-            "monto_efectivo.min" => "Debes ingresar un valor númerico no puede ser menor :min",
-            "monto_qr.required" => "Debes completar el campo de monto qr.",
-            "monto_qr.decimal" => "Debes ingresar un valor númerico de hasta 2 decimales",
-            "monto_qr.min" => "Debes ingresar un valor númerico no puede ser menor :min",
-            "tipo_movimiento.required" => "El campo Tipo de Movimiento es obligatorio.",
-            "tipo_pago.required" => "El campo Tipo de Pago es obligatorio.",
+            "sucursal_id.required" => "Debes seleccionar una sucursal.",
+            "sucursal_id.exists" => "La sucursal seleccionada no existe.",
+
+            "tipo_movimiento.required" => "El tipo de movimiento es obligatorio.",
+            "tipo_movimiento.in" => "El tipo de movimiento no es válido.",
+
             "descripcion.required" => "El campo Descripción es obligatorio.",
             "fecha.required" => "El campo Fecha es obligatorio.",
             "hora.required" => "El campo Hora es obligatorio.",
+
+            "movimiento_metodos.required" => "Debes agregar al menos un método de pago.",
+            "movimiento_metodos.array" => "Los métodos de pago no tienen un formato válido.",
+            "movimiento_metodos.min" => "Debes agregar al menos un método de pago.",
+
+            "movimiento_metodos.*.metodo_pago_id.required" => "Debes seleccionar un método de pago.",
+            "movimiento_metodos.*.metodo_pago_id.exists" => "El método de pago seleccionado no existe.",
+            "movimiento_metodos.*.metodo_pago_id.distinct" => "No puedes repetir un método de pago.",
+
+            "movimiento_metodos.*.monto.required" => "Debes ingresar el monto.",
+            "movimiento_metodos.*.monto.numeric" => "El monto debe ser numérico.",
+            "movimiento_metodos.*.monto.decimal" => "El monto debe tener máximo 2 decimales.",
+            "movimiento_metodos.*.monto.gt" => "El monto debe ser mayor a cero.",
         ];
     }
 }

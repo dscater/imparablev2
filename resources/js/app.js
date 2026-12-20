@@ -69,6 +69,7 @@ import {
     ElAvatar,
     ElDescriptionsItem,
     ElDescriptions,
+    ElDatePicker,
 } from "element-plus";
 
 import { Loading } from "@element-plus/icons-vue";
@@ -103,6 +104,7 @@ import "element-plus/es/components/result/style/css";
 import "element-plus/es/components/avatar/style/css";
 import "element-plus/es/components/descriptions-item/style/css";
 import "element-plus/es/components/descriptions/style/css";
+import "element-plus/es/components/date-picker/style/css";
 
 // Default Layout
 import App from "@/Layouts/App.vue";
@@ -161,6 +163,7 @@ createInertiaApp({
         vueApp.component("ElAvatar", ElAvatar);
         vueApp.component("ElDescriptionsItem", ElDescriptionsItem);
         vueApp.component("ElDescriptions", ElDescriptions);
+        vueApp.component("ElDatePicker", ElDatePicker);
 
         // Servicios globales
         vueApp.config.globalProperties.$message = ElMessage;

@@ -180,7 +180,7 @@
             <tr>
                 <td><span class="bold">Total Bs.:</span> {{ $ingreso_producto->total }}</td>
                 <td></td>
-                <td><span class="bold">Adelanto Bs.:</span> {{ $ingreso_producto->total_cancelado }}</td>
+                <td><span class="bold">Adelanto Bs.:</span> {{ $ingreso_producto->cancelado }}</td>
             </tr>
             <tr>
                 <td><span class="bold">Saldo Bs.: {{ $ingreso_producto->saldo }}</td>
@@ -212,10 +212,10 @@
                     <td>{{ $item->sucursal->nombre }}</td>
                     <td>{{ $item->user->full_name }}</td>
                     {{-- <td>{{ $item->tipo_pago }}</td> --}}
-                    <td class="derecha">{{ $item->monto_total }}</td>
+                    <td class="derecha">{{ $item->monto }}</td>
                 </tr>
                 @php
-                    $total += (float) $item->monto_total;
+                    $total += (float) $item->monto;
                 @endphp
             @endforeach
             <tr>

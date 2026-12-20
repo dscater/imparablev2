@@ -10,12 +10,10 @@ class IngresoPago extends Model
         "sucursal_id",
         "ingreso_producto_id",
         "proveedor_id",
-        "monto_efectivo",
-        "monto_qr",
-        "monto_total",
+        "monto",
         "fecha",
         "hora",
-        "user_id"
+        "user_id",
     ];
 
     protected $appends = ["fecha_t", "fecha_hora_t"];
@@ -48,5 +46,10 @@ class IngresoPago extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function ingreso_pago_metodos()
+    {
+        return $this->hasMany(IngresoPagoMetodo::class, 'ingreso_pago_id');
     }
 }

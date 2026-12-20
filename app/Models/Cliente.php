@@ -91,4 +91,14 @@ class Cliente extends Model
     {
         return $this->hasMany(ClienteServicio::class);
     }
+
+    public function inscripcions()
+    {
+        return $this->hasMany(Inscripcion::class);
+    }
+
+    public function ventas()
+    {
+        return $this->hasMany(Venta::class);
+    }
 }

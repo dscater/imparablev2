@@ -539,7 +539,7 @@ class AperturaCajaController extends Controller
             $pdf->Cell(60, 6, 'Bs. ' . number_format((float) $item[1], 2), 1, 1, 'R');
         }
 
-        $pdf->Cell(95, 7, 'Responsable del cierre: ' . $apertura->usuarioCierre?->name, 0);
+        $pdf->Cell(95, 7, 'Responsable del cierre: ' . $apertura->usuarioCierre?->full_name, 0);
         $pdf->Cell(95, 7, 'Hora: ' . $apertura->hora_cierre, 0, 1);
 
         $pdf->MultiCell(0, 6, 'Observación: ' . ($apertura->observacion_cierre ?: 'Sin observaciones'), 0, 'L');

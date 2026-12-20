@@ -19,6 +19,7 @@ use App\Models\Sucursal;
 
 use App\Services\ReporteServiceTcpdf;
 use Illuminate\Support\Facades\Auth;
+use InvalidArgumentException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -46,6 +47,7 @@ class KardexProductoService
      * @param integer $registro_id
      * @return $registro_producto
      */
+
     public function registrarMovimiento(
         int $sucursal_id,
         string $tipo_registro,
@@ -59,9 +61,21 @@ class KardexProductoService
         int $registro_id = 0
     ): ProductoSucursal {
 
+        /*
+    |--------------------------------------------------------------------------
+    | VALIDACIONES INICIALES
+    |--------------------------------------------------------------------------
+    */
+
         if ($cantidad <= 0) {
             throw new \InvalidArgumentException(
                 'La cantidad debe ser mayor que cero.'
+            );
+        }
+
+        if ($precio < 0) {
+            throw new \InvalidArgumentException(
+                'El precio no puede ser negativo.'
             );
         }
 
@@ -71,9 +85,32 @@ class KardexProductoService
             );
         }
 
+        if (empty($tipo_registro)) {
+            throw new \InvalidArgumentException(
+                'Debes especificar el tipo de registro.'
+            );
+        }
+
         /*
     |--------------------------------------------------------------------------
-    | Obtener el último saldo del kardex
+    | BLOQUEAR STOCK GENERAL
+    |--------------------------------------------------------------------------
+    | ProductoSucursal funciona como registro de sincronización para
+    | todos los movimientos del mismo producto y sucursal.
+    |--------------------------------------------------------------------------
+    */
+
+        $productoSucursal = ProductoSucursal::query()
+            ->where('sucursal_id', $sucursal_id)
+            ->where('producto_id', $producto->id)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $stockActual = (float) $productoSucursal->stock_actual;
+
+        /*
+    |--------------------------------------------------------------------------
+    | OBTENER ÚLTIMO SALDO DEL KARDEX
     |--------------------------------------------------------------------------
     */
 
@@ -82,89 +119,112 @@ class KardexProductoService
             ->where('sucursal_id', $sucursal_id)
             ->where('status', 1)
             ->orderByDesc('id')
-            ->lockForUpdate()
             ->first();
 
         $cantidadAnterior = (float) ($ultimo->cantidad_saldo ?? 0);
         $montoAnterior = (float) ($ultimo->monto_saldo ?? 0);
 
-        $cantidadIngreso = 0;
-        $cantidadSalida = 0;
-        $montoIngreso = 0;
-        $montoSalida = 0;
-        $cantidadSaldo = 0;
-        $montoSaldo = 0;
-        $cu = 0;
+        /*
+    |--------------------------------------------------------------------------
+    | VALIDAR CONSISTENCIA DE STOCK
+    |--------------------------------------------------------------------------
+    */
 
-        $lote = null;
+        if (abs($stockActual - $cantidadAnterior) > 0.001) {
+            throw new \Exception(
+                "El stock general y el kardex no coinciden para "
+                    . "el producto {$producto->nombre}. "
+                    . "Stock general: {$stockActual}, "
+                    . "saldo kardex: {$cantidadAnterior}."
+            );
+        }
 
         /*
     |--------------------------------------------------------------------------
-    | INGRESO
+    | OBTENER Y BLOQUEAR RECEPCIÓN
+    |--------------------------------------------------------------------------
+    */
+
+        if (!$ingreso_recepcion_id) {
+            throw new \InvalidArgumentException(
+                'Debes proporcionar una recepción para registrar el movimiento.'
+            );
+        }
+
+        $lote = IngresoRecepcion::query()
+            ->whereKey($ingreso_recepcion_id)
+            ->where('producto_id', $producto->id)
+            ->where('sucursal_id', $sucursal_id)
+            ->lockForUpdate()
+            ->first();
+
+        if (!$lote) {
+            throw new \Exception(
+                'La recepción indicada no pertenece al producto o sucursal.'
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | OBTENER COSTO REAL DEL LOTE
+    |--------------------------------------------------------------------------
+    */
+
+        $cu = (float) $lote->costo;
+
+        if ($cu < 0) {
+            throw new \Exception(
+                'El costo de la recepción no puede ser negativo.'
+            );
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | INICIALIZAR VARIABLES
+    |--------------------------------------------------------------------------
+    */
+
+        $cantidadIngreso = 0;
+        $cantidadSalida = 0;
+
+        $montoIngreso = 0;
+        $montoSalida = 0;
+
+        $cantidadSaldo = $cantidadAnterior;
+        $montoSaldo = $montoAnterior;
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR INGRESO
     |--------------------------------------------------------------------------
     */
 
         if ($ingreso_salida === 'INGRESO') {
 
-            if ($precio < 0) {
-                throw new \InvalidArgumentException(
-                    'El costo de ingreso no puede ser negativo.'
-                );
-            }
-
-            $cantidadIngreso = $cantidad;
-            $montoIngreso = $cantidadIngreso * $precio;
-
-            $cantidadSaldo = $cantidadAnterior + $cantidadIngreso;
-            $montoSaldo = $montoAnterior + $montoIngreso;
-
-            // El costo del nuevo lote.
-            $cu = $precio;
-
             /*
-        |--------------------------------------------------------------------------
-        | Obtener el lote físico
-        |--------------------------------------------------------------------------
-        | En los ingresos se debe proporcionar el ingreso_recepcion_id
-        | correspondiente a la recepción que se está registrando.
-        |--------------------------------------------------------------------------
+        | La recepción ya debe tener sus cantidades registradas.
+        | No modificar nuevamente IngresoRecepcion.
         */
 
-            if (!$ingreso_recepcion_id) {
-                throw new \InvalidArgumentException(
-                    'El ingreso requiere un ingreso_recepcion_id.'
-                );
-            }
+            $cantidadIngreso = $cantidad;
 
-            $lote = IngresoRecepcion::query()
-                ->whereKey($ingreso_recepcion_id)
-                ->where('producto_id', $producto->id)
-                ->where('sucursal_id', $sucursal_id)
-                ->lockForUpdate()
-                ->first();
+            // Valor del inventario que ingresa según el costo del lote.
+            $montoIngreso = $cantidadIngreso * $cu;
 
-            if (!$lote) {
-                throw new \Exception(
-                    'El lote indicado no pertenece al producto o sucursal.'
-                );
-            }
+            $cantidadSaldo = $cantidadAnterior + $cantidadIngreso;
+
+            $montoSaldo = $montoAnterior + $montoIngreso;
         }
 
         /*
     |--------------------------------------------------------------------------
-    | EGRESO FIFO
+    | REGISTRAR EGRESO
     |--------------------------------------------------------------------------
     */ else {
 
-            if (!$ultimo) {
-                throw new \Exception(
-                    'No existen movimientos previos para registrar el egreso.'
-                );
-            }
-
             if ($cantidadAnterior <= 0) {
                 throw new \Exception(
-                    'No hay existencias disponibles para registrar el egreso.'
+                    'No existen existencias para registrar el egreso.'
                 );
             }
 
@@ -174,62 +234,59 @@ class KardexProductoService
                 );
             }
 
-            if (!$ingreso_recepcion_id) {
-                throw new \InvalidArgumentException(
-                    'El egreso FIFO requiere un ingreso_recepcion_id.'
-                );
-            }
+            $disponibleLote = (float) $lote->disponible;
 
-            /*
-        |--------------------------------------------------------------------------
-        | Obtener y bloquear el lote físico
-        |--------------------------------------------------------------------------
-        */
-
-            $lote = IngresoRecepcion::query()
-                ->whereKey($ingreso_recepcion_id)
-                ->where('producto_id', $producto->id)
-                ->where('sucursal_id', $sucursal_id)
-                ->lockForUpdate()
-                ->first();
-
-            if (!$lote) {
+            if ($disponibleLote < $cantidad) {
                 throw new \Exception(
-                    'El lote indicado no pertenece al producto o sucursal.'
+                    "Stock insuficiente en la recepción {$lote->id}. "
+                        . "Disponible: {$disponibleLote}, solicitado: {$cantidad}."
                 );
             }
-
-            $saldoLote = (float) $lote->disponible;
-
-            if ($saldoLote <= 0) {
-                throw new \Exception(
-                    'El lote seleccionado no tiene existencias disponibles.'
-                );
-            }
-
-            if ($cantidad > $saldoLote) {
-                throw new \Exception(
-                    'La cantidad solicitada supera el saldo disponible del lote.'
-                );
-            }
-
-            /*
-        |--------------------------------------------------------------------------
-        | Calcular costo FIFO
-        |--------------------------------------------------------------------------
-        */
-
-            $cu = (float) $lote->costo;
 
             $cantidadSalida = $cantidad;
+
+            // Costo real FIFO de la recepción.
             $montoSalida = $cantidadSalida * $cu;
 
             $cantidadSaldo = $cantidadAnterior - $cantidadSalida;
+
             $montoSaldo = $montoAnterior - $montoSalida;
 
             /*
         |--------------------------------------------------------------------------
-        | Actualizar lote físico
+        | VALIDAR SALDOS NEGATIVOS
+        |--------------------------------------------------------------------------
+        */
+
+            if ($cantidadSaldo < -0.001) {
+                throw new \Exception(
+                    'El kardex no puede quedar con cantidad negativa.'
+                );
+            }
+
+            if ($montoSaldo < -0.01) {
+                throw new \Exception(
+                    'El kardex no puede quedar con monto negativo.'
+                );
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | AJUSTAR PEQUEÑAS DIFERENCIAS
+        |--------------------------------------------------------------------------
+        */
+
+            if (abs($cantidadSaldo) < 0.001) {
+                $cantidadSaldo = 0;
+            }
+
+            if (abs($montoSaldo) < 0.01) {
+                $montoSaldo = 0;
+            }
+
+            /*
+        |--------------------------------------------------------------------------
+        | ACTUALIZAR RECEPCIÓN
         |--------------------------------------------------------------------------
         */
 
@@ -237,82 +294,64 @@ class KardexProductoService
                 'cantidad_salida' => (float) $lote->cantidad_salida
                     + $cantidadSalida,
 
-                'disponible' => $saldoLote - $cantidadSalida,
+                'disponible' => $disponibleLote - $cantidadSalida,
             ]);
-
-            /*
-        |--------------------------------------------------------------------------
-        | Evitar residuos pequeños por precisión decimal
-        |--------------------------------------------------------------------------
-        */
-
-            if (abs($cantidadSaldo) < 0.000001) {
-                $cantidadSaldo = 0;
-            }
-
-            if (abs($montoSaldo) < 0.000001) {
-                $montoSaldo = 0;
-            }
-
-            if ($cantidadSaldo < 0) {
-                throw new \Exception(
-                    'El kardex no puede quedar con cantidad negativa.'
-                );
-            }
-
-            if ($montoSaldo < 0 && abs($montoSaldo) < 0.01) {
-                $montoSaldo = 0;
-            }
-
-            if ($montoSaldo < 0) {
-                throw new \Exception(
-                    'El kardex no puede quedar con monto negativo.'
-                );
-            }
         }
 
         /*
     |--------------------------------------------------------------------------
-    | Crear movimiento de kardex
+    | PRECISIÓN DE VALORES
+    |--------------------------------------------------------------------------
+    | Ajustar según la precisión DECIMAL de tus columnas.
+    |--------------------------------------------------------------------------
+    */
+
+        $cantidadIngreso = round($cantidadIngreso, 3);
+        $cantidadSalida = round($cantidadSalida, 3);
+
+        $montoIngreso = round($montoIngreso, 2);
+        $montoSalida = round($montoSalida, 2);
+
+        $cantidadSaldo = round($cantidadSaldo, 3);
+        $montoSaldo = round($montoSaldo, 2);
+
+        /*
+    |--------------------------------------------------------------------------
+    | REGISTRAR MOVIMIENTO EN KARDEX
     |--------------------------------------------------------------------------
     */
 
         KardexProducto::create([
             'sucursal_id' => $sucursal_id,
 
-            // Referencia al detalle general del ingreso.
-            'ingreso_detalle_id' => $lote?->ingreso_detalle_id,
-
-            // Referencia al lote físico.
-            'ingreso_recepcion_id' => $lote?->id,
+            'ingreso_detalle_id' => $lote->ingreso_detalle_id,
+            'ingreso_recepcion_id' => $lote->id,
 
             'tipo_registro' => $tipo_registro,
-
-            'registro_id' => $registro_id !== 0
-                ? $registro_id
-                : null,
-
+            'registro_id' => $registro_id !== 0 ? $registro_id : null,
             'modulo' => $modulo,
 
             'producto_id' => $producto->id,
-
             'presentacion_producto_id' => null,
 
             'detalle' => $detalle,
 
-            'precio' => $cu,
+            // Precio comercial de la operación.
+            'precio' => $precio,
 
             'tipo_is' => $ingreso_salida,
 
             'cantidad_ingreso' => $cantidadIngreso,
             'cantidad_salida' => $cantidadSalida,
 
+            // Valoración económica según el costo de adquisición.
             'monto_ingreso' => $montoIngreso,
             'monto_salida' => $montoSalida,
 
             'cantidad_saldo' => $cantidadSaldo,
             'monto_saldo' => $montoSaldo,
 
+            // Costo unitario real de la recepción.
             'cu' => $cu,
 
             'fecha' => now('America/La_Paz')->toDateString(),
@@ -324,24 +363,28 @@ class KardexProductoService
 
         /*
     |--------------------------------------------------------------------------
-    | Actualizar stock general del producto
+    | ACTUALIZAR STOCK GENERAL DEL PRODUCTO
     |--------------------------------------------------------------------------
     */
 
-        if ($ingreso_salida === 'INGRESO') {
-            return $this->productoService->incrementarStock(
-                $sucursal_id,
-                $producto->id,
-                $cantidad
+        $nuevoStock = $ingreso_salida === 'INGRESO'
+            ? $stockActual + $cantidadIngreso
+            : $stockActual - $cantidadSalida;
+
+        if ($nuevoStock < -0.001) {
+            throw new \Exception(
+                'El stock general no puede quedar negativo.'
             );
         }
 
-        return $this->productoService->decrementarStock(
-            $sucursal_id,
-            $producto->id,
-            $cantidad
-        );
+        $productoSucursal->update([
+            'stock_actual' => max(0, round($nuevoStock, 3)),
+        ]);
+
+        return $productoSucursal->refresh();
     }
+
+
 
     // REPORTE INGRESO BRUTO
     public function obtenerDatosIngresoBrutoProductos(Request $request)

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Certificado;
+use App\Models\Cliente;
 use App\Models\User;
 use App\Models\Venta;
 use Exception;
