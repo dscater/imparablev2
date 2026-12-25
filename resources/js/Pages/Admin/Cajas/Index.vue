@@ -1,6 +1,9 @@
 <script setup>
+import Content from "@/Components/Content.vue";
+import MiTableSkeleton from "@/Components/MiTableSkeleton.vue";
+import MiTable from "@/Components/MiTable.vue";
 import { computed, reactive, ref, watch } from "vue";
-import { router } from "@inertiajs/vue3";
+import { Head, Link, router, usePage } from "@inertiajs/vue3";
 import { useCajas } from "@/composables/cajas/useCajas";
 import { ElButton } from "element-plus";
 import "element-plus/es/components/button/style/css";
@@ -12,12 +15,9 @@ import { ElForm } from "element-plus";
 import "element-plus/es/components/form/style/css";
 import { ElFormItem } from "element-plus";
 import "element-plus/es/components/form-item/style/css";
+const { props: props_page } = usePage();
 
 const props = defineProps({
-    cajas: {
-        type: Object,
-        required: true,
-    },
     sucursales: {
         type: Array,
         default: () => [],
@@ -29,6 +29,47 @@ const props = defineProps({
 });
 
 const { form, setCaja, limpiarCaja } = useCajas();
+
+const miTable = ref(null);
+const headers = [
+    {
+        label: "NRO.",
+        key: "id",
+        sortable: true,
+        width: "4%",
+    },
+    {
+        label: "NOMBRE",
+        key: "nombre",
+        sortable: true,
+    },
+    {
+        label: "SUCURSAL",
+        key: "sucursal.nombre",
+        sortable: true,
+    },
+    {
+        label: "ESTADO",
+        key: "status",
+        sortable: true,
+    },
+    {
+        label: "SESIÓN ACTUAL",
+        key: "apertura_activa",
+        sortable: true,
+    },
+    {
+        label: "RESPONSABLE",
+        key: "apertura_caja.usuario",
+        sortable: true,
+    },
+    {
+        label: "ACCIÓN",
+        key: "accion",
+        fixed: "right",
+        width: "4%",
+    },
+];
 
 const dialogVisible = ref(false);
 
@@ -78,6 +119,7 @@ const guardar = () => {
             onSuccess: () => {
                 dialogVisible.value = false;
                 limpiarCaja();
+                updateDatatable();
             },
         });
     } else {
@@ -86,219 +128,271 @@ const guardar = () => {
             onSuccess: () => {
                 dialogVisible.value = false;
                 limpiarCaja();
+                updateDatatable();
             },
         });
     }
 };
 
-const cambiarPagina = (pagina) => {
-    router.get(
-        route("cajas.index"),
-        { ...filtros, page: pagina },
-        {
-            preserveState: true,
-            preserveScroll: true,
-        },
-    );
-};
-
 const estadoCaja = (caja) => {
     return caja.apertura_activa ? "Ocupada" : "Disponible";
 };
+
+const updateDatatable = async () => {
+    if (miTable.value) {
+        await miTable.value.cargarDatos();
+        limpiarCaja();
+        // muestra_formulario.value = false;
+    }
+};
+
+const eliminarCaja = (item) => {
+    Swal.fire({
+        title: "¿Quierés eliminar este registro?",
+        html: `<strong>${item.nombre}</strong>`,
+        showCancelButton: true,
+        confirmButtonText: "Si, eliminar",
+        cancelButtonText: "No, cancelar",
+        denyButtonText: `No, cancelar`,
+        customClass: {
+            confirmButton: "btn-danger",
+        },
+    }).then(async (result) => {
+        /* Read more about isConfirmed, isDenied below */
+        if (result.isConfirmed) {
+            let respuesta = await axiosDelete(route("cajas.destroy", item.id));
+            if (respuesta && respuesta.sw) {
+                updateDatatable();
+            }
+        }
+    });
+};
+
+const tablaLista = ref(false);
+const tablaError = ref(false);
+
+function tablaPreparada() {
+    tablaLista.value = true;
+    tablaError.value = false;
+}
+
+function tablaConError() {
+    tablaError.value = true;
+}
 </script>
 
 <template>
-    <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <div>
-                <h4 class="mb-1">Administración de cajas</h4>
-                <small class="text-muted">
-                    Registro y configuración de cajas por sucursal
-                </small>
+    <Head title="Cajas"></Head>
+    <Content>
+        <template #header>
+            <div class="row">
+                <div class="col-sm-6">
+                    <h3 class="m-0"><i class="fa fa-list"></i> Cajas</h3>
+                    <small class="text-muted">
+                        Registro y configuración de cajas por sucursal
+                    </small>
+                </div>
+                <!-- /.col -->
+                <div class="col-sm-6">
+                    <ol class="breadcrumb float-sm-end">
+                        <li class="breadcrumb-item">
+                            <Link :href="route('inicio')">Inicio</Link>
+                        </li>
+                        <li class="breadcrumb-item active">Cajas</li>
+                    </ol>
+                </div>
+                <!-- /.col -->
             </div>
-
-            <el-button type="primary" @click="abrirCrear">
-                <i class="bi bi-plus-lg me-1"></i>
-                Nueva caja
-            </el-button>
-        </div>
-
-        <!-- Filtros -->
-        <div class="card mb-3">
-            <div class="card-body">
-                <div class="row g-3">
+            <!-- /.row -->
+        </template>
+        <div class="row">
+            <div class="col-md-12">
+                <div class="row">
                     <div class="col-md-4">
-                        <label class="form-label">Buscar</label>
-                        <el-input
-                            v-model="filtros.search"
-                            placeholder="Nombre o descripción"
-                            clearable
-                        />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label">Sucursal</label>
-                        <el-select
-                            v-model="filtros.sucursal_id"
-                            placeholder="Todas las sucursales"
-                            clearable
-                            class="w-100"
+                        <button
+                            v-if="
+                                props_page.auth?.user.permisos == '*' ||
+                                props_page.auth?.user.permisos.includes(
+                                    'cajas.create',
+                                )
+                            "
+                            type="button"
+                            class="btn btn-primary text-sm"
+                            @click="abrirCrear"
                         >
-                            <el-option
-                                v-for="sucursal in sucursales"
-                                :key="sucursal.id"
-                                :label="sucursal.nombre"
-                                :value="sucursal.id"
-                            />
-                        </el-select>
+                            <i class="fa fa-plus"></i> Nueva Caja
+                        </button>
                     </div>
+                    <div class="col-md-12 my-1">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Buscar</label>
+                                <el-input
+                                    v-model="filtros.search"
+                                    placeholder="Nombre o descripción"
+                                    clearable
+                                />
+                            </div>
 
-                    <div class="col-md-3">
-                        <label class="form-label">Estado</label>
-                        <el-select
-                            v-model="filtros.status"
-                            placeholder="Todos"
-                            clearable
-                            class="w-100"
-                        >
-                            <el-option label="Activas" :value="1" />
-                            <el-option label="Inactivas" :value="0" />
-                        </el-select>
-                    </div>
-
-                    <div class="col-md-2">
-                        <label class="form-label">Registros</label>
-                        <el-select v-model="filtros.length" class="w-100">
-                            <el-option label="10" :value="10" />
-                            <el-option label="25" :value="25" />
-                            <el-option label="50" :value="50" />
-                        </el-select>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Tabla -->
-        <div class="card">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th class="ps-3">#</th>
-                                <th>Caja</th>
-                                <th>Sucursal</th>
-                                <th>Estado</th>
-                                <th>Sesión actual</th>
-                                <th>Responsable</th>
-                                <th class="text-end pe-3">Acciones</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <tr
-                                v-for="(caja, index) in cajas.data"
-                                :key="caja.id"
-                            >
-                                <td class="ps-3">
-                                    {{ cajas.from + index }}
-                                </td>
-
-                                <td>
-                                    <div class="fw-semibold">
-                                        {{ caja.nombre }}
-                                    </div>
-                                    <small class="text-muted">
-                                        {{
-                                            caja.descripcion ||
-                                            "Sin descripción"
-                                        }}
-                                    </small>
-                                </td>
-
-                                <td>
-                                    {{
-                                        caja.sucursal?.nombre ?? "Sin sucursal"
-                                    }}
-                                </td>
-
-                                <td>
-                                    <span
-                                        class="badge"
-                                        :class="
-                                            caja.status
-                                                ? 'text-bg-success'
-                                                : 'text-bg-secondary'
-                                        "
-                                    >
-                                        {{
-                                            caja.status ? "Activa" : "Inactiva"
-                                        }}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <span
-                                        class="badge"
-                                        :class="
-                                            caja.apertura_activa
-                                                ? 'text-bg-warning'
-                                                : 'text-bg-light text-dark'
-                                        "
-                                    >
-                                        {{ estadoCaja(caja) }}
-                                    </span>
-                                </td>
-
-                                <td>
-                                    {{
-                                        caja.apertura_activa?.usuario?.name ??
-                                        "—"
-                                    }}
-                                </td>
-
-                                <td class="text-end pe-3">
-                                    <el-button
-                                        size="small"
-                                        type="primary"
-                                        plain
-                                        @click="abrirEditar(caja)"
-                                    >
-                                        Editar
-                                    </el-button>
-                                </td>
-                            </tr>
-
-                            <tr v-if="!cajas.data.length">
-                                <td
-                                    colspan="7"
-                                    class="text-center py-4 text-muted"
+                            <div class="col-md-3">
+                                <label class="form-label">Sucursal</label>
+                                <el-select
+                                    v-model="filtros.sucursal_id"
+                                    placeholder="Todas las sucursales"
+                                    filterable
+                                    clearable
+                                    class="w-100"
                                 >
-                                    No se encontraron cajas registradas.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                                    <el-option
+                                        v-for="sucursal in sucursales"
+                                        :key="sucursal.id"
+                                        :label="sucursal.nombre"
+                                        :value="sucursal.id"
+                                    />
+                                </el-select>
+                            </div>
+
+                            <div class="col-md-3">
+                                <label class="form-label">Estado</label>
+                                <el-select
+                                    v-model="filtros.status"
+                                    placeholder="Todos"
+                                    clearable
+                                    class="w-100"
+                                >
+                                    <el-option label="Activas" :value="1" />
+                                    <el-option label="Inactivas" :value="0" />
+                                </el-select>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </div>
+                <div class="row">
+                    <div class="col-12">
+                        <div
+                            v-if="!tablaLista && !tablaError"
+                            class="table-loading-overlay"
+                        >
+                            <MiTableSkeleton
+                                theme="light"
+                                responsive
+                                responsive-breakpoint="900px"
+                                :rows="8"
+                                :columns="headers.length || 5"
+                                :show-toolbar="true"
+                                :show-pagination="true"
+                            />
+                        </div>
 
-            <!-- Paginación -->
-            <div
-                class="card-footer d-flex justify-content-between align-items-center"
-            >
-                <small class="text-muted">
-                    Mostrando {{ cajas.from ?? 0 }} - {{ cajas.to ?? 0 }} de
-                    {{ cajas.total }} registros
-                </small>
+                        <div v-if="tablaError" class="table-error-message">
+                            No se pudieron cargar los registros.
+                        </div>
+                        <MiTable
+                            v-show="tablaLista"
+                            :tableClass="'bg-white mitabla'"
+                            ref="miTable"
+                            :cols="headers"
+                            :api="true"
+                            :url="route('cajas.paginado')"
+                            :numPages="5"
+                            :multiSearch="filtros"
+                            :syncOrderBy="'id'"
+                            :syncOrderAsc="'DESC'"
+                            table-responsive
+                            :header-class="'bg__primary'"
+                            fixed-header
+                            @ready="tablaPreparada"
+                            @load-error="tablaConError"
+                        >
+                            <template #nombre="{ item }">
+                                <div class="text-xs fw-bold">
+                                    {{ item.nombre }}
+                                </div>
+                                <div class="text-muted text-xxs">
+                                    {{ item.descripcion ?? "Sin descripción" }}
+                                </div>
+                            </template>
+                            <template #status="{ item }">
+                                <span
+                                    class="badge text-xs"
+                                    :class="[
+                                        item.status
+                                            ? 'bgActivo'
+                                            : 'bgPrecargado',
+                                    ]"
+                                    >{{
+                                        item.status == 1 ? "ACTIVA" : "INACTIVA"
+                                    }}</span
+                                >
+                            </template>
+                            <template #apertura_activa="{ item }">
+                                <span
+                                    class="badge text-xs"
+                                    :class="[
+                                        item.apertura_activa
+                                            ? 'text-bg-warning'
+                                            : 'text-bg-light text-dark',
+                                    ]"
+                                    >{{ estadoCaja(item) }}</span
+                                >
+                            </template>
+                            <template #[`apertura_caja.usuario`]="{ item }">
+                                <span>{{
+                                    item.apertura_activa?.usuario?.full_name ??
+                                    "—"
+                                }}</span>
+                            </template>
 
-                <el-pagination
-                    background
-                    layout="prev, pager, next"
-                    :total="cajas.total"
-                    :page-size="cajas.per_page"
-                    :current-page="cajas.current_page"
-                    @current-change="cambiarPagina"
-                />
+                            <template #accion="{ item }">
+                                <template
+                                    v-if="
+                                        props_page.auth?.user.permisos == '*' ||
+                                        props_page.auth?.user.permisos.includes(
+                                            'cajas.edit',
+                                        )
+                                    "
+                                >
+                                    <el-tooltip
+                                        class="box-item"
+                                        effect="dark"
+                                        content="Editar"
+                                        placement="left-start"
+                                    >
+                                        <button
+                                            class="btn btn-warning"
+                                            @click="abrirEditar(item)"
+                                        >
+                                            <i class="fa fa-pen"></i></button
+                                    ></el-tooltip>
+                                </template>
+
+                                <template
+                                    v-if="
+                                        props_page.auth?.user.permisos == '*' ||
+                                        props_page.auth?.user.permisos.includes(
+                                            'cajas.destroy',
+                                        )
+                                    "
+                                >
+                                    <el-tooltip
+                                        class="box-item"
+                                        effect="dark"
+                                        content="Eliminar"
+                                        placement="left-start"
+                                    >
+                                        <button
+                                            class="btn btn-danger"
+                                            @click="eliminarCaja(item)"
+                                        >
+                                            <i
+                                                class="fa fa-trash-alt"
+                                            ></i></button
+                                    ></el-tooltip>
+                                </template>
+                            </template>
+                        </MiTable>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -377,5 +471,5 @@ const estadoCaja = (caja) => {
                 </el-button>
             </template>
         </el-dialog>
-    </div>
+    </Content>
 </template>

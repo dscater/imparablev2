@@ -8,6 +8,7 @@ use App\Models\Caja;
 use App\Models\Sucursal;
 use App\Models\User;
 use App\Services\CajaService;
+use App\Services\SucursalService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,10 @@ use Inertia\Response as ResponseInertia;
 
 class CajaController extends Controller
 {
-    public function __construct(private CajaService $cajaService) {}
+    public function __construct(
+        private CajaService $cajaService,
+        private SucursalService $sucursal_service
+    ) {}
 
     /**
      * Página index
@@ -31,27 +35,8 @@ class CajaController extends Controller
      */
     public function index(Request $request): ResponseInertia
     {
-        $cajas = $this->cajaService->listadoPaginado(
-            (int) $request->input('length', 10),
-            (int) $request->input('page', 1),
-            (string) $request->input('search', ''),
-            ['cajas.nombre', 'cajas.descripcion'],
-            [
-                'cajas.sucursal_id' => $request->input('sucursal_id'),
-                'cajas.status' => $request->input('status'),
-            ],
-            [],
-            [['cajas.id', 'desc']]
-        );
-
-        $cajas->load([
-            'sucursal',
-            'aperturaActiva.usuario',
-        ]);
-
         return Inertia::render('Admin/Cajas/Index', [
-            'cajas' => $cajas,
-            'sucursales' => Sucursal::select('id', 'nombre')->get(),
+            'sucursales' => $this->sucursal_service->listado(1),
             'filtros' => $request->only([
                 'search',
                 'sucursal_id',
@@ -78,6 +63,8 @@ class CajaController extends Controller
         $perPage = $request->perPage;
         $page = (int)($request->input("page", 1));
         $search = (string)$request->input("search", "");
+        $sucursal_id = (string)$request->input("sucursal_id", "");
+        $status = (string)$request->input("status", null);
         $orderBy = $request->orderBy;
         $orderAsc = $request->orderAsc;
 
@@ -85,8 +72,6 @@ class CajaController extends Controller
             "nombre",
             "descripcion",
         ];
-        $columnsFilter = [];
-        $columnsBetweenFilter = [];
         $arrayOrderBy = [];
         if ($orderBy && $orderAsc) {
             $arrayOrderBy = [
@@ -94,7 +79,15 @@ class CajaController extends Controller
             ];
         }
 
-        $cajas = $this->cajaService->listadoPaginado($perPage, $page, $search, $columnsSerachLike, $columnsFilter, $columnsBetweenFilter, $arrayOrderBy);
+        $cajas = $this->cajaService->listadoPaginado(
+            $perPage,
+            $page,
+            $search,
+            $columnsSerachLike,
+            $sucursal_id,
+            $status,
+            $arrayOrderBy
+        );
         return response()->JSON([
             "data" => $cajas->items(),
             "total" => $cajas->total(),

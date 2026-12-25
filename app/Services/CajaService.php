@@ -252,23 +252,17 @@ class CajaService
      * @param array $columnsFilter
      * @return LengthAwarePaginator
      */
-    public function listadoPaginado(int $length, int $page, string $search, array $columnsSerachLike = [], array $columnsFilter = [], array $columnsBetweenFilter = [], array $orderBy = []): LengthAwarePaginator
-    {
-        $cajas = Caja::select("cajas.*");
-
-        // Filtros exactos
-        foreach ($columnsFilter as $key => $value) {
-            if (!is_null($value)) {
-                $cajas->where("cajas.$key", $value);
-            }
-        }
-
-        // Filtros por rango
-        foreach ($columnsBetweenFilter as $key => $value) {
-            if (isset($value[0], $value[1])) {
-                $cajas->whereBetween("cajas.$key", $value);
-            }
-        }
+    public function listadoPaginado(
+        int $length,
+        int $page,
+        string $search,
+        array $columnsSerachLike = [],
+        $sucursal_id,
+        $status,
+        array $orderBy = []
+    ): LengthAwarePaginator {
+        $cajas = Caja::select("cajas.*")
+            ->with(["sucursal", "aperturaActiva.usuario"]);
 
         // Búsqueda en múltiples columnas con LIKE
         if (!empty($search) && !empty($columnsSerachLike)) {
@@ -278,6 +272,14 @@ class CajaService
                 }
             });
         }
+
+        $cajas->when($sucursal_id, function ($q) use ($sucursal_id) {
+            $q->where("sucursal_id", $sucursal_id);
+        });
+
+        $cajas->when($status != null, function ($q) use ($status) {
+            $q->where("status", $status);
+        });
 
         // Ordenamiento
         foreach ($orderBy as $value) {
@@ -353,9 +355,9 @@ class CajaService
     public function eliminar(Caja $caja): bool|Exception
     {
         $old_caja = clone $caja;
-        $usos = Producto::where("caja_id", $caja->id)->count();
+        $usos = AperturaCaja::where("caja_id", $caja->id)->count();
         if ($usos > 0) {
-            throw new Exception("No se puede eliminar este tipo de documento porque está siendo utilizado por $usos productos.");
+            throw new Exception("No se puede eliminar este registro porque está siendo utilizado por $usos registros.");
         }
 
         $caja->delete();

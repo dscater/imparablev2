@@ -60,7 +60,9 @@ const emit = defineEmits(["abrir", "arqueo", "cerrar"]);
                     <div class="small text-muted mb-1">Responsable</div>
 
                     <div class="fw-semibold">
-                        {{ caja.apertura_activa.usuario?.name ?? "Usuario" }}
+                        {{
+                            caja.apertura_activa.usuario?.full_name ?? "Usuario"
+                        }}
                     </div>
 
                     <div class="small text-muted mt-2">
